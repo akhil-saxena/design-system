@@ -25,7 +25,7 @@
 
 import { forwardRef, useCallback, useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
-import { ChevronLeft, ChevronRight } from "../../icons";
+import { ChevronLeft, ChevronRight, Pause, Play } from "../../icons";
 import { IconButton } from "../../inputs/IconButton";
 // ─── Public types ─────────────────────────────────────────────────────────────
 
@@ -94,6 +94,12 @@ export const Carousel = forwardRef<HTMLElement, CarouselProps>(function Carousel
 
 	// ─── Hover/focus pause state for autoplay ─────────────────────────────────
 	const [paused, setPaused] = useState(false);
+	// The user's own stop. Hover and focus pause only for as long as they last; a
+	// carousel that moves by itself has to offer a control that stops it for good
+	// (WCAG 2.2.2), and there was none.
+	const [stopped, setStopped] = useState(false);
+	const autoPlays = autoPlayInterval > 0 && !reducedMotion && slides.length > 1;
+	const hasControls = slides.length > 1;
 
 	// ─── Navigation ──────────────────────────────────────────────────────────
 	const setIndex = useCallback(
@@ -117,10 +123,10 @@ export const Carousel = forwardRef<HTMLElement, CarouselProps>(function Carousel
 	// W3C WAI-ARIA carousel guidance: if prefers-reduced-motion is set,
 	// do NOT start the timer at all. Hover/focus pauses it.
 	useEffect(() => {
-		if (!autoPlayInterval || reducedMotion || paused) return;
+		if (!autoPlays || paused || stopped) return;
 		const id = window.setInterval(advance, autoPlayInterval);
 		return () => window.clearInterval(id);
-	}, [autoPlayInterval, reducedMotion, paused, advance]);
+	}, [autoPlays, autoPlayInterval, paused, stopped, advance]);
 
 	// ─── Touch swipe via Pointer Events ──────────────────────────────────────
 	// Pattern lifted from BottomSheet.tsx (handleHandlePointerDown/Up).
@@ -157,6 +163,11 @@ export const Carousel = forwardRef<HTMLElement, CarouselProps>(function Carousel
 	// ─── Keyboard handler ────────────────────────────────────────────────────
 	const onKeyDown = useCallback(
 		(e: React.KeyboardEvent<HTMLElement>) => {
+			// A slide can hold a form. The arrow keys there move the caret, and the
+			// event bubbles up to this handler, which used to change the slide under
+			// whoever was typing.
+			const target = e.target as HTMLElement;
+			if (target.closest("input, textarea, select, [contenteditable='true']")) return;
 			if (e.key === "ArrowLeft") {
 				e.preventDefault();
 				prev();
@@ -190,7 +201,7 @@ export const Carousel = forwardRef<HTMLElement, CarouselProps>(function Carousel
 				onPointerDown={onPointerDown}
 				onPointerUp={onPointerUp}
 				onPointerCancel={onPointerUp}
-				aria-live={autoPlayInterval && !reducedMotion && !paused ? "off" : "polite"}
+				aria-live={autoPlays && !paused && !stopped ? "off" : "polite"}
 			>
 				<div
 					className="ds-atom-carousel-track"
@@ -216,8 +227,19 @@ export const Carousel = forwardRef<HTMLElement, CarouselProps>(function Carousel
 				</div>
 			</div>
 
-			{/* Arrow navigation */}
-			{showArrows && (
+			{/* Stop and restart, shown only for a carousel that moves by itself. */}
+			{autoPlays && (
+				<IconButton
+					label={stopped ? "Start automatic slide show" : "Stop automatic slide show"}
+					icon={stopped ? <Play size={14} /> : <Pause size={14} />}
+					size="sm"
+					onClick={() => setStopped((s) => !s)}
+					className="ds-atom-carousel-pause"
+				/>
+			)}
+
+			{/* Arrow navigation. With one slide there is nowhere to go, so no controls. */}
+			{showArrows && hasControls && (
 				<>
 					<IconButton
 						label="Previous slide"
@@ -239,7 +261,7 @@ export const Carousel = forwardRef<HTMLElement, CarouselProps>(function Carousel
 			)}
 
 			{/* Dot indicator navigation */}
-			{showDots && (
+			{showDots && hasControls && (
 				<div
 					role="tablist"
 					aria-label={`${ariaLabel} pagination`}

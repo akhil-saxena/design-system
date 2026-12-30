@@ -341,4 +341,58 @@ describe("Carousel", () => {
 		expect(section).toHaveClass("extra");
 		expect(section.style.width).toBe("400px");
 	});
+
+	it("shows no arrows or dots for a single slide", () => {
+		render(<Carousel slides={makeSlides(1)} ariaLabel="One" />);
+		expect(screen.queryByLabelText("Next slide")).toBeNull();
+		expect(screen.queryByRole("tablist")).toBeNull();
+	});
+
+	it("leaves the arrow keys alone while typing in a field inside a slide", () => {
+		const onIndexChange = vi.fn();
+		const slides: CarouselSlide[] = [
+			{ id: "a", content: <input aria-label="Name" /> },
+			{ id: "b", content: <p>Second</p> },
+		];
+		render(<Carousel slides={slides} ariaLabel="Form" onIndexChange={onIndexChange} />);
+		fireEvent.keyDown(screen.getByLabelText("Name"), { key: "ArrowRight" });
+		expect(onIndexChange).not.toHaveBeenCalled();
+	});
+
+	describe("stop control", () => {
+		beforeEach(() => {
+			vi.useFakeTimers();
+			mockReducedMotion(false);
+		});
+		afterEach(() => vi.useRealTimers());
+
+		it("is offered only when the carousel plays by itself", () => {
+			const { rerender } = render(<Carousel slides={makeSlides()} ariaLabel="Still" />);
+			expect(screen.queryByLabelText(/automatic slide show/)).toBeNull();
+			rerender(<Carousel slides={makeSlides()} ariaLabel="Still" autoPlayInterval={1000} />);
+			expect(screen.getByLabelText("Stop automatic slide show")).toBeInTheDocument();
+		});
+
+		it("stops the slide show until it is started again", () => {
+			const onIndexChange = vi.fn();
+			render(
+				<Carousel
+					slides={makeSlides()}
+					ariaLabel="Auto"
+					autoPlayInterval={1000}
+					onIndexChange={onIndexChange}
+				/>,
+			);
+			fireEvent.click(screen.getByLabelText("Stop automatic slide show"));
+			act(() => {
+				vi.advanceTimersByTime(5000);
+			});
+			expect(onIndexChange).not.toHaveBeenCalled();
+			fireEvent.click(screen.getByLabelText("Start automatic slide show"));
+			act(() => {
+				vi.advanceTimersByTime(1000);
+			});
+			expect(onIndexChange).toHaveBeenCalledWith(1);
+		});
+	});
 });
