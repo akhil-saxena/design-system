@@ -171,8 +171,7 @@ describe("styling boundary: inline styles must not fight primitives.css", () => 
 			"the visually-hidden native input, plus internal file-row wrappers",
 		"inputs/InlineAddRow/index.tsx": "triggerStyle and activeStyle roots — same shape as E3",
 		"inputs/Kbd/index.tsx": "root baseStyle — same shape as E3, migrate to .ds-atom-kbd",
-		"inputs/Radio/index.tsx":
-			"group wrapper plus the labelStyle root (the ring moved to .ds-atom-radio-box)",
+		"inputs/Radio/index.tsx": "labelStyle root (the group layout and the ring moved to the sheet)",
 		"inputs/TextInput/index.tsx": "the leading-icon wrapper span",
 		"inputs/Toggle/index.tsx": "labelStyle root — same shape as E3",
 		"interaction/RichText/index.tsx": "internal toolbar and status-row wrappers",

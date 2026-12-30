@@ -470,6 +470,19 @@ fieldset.ds-atom-field {
 .ds-atom-textarea::placeholder {
 	color: var(--ink-3);
 }
+/* The character counter, in the textarea's bottom-right corner. Red at the limit. */
+.ds-atom-textarea-count {
+	position: absolute;
+	right: 10px;
+	bottom: 8px;
+	font-family: var(--mono);
+	font-size: 10px;
+	color: var(--ink-3);
+	pointer-events: none;
+}
+.ds-atom-textarea-count[data-at-limit="true"] {
+	color: var(--red);
+}
 .dark .ds-atom-textarea:focus {
 	border-color: var(--focus-field);
 	box-shadow: var(--focus-ring-soft);
@@ -751,6 +764,17 @@ fieldset.ds-atom-field {
 /* ─── DS atom: Radio ─────────────────────────────────────────────────────
    Native input visually hidden + sibling-selector CSS for :checked /
    :disabled (D-130 / D-131 / D-133). Source: handoff .ds-radio rule. */
+/* The group: a column, or a row that wraps. */
+.ds-atom-radiogroup {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+.ds-atom-radiogroup[data-orient="horizontal"] {
+	flex-direction: row;
+	flex-wrap: wrap;
+	gap: 8px 20px;
+}
 /* Middle alignment keeps the row still when the dot appears: an inline-flex label
    takes its baseline from the ring, and that moved with the ring's contents. */
 .ds-atom-radio-label {

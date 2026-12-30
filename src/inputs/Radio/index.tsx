@@ -100,11 +100,7 @@ export function RadioGroup({
 			aria-disabled={disabled || undefined}
 			aria-invalid={wiring.invalid || undefined}
 			aria-describedby={wiring.describedBy}
-			style={
-				orientation === "horizontal"
-					? { display: "flex", flexDirection: "row", flexWrap: "wrap", gap: "8px 20px", ...style }
-					: { display: "flex", flexDirection: "column", gap: 8, ...style }
-			}
+			style={style}
 		>
 			{children}
 		</div>

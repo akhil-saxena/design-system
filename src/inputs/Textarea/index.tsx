@@ -105,19 +105,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
 				aria-invalid={invalid || undefined}
 			/>
 			{showCount ? (
-				<span
-					className="ds-atom-textarea-count"
-					data-at-limit={atLimit ? "true" : undefined}
-					style={{
-						position: "absolute",
-						right: 10,
-						bottom: 8,
-						fontFamily: "var(--mono)",
-						fontSize: 10,
-						color: atLimit ? "var(--red)" : "var(--ink-3)",
-						pointerEvents: "none",
-					}}
-				>
+				<span className="ds-atom-textarea-count" data-at-limit={atLimit ? "true" : undefined}>
 					{length}/{maxLength}
 				</span>
 			) : null}

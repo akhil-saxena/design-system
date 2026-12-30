@@ -127,8 +127,9 @@ describe("RadioGroup options", () => {
 		);
 		const group = getByRole("radiogroup");
 		expect(group).toHaveAttribute("aria-orientation", "horizontal");
-		expect(group.style.flexDirection).toBe("row");
-		expect(group.style.flexWrap).toBe("wrap");
+		// The layout itself is .ds-atom-radiogroup[data-orient] in primitives.css.
+		expect(group).toHaveAttribute("data-orient", "horizontal");
+		expect(group.getAttribute("style")).toBeNull();
 	});
 
 	it("leaves the ring unstyled inline, so the sheet draws it", () => {
