@@ -159,8 +159,6 @@ describe("styling boundary: inline styles must not fight primitives.css", () => 
 			"root baseStyle — same shape as E3, migrate to .ds-atom-alertbanner",
 		"feedback/ProgressBar/index.tsx":
 			"root baseStyle — same shape as E3, migrate to .ds-atom-progressbar",
-		"foundation/Divider/index.tsx":
-			"the labelled variant, which lays its rule/label/rule out inline",
 		"foundation/Eyebrow/index.tsx":
 			"root baseStyle — same shape as E3, migrate to .ds-atom-eyebrow",
 		"inputs/Button/index.tsx": "root baseStyle — same shape as E3, migrate to .ds-atom-btn",
@@ -222,7 +220,6 @@ describe("styling boundary: inline styles must not fight primitives.css", () => 
 		"display/Avatar/index.tsx":
 			"initials-on-tint contrast pair, computed against the generated background",
 		"display/MiniBar/index.tsx": "internal label and value spans",
-		"foundation/Divider/index.tsx": "the labelled variant's inline <span>",
 		"foundation/Eyebrow/index.tsx":
 			"identical shape to E5 — the variant colour is inlined whenever `tone` is absent, so a page cannot recolour an Eyebrow from a stylesheet either. Not fixed here: Eyebrow is outside this plan's file set. Raised as a finding by plan 01-09",
 		"foundation/Link/index.tsx":

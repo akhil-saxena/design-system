@@ -7520,10 +7520,64 @@ fieldset.ds-atom-field {
 	text-decoration: underline;
 }
 
-/* ─── DS atom: Divider (spacing + style extensions) ───────────────────
-   The TS Divider already supports horizontal/vertical + optional label.
-   New data-attrs add spacing presets + dashed/amber-accent styles.
+/* ─── DS atom: Divider ────────────────────────────────────────────────
+   Orientation, thickness and line style all live here, keyed on data-orient
+   and data-style. They used to be split between this sheet and inline styles,
+   and the inline ones won: `accent="amber"` asked for 2px and got the inline
+   1px, a vertical dashed divider drew its dashes along a 1px-wide top edge,
+   and a vertical amber one collapsed to a 2px-tall dot. A labelled divider
+   ignored `accent` altogether.
+
+   The line is drawn by the element itself, or by its two .ds-atom-divider-line
+   children when it carries a label. --ds-divider-color is the `color` prop.
    Bundle: §07. */
+.ds-atom-divider {
+	/* --wire, not --rule. --rule is the 8% hairline that borders cards and table
+	   rows, where the edge of a surface helps it read. A divider stands alone on
+	   the page, and at 8% it was barely there. --wire is the control-border step,
+	   the lightest one that reads clearly with nothing around it. */
+	--ds-divider-line: var(--ds-divider-color, var(--wire));
+	flex-shrink: 0;
+}
+.ds-atom-divider[data-orient="horizontal"]:not([data-labeled]),
+.ds-atom-divider-line {
+	height: 1px;
+	background: var(--ds-divider-line);
+}
+.ds-atom-divider[data-orient="horizontal"]:not([data-labeled]) {
+	width: 100%;
+}
+.ds-atom-divider[data-orient="vertical"] {
+	/* In a flex row it stretches to the row. Anywhere else it has no height to
+	   stretch to and used to be invisible, so it falls back to a text-height bar. */
+	display: inline-block;
+	width: 1px;
+	min-height: 1em;
+	vertical-align: middle;
+	align-self: stretch;
+	background: var(--ds-divider-line);
+}
+.ds-atom-divider[data-labeled] {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	width: 100%;
+}
+.ds-atom-divider-line {
+	flex: 1;
+	/* A long label must not squeeze the rules away entirely. */
+	min-width: 16px;
+}
+.ds-atom-divider-label {
+	text-align: center;
+	font-family: var(--mono);
+	font-size: 9.5px;
+	font-weight: 700;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: var(--ink-4);
+}
+
 .ds-atom-divider[data-spacing="none"] {
 	margin: 0;
 }
@@ -7548,13 +7602,36 @@ fieldset.ds-atom-field {
 .ds-atom-divider[data-spacing="lg"][data-orient="vertical"] {
 	margin: 0 var(--space-4);
 }
-.ds-atom-divider[data-style="dashed"] {
-	background: transparent;
-	border-top: 1px dashed var(--rule);
+.ds-atom-divider[data-spacing="xl"][data-orient="vertical"] {
+	margin: 0 var(--space-6);
 }
+
+/* Dashed: the line becomes a border, so the box itself has no thickness. */
+.ds-atom-divider[data-style="dashed"][data-orient="horizontal"]:not([data-labeled]),
+.ds-atom-divider[data-style="dashed"] > .ds-atom-divider-line {
+	height: 0;
+	background: transparent;
+	border-top: 1px dashed var(--ds-divider-line);
+}
+.ds-atom-divider[data-style="dashed"][data-orient="vertical"] {
+	width: 0;
+	background: transparent;
+	border-left: 1px dashed var(--ds-divider-line);
+}
+
+/* Amber: a 2px tinted rule. */
 .ds-atom-divider[data-style="amber"] {
-	background: color-mix(in srgb, var(--amber-vivid) 30%, transparent);
+	--ds-divider-line: var(
+		--ds-divider-color,
+		color-mix(in srgb, var(--amber-vivid) 30%, transparent)
+	);
+}
+.ds-atom-divider[data-style="amber"][data-orient="horizontal"]:not([data-labeled]),
+.ds-atom-divider[data-style="amber"] > .ds-atom-divider-line {
 	height: 2px;
+}
+.ds-atom-divider[data-style="amber"][data-orient="vertical"] {
+	width: 2px;
 }
 
 /* ─── Reduced motion — system-wide guard ──────────────────────────────────
