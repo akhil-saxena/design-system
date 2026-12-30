@@ -44,38 +44,36 @@ const meta: Meta<typeof FocalPointPicker> = {
 		layout: "centered",
 		docs: {
 			description: {
-				component: [
-					"Choose the point a cropped image is anchored to, by dragging a marker on a real",
-					"aspect-ratio frame with a live `object-position` preview (G-1).",
-					"",
-					"**Operable three ways through one code path.** Pointer events with",
-					"`setPointerCapture`, so mouse, touch and pen are the same path; arrow keys at 1%,",
-					"Shift and an arrow at 10%, `Home` to recentre; and a polite live region that",
-					"speaks the position in words. The control this replaces bound `mousedown` only,",
-					"had no `tabIndex` and no key handler, and removed its `document` listeners on",
-					"mouse-up only — so it was inert to touch and to pen, the only stored crop in the",
-					"product could not be set without a mouse, and an unmount mid-drag leaked",
-					"listeners.",
-					"",
-					"**It places the focal point; it does not drag the image.** The rejected model",
-					"accumulates an inverted pixel delta with a `/ 2` damping factor, which makes the",
-					"same gesture mean different things on a 320px and a 640px frame. See the",
-					"`FrameWidths` story, and the docstring in the source for why the choice is",
-					"recorded rather than left to be re-derived.",
-				].join("\n"),
+				// Written for someone using the component. Why it is built this way (the
+				// interaction model that was rejected, the role it uses) is recorded in the
+				// docstring in index.tsx.
+				component:
+					"Sets the point of an image that stays in view when the image is cropped. Click or drag on the preview to place the marker, and the preview re-crops as you go. From the keyboard, the arrow keys move it by 1%, Shift with an arrow by 10%, and Home returns it to the centre; the new position is announced. The value is `{ x, y }` in percent from the left and top, which is what CSS `object-position` takes. The same gesture gives the same value at any frame size. It is controlled: pass `value` and `onChange`.",
 			},
 		},
 	},
+	args: { label: "Crop focus" },
 	argTypes: {
-		value: { control: false },
-		onChange: { control: false },
-		src: { control: false },
-		className: { control: false },
+		value: {
+			control: false,
+			description: "The focal point: `{ x, y }` in percent from the left and top edges.",
+		},
+		onChange: {
+			control: false,
+			description: "Called with the new point on every move of a drag and on every key press.",
+		},
+		src: { control: false, description: "The image to preview." },
+		alt: { control: "text", description: "Alternative text for the preview image." },
+		label: {
+			control: "text",
+			description: "Accessible name for the control. It has no visible text of its own.",
+		},
 		aspectRatio: {
 			control: { type: "number", step: 0.1 },
 			description:
-				"Per-instance override. Omit it and the 3:2 default comes from `--ds-focalpoint-ratio` on `.ds-atom-focalpoint-frame`, which a media query can re-declare — see the RatioFromCss story.",
+				"The frame's width divided by its height. Leave it out for 3:2, which comes from `--ds-focalpoint-ratio` and can be changed from CSS (see the RatioFromCss story).",
 		},
+		className: { control: false, description: "Class name added to the root element." },
 	},
 };
 
@@ -97,7 +95,7 @@ function Demo({
 	start,
 	width,
 	...rest
-}: { start?: FocalPoint; width?: number; aspectRatio?: number }) {
+}: { start?: FocalPoint; width?: number; aspectRatio?: number; label?: string; alt?: string }) {
 	const [value, setValue] = useState<FocalPoint>(start ?? { x: 50, y: 25 });
 	return (
 		<div style={{ display: "grid", gap: 8, width: width ?? 420, maxWidth: "100%" }}>
@@ -114,7 +112,14 @@ function Demo({
 	);
 }
 
-export const Default: Story = { render: () => <Demo /> };
+const story = (text: string) => ({ docs: { description: { story: text } } });
+
+export const Default: Story = {
+	parameters: story(
+		"Click or drag on the image, or focus it and use the arrow keys. The stored value is printed below.",
+	),
+	render: (args) => <Demo aspectRatio={args.aspectRatio} label={args.label} alt={args.alt} />,
+};
 
 /**
  * The ratio is a prop with a 3:2 default, and 3:2 is D-23's case. It is
@@ -124,7 +129,10 @@ export const Default: Story = { render: () => <Demo /> };
  * non-comment lines a consumer had to write without this component.
  */
 export const AspectRatios: Story = {
-	parameters: { layout: "padded" },
+	parameters: {
+		layout: "padded",
+		...story("`aspectRatio` sets the shape of the frame: 3:2 by default, then 1:1 and 3:4."),
+	},
 	render: () => (
 		<div style={{ display: "flex", gap: 20, alignItems: "flex-start", flexWrap: "wrap" }}>
 			<div style={{ display: "grid", gap: 6 }}>
@@ -156,7 +164,12 @@ export const AspectRatios: Story = {
  * a measurement.
  */
 export const FrameWidths: Story = {
-	parameters: { layout: "padded" },
+	parameters: {
+		layout: "padded",
+		...story(
+			"Dragging to the same place in a 320px frame and a 640px frame gives the same value, because the point is stored as a percentage of the frame.",
+		),
+	},
 	render: () => (
 		<div style={{ display: "flex", gap: 24, alignItems: "flex-start", flexWrap: "wrap" }}>
 			<div style={{ display: "grid", gap: 6 }} data-testid="frame-320">
@@ -182,7 +195,12 @@ export const FrameWidths: Story = {
  * touch it — finding E2, measured on AppShell's `--ds-sidebar-w`.
  */
 export const RatioFromCss: Story = {
-	parameters: { layout: "padded" },
+	parameters: {
+		layout: "padded",
+		...story(
+			"Neither picker passes `aspectRatio`. The second sits in a scope that sets `--ds-focalpoint-ratio: 1`, so the default ratio can be changed from a stylesheet or a media query.",
+		),
+	},
 	render: () => (
 		<>
 			<style>{".sb-square-frames .ds-atom-focalpoint-frame { --ds-focalpoint-ratio: 1 }"}</style>
