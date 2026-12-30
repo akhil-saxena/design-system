@@ -859,13 +859,18 @@ fieldset.ds-atom-field {
    pixel grid separately from the track, so whenever the track landed on a
    fractional pixel (any centred layout) the thumb sat up to half a pixel off
    centre in a 2px gap, and a shadow that only fell downward made it look lower
-   still. Drawn in the track's own layer, the two stay concentric: a 16px circle
-   2px inside a 20px pill, radius 8 inside radius 10. */
+   still. Drawn in the track's own layer, the two stay concentric at the end the
+   thumb rests against: radius 8 inside radius 10.
+
+   The thumb is a short pill, 20px by 16px, not a circle. A circle is concentric
+   with the track's rounded end but keeps curving where the track runs straight,
+   so on its inner side the 2px gap opened into a wedge above and below. With 4px
+   of straight edge the thumb runs parallel to the track before it turns. */
 .ds-atom-toggle-thumb {
 	position: absolute;
 	top: 2px;
 	left: 2px;
-	width: 16px;
+	width: 20px;
 	height: 16px;
 	border-radius: 8px;
 	background: #fff;
@@ -882,7 +887,7 @@ fieldset.ds-atom-field {
 	background: var(--amber);
 }
 .ds-atom-toggle-input:checked + .ds-atom-toggle-track .ds-atom-toggle-thumb {
-	left: 18px;
+	left: 14px;
 	background: var(--toggle-thumb-on);
 }
 /* The track is 20px tall; its pointer target reaches 24px (WCAG 2.5.8). */
@@ -893,13 +898,13 @@ fieldset.ds-atom-field {
 }
 /* Pressing stretches the thumb toward the side it is about to move to. */
 .ds-atom-toggle-label:not(.is-disabled):active .ds-atom-toggle-thumb {
-	width: 20px;
+	width: 24px;
 }
 .ds-atom-toggle-label:not(.is-disabled):active
 	.ds-atom-toggle-input:checked
 	+ .ds-atom-toggle-track
 	.ds-atom-toggle-thumb {
-	left: 14px;
+	left: 10px;
 }
 /* Invalid: a red ring on the track. */
 .ds-atom-toggle-input[data-error="true"] + .ds-atom-toggle-track {
