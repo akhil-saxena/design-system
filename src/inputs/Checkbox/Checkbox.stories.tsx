@@ -65,6 +65,9 @@ type Story = StoryObj<typeof Checkbox>;
 
 export const Default: Story = {
 	parameters: { docs: { source: { code: SRC.Default } } },
+	// The key remounts the checkbox when the control changes `defaultChecked`, which
+	// React reads only once.
+	render: (args) => <Checkbox key={String(args.defaultChecked)} {...args} />,
 };
 export const Checked: Story = {
 	args: { defaultChecked: true },
