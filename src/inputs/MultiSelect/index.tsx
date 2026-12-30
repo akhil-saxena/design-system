@@ -183,7 +183,10 @@ export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(funct
 				// "Select…" is a weak name — pass ariaLabel/ariaLabelledBy for a real
 				// one — but an approximate name beats none, and it keeps the default
 				// configuration free of a critical violation.
-				aria-label={ariaLabelledBy ? undefined : (ariaLabel ?? placeholder)}
+				//
+				// Not when `label` is given: that renders a <label for> this control, and an
+				// aria-label would override it, announcing "Select…" instead of "Country".
+				aria-label={ariaLabelledBy ? undefined : (ariaLabel ?? (label ? undefined : placeholder))}
 				aria-labelledby={ariaLabelledBy}
 				id={wiring.controlId}
 				aria-invalid={wiring.invalid || undefined}

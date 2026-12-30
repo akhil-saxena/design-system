@@ -454,7 +454,9 @@ export const TablePagination = forwardRef<HTMLElement, TablePaginationProps>(
 				</Button>
 				{total != null && pageSize != null && (
 					<span className="ds-atom-table-pagination-summary">
-						{(page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)} of {total}
+						{total === 0
+							? "0 of 0"
+							: `${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, total)} of ${total}`}
 					</span>
 				)}
 			</nav>

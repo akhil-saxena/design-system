@@ -574,6 +574,7 @@ export const RichText = forwardRef<HTMLDivElement, RichTextProps>(function RichT
 			if (value === docToMarkdown(editor.getJSON()).markdown) return;
 			// Layer 3: { emitUpdate: false } prevents setContent from firing onUpdate
 			editor.commands.setContent(markdownToDoc(value), { emitUpdate: false });
+			lastEmittedRef.current = value;
 			return;
 		}
 
@@ -585,6 +586,7 @@ export const RichText = forwardRef<HTMLDivElement, RichTextProps>(function RichT
 			editor.commands.setContent(segmentsToDoc(value as RichTextSegment[]), {
 				emitUpdate: false,
 			});
+			lastEmittedRef.current = incoming;
 			return;
 		}
 
@@ -594,6 +596,11 @@ export const RichText = forwardRef<HTMLDivElement, RichTextProps>(function RichT
 		if (value === lastEmittedRef.current) return;
 		if (value === editor.getHTML()) return;
 		editor.commands.setContent(value, { emitUpdate: false });
+		// Layer 1 compares against the last value known to be in the editor, whoever put
+		// it there. Left at the last *emitted* value, it went stale after an external
+		// set: clear the editor from the parent, then restore the text the user had
+		// typed, and the restore matched the stale ref and was dropped.
+		lastEmittedRef.current = value;
 	}, [editor, value, outputFormat]);
 
 	// ── readOnly toggle ────────────────────────────────────────────────────

@@ -146,6 +146,11 @@ export function InlineConfirm({
 	}, [pending, autoCancelMs, startTimer]);
 
 	const beginPending = useCallback(() => {
+		// A fresh confirmation starts unhovered and unfocused. Answering the last one
+		// unmounted the row without a blur or mouseleave, so these stayed true and the
+		// auto-cancel timer never resumed.
+		isHoveringRef.current = false;
+		isFocusedRef.current = false;
 		setPending(true);
 		remainingRef.current = autoCancelMs;
 		startTimer(autoCancelMs);

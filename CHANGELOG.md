@@ -61,6 +61,36 @@ found by reading the components, and each now has a test that fails without the 
 - **`RelativeTime`** said "in 2880m" for two days ahead; it and `Timeline` threw on an
   invalid date.
 
+### Fixed — keyboard reach and smaller items
+
+- **`Popover` and `HoverCard` content could not be reached by keyboard.** Tab from the
+  anchor now enters the portaled panel, Shift+Tab returns, and closing with focus
+  inside hands it back to the anchor. `ContextMenu` is a `menu` of `menuitem`s with
+  arrow, Home and End keys.
+- **`InlineEditField`** re-ran a failed save on every blur and pulled focus back from
+  wherever the user had gone. **Behaviour change:** an unedited value is not saved.
+- **`CopyToClipboard`** stopped copying when given an `onClick`, and called `onCopy`
+  before knowing the write had worked. **Behaviour change:** `onCopy` fires after success.
+- **`SearchAndFilters`** ignored `value` after mount, and left the parent's query set
+  after a suggestion was picked. Its input is now a `combobox`.
+- **Dropdowns** took Home, End and Enter from the focused text field.
+- **`useGridNavigation`** started from a stale cell after a click, and took arrow keys
+  from inputs inside cells.
+- **`Lightbox`** reopened on the last slide viewed. **`ActionSheet`** ran an action twice
+  on a double tap. **`Sheet`** was announced as "title Close".
+- **`Toggle`** kept a stale `aria-checked` when uncontrolled. **`StarRating`** arrow keys
+  did not move focus. **`Select` and `MultiSelect`** announced the placeholder instead of
+  their label, and dropped focus to `<body>` on close.
+- **`SegmentedControl`** fell out of the tab order when its selected option was disabled.
+- **`Coachmark`**'s Done did not close it or remember it, and blocked storage threw.
+- **`Breadcrumbs`** called `onClick` with an empty object from the keyboard.
+- **`RichText`** dropped a controlled value equal to the last one it had emitted.
+- **`Carousel`** left off-screen slides in the tab order, and could show a blank
+  viewport after slides were removed.
+- **`RollingNumber`** was empty to screen readers. **`useSortableTable`** set state inside
+  an updater. **`useLongPress`** and **`useResizableColumns`** could fire after unmount.
+- **`TablePagination`** rendered "1–0 of 0".
+
 ### Fixed — theming
 
 - **The monochrome theme leaked amber.** Hard-coded amber values in `primitives.css`

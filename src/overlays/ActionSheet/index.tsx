@@ -222,6 +222,9 @@ export function ActionSheet({
 							role="menuitem"
 							disabled={item.disabled}
 							onClick={() => {
+								// The sheet stays mounted while it fades out. A second tap in
+								// that window must not run the action again.
+								if (!open) return;
 								item.onSelect();
 								onClose();
 							}}

@@ -53,6 +53,15 @@ export interface UseGridNavigation {
  * a selection checkbox, a sort button — so Space and Enter reach the control the
  * user expects rather than an inert wrapper.
  */
+function isEditable(target: EventTarget): boolean {
+	if (!(target instanceof HTMLElement)) return false;
+	if (target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) return true;
+	if (target.isContentEditable) return true;
+	return (
+		target instanceof HTMLInputElement && !["checkbox", "radio", "button"].includes(target.type)
+	);
+}
+
 export function useGridNavigation({
 	tableRef,
 	enabled,
@@ -91,6 +100,15 @@ export function useGridNavigation({
 		}
 	});
 
+	function positionOf(target: EventTarget, all: HTMLTableRowElement[]): [number, number] | null {
+		const cell = (target as HTMLElement).closest?.<HTMLTableCellElement>("th, td");
+		const row = cell?.parentElement as HTMLTableRowElement | null;
+		if (!cell || !row) return null;
+		const r = all.indexOf(row);
+		const c = cellsIn(row).indexOf(cell);
+		return r === -1 || c === -1 ? null : [r, c];
+	}
+
 	function focusCell(r: number, c: number) {
 		const row = rows()[r];
 		if (!row) return;
@@ -104,7 +122,13 @@ export function useGridNavigation({
 		const all = rows();
 		if (all.length === 0) return;
 
-		let [r, c] = focused;
+		// Arrow keys, Home and End inside a text field move its caret, not the grid.
+		if (isEditable(e.target)) return;
+
+		// Start from the cell that actually holds focus. The stored position only knows
+		// about moves this hook made, so after a click on row 5 it still said row 0 and
+		// the next arrow key jumped back to the top.
+		let [r, c] = positionOf(e.target, all) ?? focused;
 		// Clamp against the *current* grid: rows may have been removed since the
 		// last keypress, which would otherwise index past the end.
 		r = Math.min(r, all.length - 1);

@@ -87,7 +87,10 @@ export const Carousel = forwardRef<HTMLElement, CarouselProps>(function Carousel
 	// ─── Controlled / uncontrolled state ──────────────────────────────────────
 	const [uncontrolled, setUncontrolled] = useState(defaultIndex);
 	const isControlled = controlledIndex !== undefined;
-	const index = isControlled ? controlledIndex : uncontrolled;
+	// Clamped on read, so a shorter `slides` array cannot leave the viewport on a slide
+	// that no longer exists.
+	const lastIndex = Math.max(0, slides.length - 1);
+	const index = Math.min(isControlled ? controlledIndex : uncontrolled, lastIndex);
 
 	// ─── Hover/focus pause state for autoplay ─────────────────────────────────
 	const [paused, setPaused] = useState(false);
@@ -202,6 +205,9 @@ export const Carousel = forwardRef<HTMLElement, CarouselProps>(function Carousel
 							aria-roledescription="slide"
 							aria-label={slide.ariaLabel ?? `${i + 1} of ${slides.length}`}
 							aria-hidden={i !== index}
+							// `inert` as well: aria-hidden alone left an off-screen slide's links
+							// and buttons in the tab order, where focus vanished out of view.
+							inert={i !== index}
 							className="ds-atom-carousel-slide"
 						>
 							{slide.content}

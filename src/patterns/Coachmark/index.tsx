@@ -23,10 +23,24 @@ export interface CoachmarkProps {
 	placement?: "bottom-start" | "bottom-end" | "top-start" | "top-end";
 }
 
+// Storage can throw: Safari private mode, a blocked third-party frame, a full quota.
+// A coachmark is an extra, so it must never take the page down over that.
 function readDismissed(storageKey: string | null | undefined): boolean {
-	if (typeof window === "undefined") return false;
-	if (!storageKey) return false;
-	return localStorage.getItem(storageKey) === "dismissed";
+	if (typeof window === "undefined" || !storageKey) return false;
+	try {
+		return localStorage.getItem(storageKey) === "dismissed";
+	} catch {
+		return false;
+	}
+}
+
+function rememberDismissed(storageKey: string | null | undefined): void {
+	if (typeof window === "undefined" || !storageKey) return;
+	try {
+		localStorage.setItem(storageKey, "dismissed");
+	} catch {
+		// Not remembered; it will show again next visit.
+	}
 }
 
 export function Coachmark({
@@ -44,9 +58,14 @@ export function Coachmark({
 
 	function dismiss() {
 		setDismissed(true);
-		if (typeof window !== "undefined" && storageKey) {
-			localStorage.setItem(storageKey, "dismissed");
-		}
+		rememberDismissed(storageKey);
+	}
+
+	// Finishing the tour closes it and remembers that, the same as dismissing it.
+	// "Done" used to call onDone only, so a completed tour came back on the next visit.
+	function finish() {
+		onDone?.();
+		dismiss();
 	}
 
 	const isLastStep = step !== undefined && total !== undefined && step >= total;
@@ -93,7 +112,7 @@ export function Coachmark({
 						{/* Next / Done */}
 						<div className="ds-atom-coachmark-actions">
 							{isLastStep ? (
-								<Button size="xs" variant="primary" onClick={onDone}>
+								<Button size="xs" variant="primary" onClick={finish}>
 									Done
 								</Button>
 							) : (

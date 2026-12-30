@@ -37,16 +37,17 @@ export function useSortableTable<T>(
 	const [sortCol, setSortCol] = useState<keyof T | null>(options?.defaultCol ?? null);
 	const [sortDir, setSortDir] = useState<"asc" | "desc">(options?.defaultDir ?? "asc");
 
-	const toggleSort = useCallback((col: keyof T) => {
-		setSortCol((prev) => {
-			if (prev === col) {
-				setSortDir((d) => (d === "asc" ? "desc" : "asc"));
-				return prev;
-			}
-			setSortDir("asc");
-			return col;
-		});
-	}, []);
+	// Both states are set from the event, not from inside one another's updater.
+	// Updaters must be pure: React runs them twice in StrictMode, and a direction
+	// flipped inside the column updater was flipped twice, cancelling itself out.
+	const toggleSort = useCallback(
+		(col: keyof T) => {
+			const isSameColumn = sortCol === col;
+			setSortCol(col);
+			setSortDir(isSameColumn && sortDir === "asc" ? "desc" : "asc");
+		},
+		[sortCol, sortDir],
+	);
 
 	const customComparator = options?.comparator;
 

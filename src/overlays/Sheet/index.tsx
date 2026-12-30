@@ -145,8 +145,12 @@ export function Sheet({
 				style={style}
 				tabIndex={-1}
 			>
-				<header id={titleId} className="ds-atom-sheet-hd">
-					<span className="ds-atom-sheet-hd-title">{title}</span>
+				{/* The id is on the title, not the header: the header also holds the Close
+				    button, so naming the dialog by it announced "Settings Close". */}
+				<header className="ds-atom-sheet-hd">
+					<span id={titleId} className="ds-atom-sheet-hd-title">
+						{title}
+					</span>
 					<Button
 						variant="ghost"
 						size="sm"
