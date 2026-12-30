@@ -7,7 +7,6 @@ import {
 	useState,
 } from "react";
 import { DSPortal } from "../../_internals/DSPortal";
-import { isDarkContext } from "../../_internals/darkContext";
 import { useComposedRefs } from "../../hooks/useComposedRefs";
 import { useDismiss } from "../../hooks/useDismiss";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
@@ -121,15 +120,10 @@ export function Sheet({
 
 	if (!open) return null;
 
-	// Portaled content escapes any ancestor `.dark`, so the theme is re-detected.
-	// See _internals/darkContext for why all four overlays now share this.
-	//
-	// Not when inline: the panel never left the consumer's DOM, so an ancestor
-	// `.dark` still applies and re-establishing it would nest one inside another.
-	// It would also produce a hydration mismatch — isDarkContext reads `document`,
-	// which returns false on the server and true on the client, so the server pass
-	// would omit a wrapper div the first client pass adds.
-	const isDark = !inline && isDarkContext();
+	// No `.dark` wrapper around the portal. With no anchor to inspect, the only case
+	// one could be added for was `<html class="dark">`, where the tokens already reach
+	// the portal and a wrapper re-declares the default brand's dark tokens over a theme
+	// set at the root. See needsDarkWrapper in _internals/darkContext.
 
 	function handleBackdropClick(e: ReactMouseEvent<HTMLDivElement>) {
 		if (e.target === e.currentTarget && closeOnBackdropClick) {
@@ -172,7 +166,5 @@ export function Sheet({
 		</div>
 	);
 
-	return (
-		<DSPortal inline={inline}>{isDark ? <div className="dark">{sheetEl}</div> : sheetEl}</DSPortal>
-	);
+	return <DSPortal inline={inline}>{sheetEl}</DSPortal>;
 }

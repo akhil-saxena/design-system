@@ -11,6 +11,7 @@ import {
 import { useClickOutside } from "../hooks/useClickOutside";
 import { useDismiss } from "../hooks/useDismiss";
 import { DSPortal } from "./DSPortal";
+import { needsDarkWrapper } from "./darkContext";
 import { smartAnchorPos } from "./floatingPos";
 
 export type DSDropdownPlacement = "bottom-start" | "bottom-end" | "top-start" | "top-end";
@@ -180,7 +181,7 @@ export function DSDropdown({
 
 	// Inherit dark context from the anchor so portal-mounted panel follows the
 	// same theme as the trigger even when <html> doesn't have .dark (e.g. Docs page).
-	const isDarkCtx = anchorRef.current?.closest(".dark") != null;
+	const isDarkCtx = needsDarkWrapper(anchorRef.current);
 
 	const dropdownEl = (
 		<div

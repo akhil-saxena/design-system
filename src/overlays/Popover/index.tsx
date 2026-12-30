@@ -10,7 +10,7 @@ import {
 	useState,
 } from "react";
 import { DSPortal } from "../../_internals/DSPortal";
-import { isDarkContext } from "../../_internals/darkContext";
+import { needsDarkWrapper } from "../../_internals/darkContext";
 import { smartAnchorPos } from "../../_internals/floatingPos";
 import { useClickOutside } from "../../hooks/useClickOutside";
 import { useComposedRefs } from "../../hooks/useComposedRefs";
@@ -164,7 +164,7 @@ export function Popover({
 
 	if (!open) return null;
 
-	const isDarkCtx = isDarkContext(anchorRef.current);
+	const isDarkCtx = needsDarkWrapper(anchorRef.current);
 
 	const popoverEl = (
 		<div

@@ -11,7 +11,7 @@ import {
 	useState,
 } from "react";
 import { DSPortal } from "../../_internals/DSPortal";
-import { isDarkContext } from "../../_internals/darkContext";
+import { needsDarkWrapper } from "../../_internals/darkContext";
 import { smartAnchorPos } from "../../_internals/floatingPos";
 import { useClickOutside } from "../../hooks/useClickOutside";
 import { useComposedRefs } from "../../hooks/useComposedRefs";
@@ -287,7 +287,7 @@ export function HoverCard({
 		}, closeDelay);
 	}
 
-	const isDark = isDarkContext(anchorRef.current);
+	const isDark = needsDarkWrapper(anchorRef.current);
 
 	const cardEl = (
 		<dialog

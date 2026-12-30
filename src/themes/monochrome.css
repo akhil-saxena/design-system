@@ -288,6 +288,7 @@
 	   the border is. */
 	--focus: var(--ink);
 	--focus-ring-soft: 0 0 0 3px color-mix(in srgb, var(--focus) 22%, transparent);
+	--amber-edge: var(--wire);
 
 	/* Elevation. Geometry accents sit on the theme side of the ownership line,
 	   so monochrome owns them. Light mode keeps the design system's black-alpha
@@ -495,6 +496,7 @@
 	   the warm accent, where the same treatment measured 1.63. */
 	--focus: var(--ink);
 	--focus-ring-soft: 0 0 0 3px color-mix(in srgb, var(--focus) 30%, transparent);
+	--amber-edge: var(--wire);
 
 	/* Elevation, dark - surface plus hairline, never shadow. The design
 	   system's --shadow-1/2/3 are black-alpha and are therefore INVISIBLE on a
