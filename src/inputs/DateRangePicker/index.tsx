@@ -13,7 +13,13 @@
 // makes 1-day range (start === end) visually obvious as a single amber cell.
 // v0.5.3 - light-amber range bg now wraps under start/end pills via
 // isRangeStart/isRangeEnd modifier props (resolves notch artifact at endpoints).
-import { type CSSProperties, forwardRef, useState } from "react";
+import {
+	type CSSProperties,
+	type ReactNode,
+	type SyntheticEvent,
+	forwardRef,
+	useState,
+} from "react";
 import { isSameDay, isWithinRange } from "../../_internals/dateUtils";
 import { DatePicker } from "../DatePicker";
 export interface DateRange {
@@ -34,6 +40,16 @@ export interface DateRangePickerProps {
 	 * @default false
 	 */
 	disableFuture?: boolean;
+	/** Predicate that returns true for dates that cannot be picked. */
+	disabled?: (d: Date) => boolean;
+	/** Visible label above the calendar. */
+	label?: ReactNode;
+	/** Helper text under the calendar. */
+	hint?: ReactNode;
+	/** Marks the picker invalid. Implied by `errorMessage`. */
+	error?: boolean;
+	/** Validation message under the calendar; it is announced when it appears. */
+	errorMessage?: ReactNode;
 	/** Additional className applied to the root wrapper element. */
 	className?: string;
 	/** Inline styles applied to the root wrapper element. */
@@ -52,10 +68,39 @@ export interface DateRangePickerProps {
  */
 export const DateRangePicker = forwardRef<HTMLDivElement, DateRangePickerProps>(
 	function DateRangePicker(
-		{ value, onChange, disablePast = false, disableFuture = false, className, style },
+		{
+			value,
+			onChange,
+			disablePast = false,
+			disableFuture = false,
+			disabled,
+			label,
+			hint,
+			error,
+			errorMessage,
+			className,
+			style,
+		},
 		ref,
 	) {
 		const [hoverDate, setHoverDate] = useState<Date | null>(null);
+
+		// The day under the pointer, or the day holding keyboard focus, while the
+		// range is half picked. The preview below depends on it, and nothing ever set
+		// it: `hoverDate` was only ever cleared, so the preview never appeared.
+		function previewFrom(e: SyntheticEvent) {
+			if (!value.start || value.end) return;
+			const cell = (e.target as HTMLElement).closest<HTMLElement>("[data-date]");
+			const iso = cell?.dataset.date;
+			if (!iso) return;
+			const [y, m, d] = iso.split("-").map(Number);
+			if (!y || !m || !d) return;
+			setHoverDate((prev) =>
+				prev && prev.getFullYear() === y && prev.getMonth() === m - 1 && prev.getDate() === d
+					? prev
+					: new Date(y, m - 1, d),
+			);
+		}
 
 		function handleSelect(d: Date) {
 			const { start, end } = value;
@@ -103,6 +148,8 @@ export const DateRangePicker = forwardRef<HTMLDivElement, DateRangePickerProps>(
 				ref={ref}
 				className={`ds-atom-daterangepicker${className ? ` ${className}` : ""}`}
 				style={style}
+				onMouseOver={previewFrom}
+				onFocus={previewFrom}
 				onMouseLeave={() => setHoverDate(null)}
 			>
 				<DatePicker
@@ -110,6 +157,11 @@ export const DateRangePicker = forwardRef<HTMLDivElement, DateRangePickerProps>(
 					onChange={handleSelect}
 					disablePast={disablePast}
 					disableFuture={disableFuture}
+					disabled={disabled}
+					label={label}
+					hint={hint}
+					error={error}
+					errorMessage={errorMessage}
 					inRange={inRange}
 					isCellSelected={(d) => {
 						const { start, end } = value;
