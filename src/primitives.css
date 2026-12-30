@@ -1136,6 +1136,10 @@ fieldset.ds-atom-field {
 	font-size: 12px;
 	color: var(--ink-2);
 	font-weight: 600;
+	cursor: pointer;
+}
+.ds-atom-range[data-disabled="true"] .ds-atom-range-label {
+	cursor: not-allowed;
 }
 .ds-atom-range-value {
 	font-family: var(--mono);
@@ -1151,9 +1155,11 @@ fieldset.ds-atom-field {
 }
 .ds-atom-range-input {
 	position: absolute;
-	inset: 0;
+	/* 4px taller than the 16px row on each side: a 24px pointer target (WCAG
+	   2.5.8) without changing the layout. */
+	inset: -4px 0;
 	width: 100%;
-	height: 100%;
+	height: calc(100% + 8px);
 	margin: 0;
 	opacity: 0;
 	cursor: pointer;
@@ -1186,6 +1192,9 @@ fieldset.ds-atom-field {
 .ds-atom-range-thumb {
 	position: absolute;
 	top: 50%;
+	/* border-box: 16px including its border. It was 20px, so it overhung each end
+	   of the track by 2px and did not match the native thumb underneath it. */
+	box-sizing: border-box;
 	width: 16px;
 	height: 16px;
 	border-radius: 50%;
@@ -1199,6 +1208,25 @@ fieldset.ds-atom-field {
 .ds-atom-range:hover .ds-atom-range-thumb {
 	box-shadow: 0 0 0 4px color-mix(in srgb, var(--amber-vivid) 15%, transparent), 0 1px 4px
 		rgba(0, 0, 0, 0.15);
+}
+/* Held: the halo widens while the thumb is being dragged. */
+.ds-atom-range[data-dragging="true"] .ds-atom-range-thumb {
+	box-shadow: 0 0 0 6px color-mix(in srgb, var(--amber-vivid) 22%, transparent), 0 1px 4px
+		rgba(0, 0, 0, 0.15);
+}
+/* Keyboard focus. The native input is transparent, so its own focus ring is too,
+   and nothing drew one on the thumb: tabbing to a slider showed no change at all. */
+.ds-atom-range-input:focus-visible ~ .ds-atom-range-thumb {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+}
+/* Invalid: the fill and the thumb's edge turn red. `error` set the attribute and
+   nothing styled it. */
+.ds-atom-range[data-error="true"] .ds-atom-range-fill {
+	background: var(--red);
+}
+.ds-atom-range[data-error="true"] .ds-atom-range-thumb {
+	border-color: var(--red);
 }
 /* Disabled state.
    `opacity: 0.5` on the whole control used to do the dimming, which dragged the
