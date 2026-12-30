@@ -4,7 +4,7 @@
  * Hook: returns { selectedIds, isAllSelected, isIndeterminate, isSelected, toggle, toggleAll, clear }
  * Tests: modes, indeterminate, controlled/uncontrolled, edge cases
  */
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { useTableSelection } from "./useTableSelection";
 
@@ -207,5 +207,39 @@ describe("useTableSelection", () => {
 	it("isAllSelected=false when ids array is empty", () => {
 		render(<Harness ids={[]} />);
 		expect(screen.getByTestId("isAllSelected").textContent).toBe("false");
+	});
+});
+
+describe("useTableSelection — when the rows change", () => {
+	function hook(initialIds: Id[], defaultSelected: Id[] = []) {
+		return renderHook(({ ids }) => useTableSelection<Id>(ids, { defaultSelected }), {
+			initialProps: { ids: initialIds },
+		});
+	}
+
+	it("does not report 'all selected' for a page with nothing selected on it", () => {
+		const { result, rerender } = hook([1, 2, 3], [1, 2]);
+		rerender({ ids: [7, 8] });
+		expect(result.current.isAllSelected).toBe(false);
+		expect(result.current.isIndeterminate).toBe(false);
+	});
+
+	it("selects the current page on select-all, keeping the other page's rows", () => {
+		const { result, rerender } = hook([1, 2, 3], [1, 2]);
+		rerender({ ids: [7, 8] });
+		act(() => result.current.toggleAll());
+		expect([...result.current.selectedIds].sort()).toEqual([1, 2, 7, 8]);
+		expect(result.current.isAllSelected).toBe(true);
+	});
+
+	it("clears only the current page when it is fully selected", () => {
+		const { result } = hook([7, 8], [1, 7, 8]);
+		act(() => result.current.toggleAll());
+		expect(result.current.selectedIds).toEqual([1]);
+	});
+
+	it("is indeterminate when some of the current rows are selected", () => {
+		const { result } = hook([1, 2, 3], [2]);
+		expect(result.current.isIndeterminate).toBe(true);
 	});
 });

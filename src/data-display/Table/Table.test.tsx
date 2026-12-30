@@ -620,3 +620,30 @@ describe("Table.Pagination", () => {
 		expect(onPageChange).toHaveBeenCalledWith(3);
 	});
 });
+
+describe("Table.HeaderCell — resizing a sortable column", () => {
+	it("does not sort when the click that ends a resize lands on the handle", () => {
+		const onToggleSort = vi.fn();
+		render(
+			<table>
+				<thead>
+					<tr>
+						<Table.HeaderCell
+							sortable
+							resizable
+							onToggleSort={onToggleSort}
+							onResizeStart={() => {}}
+						>
+							Name
+						</Table.HeaderCell>
+					</tr>
+				</thead>
+			</table>,
+		);
+		fireEvent.click(document.querySelector(".ds-atom-table-resize-handle") as Element);
+		expect(onToggleSort).not.toHaveBeenCalled();
+
+		fireEvent.click(screen.getByRole("columnheader"));
+		expect(onToggleSort).toHaveBeenCalledTimes(1);
+	});
+});

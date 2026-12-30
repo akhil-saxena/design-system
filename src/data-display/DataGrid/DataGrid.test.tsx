@@ -292,8 +292,34 @@ describe("DataGrid", () => {
 			fireEvent.keyDown(wrapper as HTMLDivElement, { key: "ArrowLeft" });
 			fireEvent.keyDown(wrapper as HTMLDivElement, { key: "ArrowDown" });
 			const active = document.activeElement as HTMLElement;
-			fireEvent.keyDown(active, { key: " " });
-			expect(onSelectionChange).toHaveBeenCalled();
+			// The checkbox handles Space itself, so the grid must leave the key alone
+			// (a cancelled keydown stops the browser from activating the checkbox)...
+			const leftToTheCheckbox = fireEvent.keyDown(active, { key: " " });
+			expect(leftToTheCheckbox).toBe(true);
+			// ...and the activation that follows toggles the row exactly once.
+			fireEvent.click(active);
+			expect(onSelectionChange).toHaveBeenCalledTimes(1);
+		});
+
+		it("Space on select-all, a toolbar button or a cell input is not swallowed", () => {
+			const { container } = render(<DataGrid columns={COLS} rows={ROWS} />);
+			const selectAll = container.querySelector<HTMLInputElement>("thead input[type='checkbox']");
+			expect(selectAll).not.toBeNull();
+			expect(fireEvent.keyDown(selectAll as HTMLInputElement, { key: " " })).toBe(true);
+
+			for (const button of container.querySelectorAll("button")) {
+				expect(fireEvent.keyDown(button, { key: " " })).toBe(true);
+			}
+		});
+
+		it("Space on a body cell toggles that row", () => {
+			const onSelectionChange = vi.fn();
+			const { container } = render(
+				<DataGrid columns={COLS} rows={ROWS} onSelectionChange={onSelectionChange} />,
+			);
+			const cell = container.querySelector("tbody tr td:last-child") as HTMLElement;
+			expect(fireEvent.keyDown(cell, { key: " " })).toBe(false);
+			expect(onSelectionChange).toHaveBeenCalledTimes(1);
 		});
 
 		it("ArrowUp from the first body row moves focus into the columnheader row", () => {

@@ -338,13 +338,13 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
 			}
 			if (stops.length === 0) return;
 
-			// Current position: the active tab's slot, or the "More" stop when the
-			// active tab is hidden in the overflow menu.
-			let cur: number;
-			if (activeInOverflow) {
-				cur = stops.length - 1;
-			} else {
-				cur = stops.findIndex((s) => s.tabId === value);
+			// Current position: the stop that has focus. In manual activation focus moves
+			// without changing `value`, so counting from the selected tab meant a second
+			// ArrowRight started from the same place and never got past its neighbour.
+			// Falls back to the active tab's slot, or "More" when that tab is in the menu.
+			let cur = stops.findIndex((s) => s.el && s.el === document.activeElement);
+			if (cur === -1) {
+				cur = activeInOverflow ? stops.length - 1 : stops.findIndex((s) => s.tabId === value);
 			}
 
 			let next: number;

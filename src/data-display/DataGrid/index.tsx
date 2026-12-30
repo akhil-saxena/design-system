@@ -264,6 +264,9 @@ export const dataGridPresets = {
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
+/** Elements that handle Space themselves. */
+const INTERACTIVE_SELECTOR = "button, a[href], input, select, textarea, [contenteditable='true']";
+
 export const DataGrid = forwardRef<HTMLDivElement, DataGridProps>(function DataGrid(
 	{
 		columns,
@@ -353,20 +356,21 @@ export const DataGrid = forwardRef<HTMLDivElement, DataGridProps>(function DataG
 				// nothing to toggle, so the key is left to the page — swallowing it
 				// would break Space-to-scroll on a grid that cannot be selected.
 				if (!selectable) return;
-				// Determine row index from event target if possible, falling back to
-				// the focused cell row. Header row (-1) is not selectable.
-				e.preventDefault();
+				// Space on a control belongs to that control. This handler sits on the
+				// wrapper, so it also hears Space from the select-all checkbox, the bulk
+				// actions, the pagination buttons and any input a cell renders; cancelling
+				// those made select-all unusable from the keyboard and stopped a cell's
+				// text field from taking a space.
 				const target = e.target as HTMLElement;
+				if (target.closest(INTERACTIVE_SELECTOR)) return;
+
+				// Only a body row toggles. The header row and the toolbar do nothing.
 				const tr = target.closest("tr");
-				let rowIdx = r;
-				if (tr) {
-					const tbody = tr.parentElement;
-					if (tbody?.tagName === "TBODY") {
-						const idx = Array.from(tbody.children).indexOf(tr);
-						if (idx >= 0) rowIdx = idx;
-					}
-				}
-				const row = rowIdx >= 0 ? sorted[rowIdx] : undefined;
+				const tbody = tr?.parentElement;
+				if (!tr || tbody?.tagName !== "TBODY") return;
+
+				e.preventDefault();
+				const row = sorted[Array.from(tbody.children).indexOf(tr)];
 				if (row) toggle(row.id);
 				return;
 			} else {
