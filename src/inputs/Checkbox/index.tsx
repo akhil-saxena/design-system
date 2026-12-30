@@ -27,9 +27,13 @@ export interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement
 	errorMessage?: ReactNode;
 }
 
+// Top-aligned, with the text on the control's own 18px line: a one-line label sits
+// centred on the control exactly as before, and a label that wraps keeps the
+// control on its first line instead of floating beside the middle of the paragraph.
 const labelStyle: CSSProperties = {
 	display: "inline-flex",
-	alignItems: "center",
+	alignItems: "flex-start",
+	lineHeight: "18px",
 	gap: 8,
 	cursor: "pointer",
 	fontFamily: "var(--font)",
