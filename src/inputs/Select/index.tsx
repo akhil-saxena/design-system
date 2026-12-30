@@ -162,7 +162,16 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
 		returnFocusToTrigger();
 	}
 
+	// Opening starts on the selected option, so the arrow keys continue from the
+	// current choice. It used to start wherever the pointer or the last search left
+	// the index, which after a selection was usually the wrong row.
+	function openAtSelection() {
+		const at = options.findIndex((o) => o.value === value);
+		setActiveIndex(at >= 0 ? at : 0);
+	}
+
 	function handleOpenChange(next: boolean) {
+		if (next) openAtSelection();
 		setOpen(next);
 		if (!next) {
 			setQuery("");
@@ -207,13 +216,21 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
 				data-error={wiring.invalid ? "true" : undefined}
 				aria-expanded={open}
 				aria-haspopup="listbox"
-				aria-controls={listId}
-				aria-activedescendant={open && filtered.length > 0 ? optionId(activeIndex) : undefined}
+				// Only while the listbox is in the document: closed, loading and empty all
+				// render no list, and an aria-controls that points at nothing is an error.
+				aria-controls={open && !loading && filtered.length > 0 ? listId : undefined}
+				aria-activedescendant={
+					open && !loading && filtered.length > 0 ? optionId(activeIndex) : undefined
+				}
 				disabled={disabled}
 				data-state={open ? "open" : "closed"}
 				data-tone={tone}
 				data-size={size}
-				onClick={() => !disabled && setOpen((o) => !o)}
+				onClick={() => {
+					if (disabled) return;
+					if (!open) openAtSelection();
+					setOpen((o) => !o);
+				}}
 				style={style}
 			>
 				<span className="ds-atom-select-value">
@@ -226,7 +243,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
 									aria-hidden="true"
 								/>
 							) : null}
-							{selected.label}
+							<span className="ds-atom-select-value-text">{selected.label}</span>
 						</>
 					) : (
 						<span className="ds-atom-select-placeholder">{placeholder}</span>

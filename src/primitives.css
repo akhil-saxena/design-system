@@ -2686,6 +2686,9 @@ fieldset.ds-atom-field {
    The TSX class .ds-atom-dropdown is set inline by DSDropdown.tsx; this
    block provides bg/border/shadow/scroll. (D-500 internal infra.) */
 .ds-atom-dropdown {
+	/* The panel is given its anchor's width. Without border-box its own border was
+	   added on top, and it overhung the trigger by 2px. */
+	box-sizing: border-box;
 	background: var(--cream-2);
 	border: 1px solid var(--rule);
 	border-radius: 8px;
@@ -3436,13 +3439,37 @@ fieldset.ds-atom-field {
 	color: var(--ink);
 	cursor: pointer;
 	text-align: left;
+	box-sizing: border-box;
+	transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
 }
-.ds-atom-select:focus-visible {
-	outline: 2px solid var(--focus);
-	outline-offset: 2px;
+/* The dark surface sits here, straight after the base rule, and not at the end of
+   the block where it used to be. Down there it had the same specificity as the
+   state rules and came later, so in dark mode it overrode all of them: the solid
+   tone lost its fill (dark text on a dark trigger, 1.17:1), and the open, focused
+   and invalid borders never showed. */
+.dark .ds-atom-select {
+	background: rgba(255, 255, 255, 0.06);
+	/* --wire, as the dark text field uses, so the two match side by side. */
+	border-color: var(--wire);
 }
+.ds-atom-select:hover:not(:disabled, [data-state="open"], [data-error="true"]) {
+	border-color: var(--ink-4);
+}
+/* Focused and open look like a focused text field (ink border, soft ring), so a
+   form of mixed fields has one focus treatment. It was an accent outline when
+   focused and an accent border when open. */
+.ds-atom-select:focus-visible,
 .ds-atom-select[data-state="open"] {
-	border-color: var(--amber);
+	outline: none;
+	border-color: var(--focus-field);
+	box-shadow: var(--focus-ring-soft);
+}
+/* Invalid. `error` and `errorMessage` set the attribute and nothing styled it. */
+.ds-atom-select[data-error="true"],
+.ds-atom-select[data-error="true"]:focus-visible,
+.ds-atom-select[data-error="true"][data-state="open"] {
+	border-color: var(--red);
+	box-shadow: var(--error-ring);
 }
 .ds-atom-select:disabled {
 	opacity: 0.5;
@@ -3476,16 +3503,28 @@ fieldset.ds-atom-field {
 .ds-atom-select[data-tone="solid"]:hover:not(:disabled) {
 	background: var(--ink-2);
 }
+/* The solid trigger is ink already, so an ink border would not show: its focus
+   and open states are the ring alone. */
+.ds-atom-select[data-tone="solid"]:focus-visible,
 .ds-atom-select[data-tone="solid"][data-state="open"] {
-	border-color: var(--amber);
+	border-color: transparent;
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 28%, transparent);
 }
 .ds-atom-select-value {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+}
+/* The ellipsis lives on the text, not on the flex row above: `text-overflow` does
+   nothing on a flex container, so a long label was cut off mid-letter. */
+.ds-atom-select-value-text,
+.ds-atom-select-placeholder {
+	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
-	white-space: nowrap;
 }
 .ds-atom-select-placeholder {
 	color: var(--ink-3);
@@ -3500,6 +3539,7 @@ fieldset.ds-atom-field {
 .ds-atom-select-chevron {
 	transition: transform 0.15s;
 	color: var(--ink-2);
+	flex-shrink: 0;
 }
 .ds-atom-select-chevron.is-open {
 	transform: rotate(180deg);
@@ -3545,6 +3585,11 @@ fieldset.ds-atom-field {
 	font-size: 13px;
 	color: var(--ink);
 }
+/* Room for the sticky search row, so an option scrolled into view by the keyboard
+   stops below it instead of underneath it. */
+.ds-atom-select-option {
+	scroll-margin: 52px 0 4px;
+}
 .ds-atom-select-option.is-active {
 	background: var(--cream);
 }
@@ -3563,10 +3608,6 @@ fieldset.ds-atom-field {
 	color: var(--ink-3);
 	font-size: 12px;
 	background: var(--cream-2);
-}
-.dark .ds-atom-select {
-	background: rgba(255, 255, 255, 0.06);
-	border-color: rgba(255, 255, 255, 0.12);
 }
 .dark .ds-atom-select-option.is-active {
 	background: rgba(255, 255, 255, 0.08);
