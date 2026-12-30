@@ -526,11 +526,11 @@ fieldset.ds-atom-field {
 	background: var(--green-vivid);
 }
 .ds-atom-badge[data-tone="warning"] {
-	background: color-mix(in srgb, var(--amber-vivid) 15%, transparent);
-	color: var(--amber-ink);
+	background: var(--warning-wash);
+	color: var(--warning-ink);
 }
 .ds-atom-badge[data-tone="warning"] .ds-atom-badge-dot {
-	background: var(--amber-vivid);
+	background: var(--warning-mark);
 }
 .ds-atom-badge[data-tone="error"] {
 	background: rgba(239, 68, 68, 0.12);

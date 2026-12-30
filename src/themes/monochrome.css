@@ -350,6 +350,15 @@
 	   6.37, composited by hand rather than read from getComputedStyle, which does
 	   not composite alpha at all. */
 	--amber-ink: var(--ink-3);
+	/* WARNING, without a hue. The brief admits no accent colour, so warning cannot be
+	   amber here; but as a wash of the mid-grey accent it was indistinguishable from
+	   the neutral tone beside it. It is told apart by WEIGHT instead: a clearly darker
+	   fill than any neutral surface, the full-strength ink for its text and marker,
+	   and a solid edge where the component draws one. */
+	--warning-wash: color-mix(in srgb, var(--ink) 14%, transparent);
+	--warning-edge: var(--ink-3);
+	--warning-ink: var(--ink);
+	--warning-mark: var(--ink);
 	--amber-l: #e4e4ea;
 	--amber-soft: var(--amber-l);
 	--amber-vivid: #8e8e97;
@@ -542,6 +551,15 @@
 	   definition cannot offer. The light block lists the three consumers it
 	   gained and what each of them measures. */
 	--amber-ink: var(--ink-3);
+	/* WARNING, without a hue. The brief admits no accent colour, so warning cannot be
+	   amber here; but as a wash of the mid-grey accent it was indistinguishable from
+	   the neutral tone beside it. It is told apart by WEIGHT instead: a clearly darker
+	   fill than any neutral surface, the full-strength ink for its text and marker,
+	   and a solid edge where the component draws one. */
+	--warning-wash: color-mix(in srgb, var(--ink) 14%, transparent);
+	--warning-edge: var(--ink-3);
+	--warning-ink: var(--ink);
+	--warning-mark: var(--ink);
 	--amber-l: #26262c;
 	--amber-soft: var(--amber-l);
 	--amber-vivid: #8e8e97;

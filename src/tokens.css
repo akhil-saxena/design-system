@@ -155,6 +155,18 @@
 	   Measured with a 15% tint over the full light surface ramp:
 	     --amber-ink 5.50:1   --green-ink 4.88:1   --red-ink 4.87:1 */
 	--amber-ink: #92400e;
+	/* WARNING STATUS, as its own role.
+	   Warning used to be painted straight from the brand accent family (--amber-vivid,
+	   --amber-ink). In the default brand the accent and the warning hue are the same
+	   amber, so nothing showed. Under a brand that neutralises its accent, warning
+	   went with it: in monochrome a warning badge was the same grey as a neutral one,
+	   while info, success and error kept their colours. These four tokens are what a
+	   warning surface reads, so a brand can restate them without touching its accent.
+	   The defaults are the exact values the components used, so nothing moves here. */
+	--warning-wash: color-mix(in srgb, var(--amber-vivid) 15%, transparent);
+	--warning-edge: color-mix(in srgb, var(--amber-vivid) 35%, transparent);
+	--warning-ink: var(--amber-ink);
+	--warning-mark: var(--amber-vivid);
 	--green-ink: #296b48;
 	--red-ink: #9b3b35;
 	--amber-soft: #fef3c7;
@@ -424,6 +436,11 @@
 	--pg: #0b0b0b;
 	--rule-s: #333333;
 	--amber-ink: #f5c56b;
+	/* Restated so they resolve against this block's values in a scoped .dark too. */
+	--warning-wash: color-mix(in srgb, var(--amber-vivid) 15%, transparent);
+	--warning-edge: color-mix(in srgb, var(--amber-vivid) 35%, transparent);
+	--warning-ink: var(--amber-ink);
+	--warning-mark: var(--amber-vivid);
 	/* Chip fills stay light in dark mode too: the ink painted on them does not
 	   flip, so the fill must not either. */
 	--purple-l: #a78bfa;
