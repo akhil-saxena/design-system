@@ -45,18 +45,6 @@ const labelStyle: CSSProperties = {
 // property is deprecated, and Checkbox/Radio/Toggle each kept their own copy.
 const VISUALLY_HIDDEN = "ds-visually-hidden";
 
-const boxStyle: CSSProperties = {
-	width: 18,
-	height: 18,
-	borderRadius: 5,
-	border: "2px solid var(--ink-4)",
-	display: "inline-flex",
-	alignItems: "center",
-	justifyContent: "center",
-	flexShrink: 0,
-	background: "transparent",
-};
-
 export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Checkbox(
 	{ label, className, disabled, style, indeterminate, hint, error, errorMessage, ...rest },
 	ref,
@@ -73,7 +61,13 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
 		}
 	}, [indeterminate]);
 
-	const wiring = useField({ error, errorMessage, hint, id: rest.id });
+	const wiring = useField({
+		error,
+		errorMessage,
+		hint,
+		id: rest.id,
+		describedBy: rest["aria-describedby"],
+	});
 
 	const control = (
 		<label
@@ -90,13 +84,18 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
 				type="checkbox"
 				className={`ds-atom-checkbox-input ${VISUALLY_HIDDEN}`}
 				disabled={disabled}
+				// `rest` first, so a caller's aria-describedby is merged with the hint and
+				// error ids (through useField above) instead of replacing them.
+				{...rest}
 				id={wiring.controlId}
 				aria-invalid={wiring.invalid || undefined}
 				aria-describedby={wiring.describedBy}
 				data-error={wiring.invalid ? "true" : undefined}
-				{...rest}
 			/>
-			<span className="ds-atom-checkbox-box" style={boxStyle} aria-hidden="true">
+			{/* The box is drawn by primitives.css. It used to carry its border and
+			    background inline, which outranked the sheet's :checked fill: in light
+			    mode a checked box stayed an empty outline. */}
+			<span className="ds-atom-checkbox-box" aria-hidden="true">
 				<Check
 					size={12}
 					strokeWidth={3}

@@ -671,13 +671,60 @@ fieldset.ds-atom-field {
 /* ─── DS atom: Checkbox ──────────────────────────────────────────────────
    Native input visually hidden + sibling-selector CSS for :checked /
    :disabled (D-130 / D-131). Source: handoff .ds-checkbox rule. */
-.ds-atom-checkbox-input:checked + .ds-atom-checkbox-box {
+/* An inline-flex label takes its baseline from its first item, the box, and that
+   baseline moves when the tick or dash appears inside it: the row shifted by a
+   pixel or two on every toggle. Middle alignment takes the baseline out of it. */
+.ds-atom-checkbox-label {
+	vertical-align: middle;
+}
+/* The box is 18px. Its pointer target reaches 24px (WCAG 2.5.8) without changing
+   the painted size, which matters when there is no label text to click on. */
+.ds-atom-checkbox-box {
+	position: relative;
+	box-sizing: border-box;
+	width: 18px;
+	height: 18px;
+	border-radius: 5px;
+	border: 2px solid var(--ink-4);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	background: transparent;
 	transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+.ds-atom-checkbox-box::before {
+	content: "";
+	position: absolute;
+	inset: -5px;
+}
+.ds-atom-checkbox-input:checked + .ds-atom-checkbox-box {
 	background: var(--amber);
 	border-color: var(--amber);
 }
 .ds-atom-checkbox-input:checked + .ds-atom-checkbox-box .ds-atom-checkbox-check {
 	display: inline-block !important;
+}
+/* Indeterminate ("some, not all") had no rule at all: the DOM property was set and
+   the box stayed empty, indistinguishable from unchecked. It takes the checked fill
+   with a dash in place of the tick. */
+.ds-atom-checkbox-input:indeterminate + .ds-atom-checkbox-box {
+	background: var(--amber);
+	border-color: var(--amber);
+}
+.ds-atom-checkbox-input:indeterminate + .ds-atom-checkbox-box .ds-atom-checkbox-check {
+	display: none !important;
+}
+.ds-atom-checkbox-input:indeterminate + .ds-atom-checkbox-box::after {
+	content: "";
+	width: 8px;
+	height: 2px;
+	border-radius: 1px;
+	background: var(--ink-inverse);
+}
+/* Invalid: the description promised error styling and the box never changed. */
+.ds-atom-checkbox-input[data-error="true"]:not(:checked, :indeterminate) + .ds-atom-checkbox-box {
+	border-color: var(--red) !important;
 }
 .ds-atom-checkbox-input:focus-visible + .ds-atom-checkbox-box {
 	box-shadow: var(--focus-ring);
@@ -692,7 +739,8 @@ fieldset.ds-atom-field {
 	border-color: var(--ink-3) !important;
 	background: rgba(255, 255, 255, 0.06) !important;
 }
-.dark .ds-atom-checkbox-input:checked + .ds-atom-checkbox-box {
+.dark .ds-atom-checkbox-input:checked + .ds-atom-checkbox-box,
+.dark .ds-atom-checkbox-input:indeterminate + .ds-atom-checkbox-box {
 	background: var(--amber) !important;
 	border-color: var(--amber) !important;
 }

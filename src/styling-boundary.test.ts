@@ -163,7 +163,7 @@ describe("styling boundary: inline styles must not fight primitives.css", () => 
 			"root baseStyle — same shape as E3, migrate to .ds-atom-eyebrow",
 		"inputs/Button/index.tsx": "root baseStyle — same shape as E3, migrate to .ds-atom-btn",
 		"inputs/Checkbox/index.tsx":
-			"labelStyle and boxStyle roots, plus the visually-hidden native input",
+			"labelStyle root, plus the visually-hidden native input (the box moved to .ds-atom-checkbox-box)",
 		"inputs/Chip/index.tsx":
 			"root baseStyle plus the leading-icon and dismiss-× wrappers; E4 restored the class hook but left the inline layer alone",
 		"inputs/ColorPicker/index.tsx": "internal swatch grid, sliders and field rows",

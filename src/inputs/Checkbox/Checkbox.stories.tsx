@@ -31,7 +31,7 @@ const meta: Meta<typeof Checkbox> = {
 		docs: {
 			description: {
 				component:
-					'Accessible checkbox with label, indeterminate state support, and error styling; wraps a native `<input type="checkbox">`.',
+					'Checkbox with a label, built on a real `<input type="checkbox">`, so it works in forms and with the keyboard. It has an indeterminate state for a parent whose children are partly selected, and takes `hint` and `errorMessage` like the other fields.',
 			},
 		},
 	},
@@ -45,8 +45,17 @@ const meta: Meta<typeof Checkbox> = {
 		},
 		checked: { control: "boolean", description: "Controlled checked state." },
 		defaultChecked: { control: "boolean", description: "Initial checked state when uncontrolled." },
-		className: { control: false },
-		style: { control: false },
+		hint: { control: "text", description: "Help text under the checkbox, announced with it." },
+		error: {
+			control: "boolean",
+			description: "Marks the checkbox invalid and outlines the box in red.",
+		},
+		errorMessage: {
+			control: "text",
+			description: "Error text under the checkbox. Setting it also marks it invalid.",
+		},
+		className: { control: false, description: "Extra class names for the label element." },
+		style: { control: false, description: "Inline styles for the label element." },
 	},
 };
 
@@ -91,6 +100,35 @@ export const Controlled: Story = {
 	},
 };
 
+export const Indeterminate: Story = {
+	render: () => (
+		<div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+			<Checkbox label="Select all (some selected)" indeterminate />
+			<div style={{ display: "flex", flexDirection: "column", gap: 8, paddingLeft: 26 }}>
+				<Checkbox label="Invoices" defaultChecked />
+				<Checkbox label="Receipts" />
+				<Checkbox label="Statements" defaultChecked />
+			</div>
+		</div>
+	),
+};
+
+export const WithHint: Story = {
+	args: { label: "Email me product updates", hint: "About once a month. Unsubscribe at any time." },
+};
+
+export const WithError: Story = {
+	args: { label: "I accept the terms", errorMessage: "Accept the terms to continue." },
+};
+
+export const LongLabel: Story = {
+	render: () => (
+		<div style={{ width: 260 }}>
+			<Checkbox label="Keep me signed in on this device, and remember my workspace the next time I open the app" />
+		</div>
+	),
+};
+
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
 	parameters: { docs: { source: { code: SRC.DarkMode } } },
@@ -118,3 +156,28 @@ export const DarkMode: Story = {
 		),
 	],
 };
+
+// Story notes for the docs page, kept in one place so they read as a set.
+const NOTES: Array<[{ parameters?: Record<string, unknown> }, string]> = [
+	[Default, "Unchecked. Use the controls to try each state."],
+	[Checked, "Checked."],
+	[Disabled, "Disabled: dimmed and out of the tab order."],
+	[DisabledChecked, "Disabled and checked."],
+	[
+		NoLabel,
+		"Without visible text, for a table row. Give it an `aria-label`. The box keeps a 24px pointer target.",
+	],
+	[Controlled, "Controlled from state."],
+	[
+		Indeterminate,
+		"`indeterminate` for a parent whose children are partly selected. It shows a dash in place of the tick.",
+	],
+	[WithHint, "`hint` under the checkbox, announced with it."],
+	[WithError, "`errorMessage` outlines the box in red and explains what is needed."],
+	[LongLabel, "A long label wraps beside the box."],
+	[DarkMode, "The states on a dark surface."],
+];
+for (const [story, note] of NOTES) {
+	const docs = (story.parameters?.docs ?? {}) as Record<string, unknown>;
+	story.parameters = { ...story.parameters, docs: { ...docs, description: { story: note } } };
+}
