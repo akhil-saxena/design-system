@@ -933,6 +933,34 @@ fieldset.ds-atom-field {
 	opacity: 0.3;
 	cursor: not-allowed;
 }
+/* Drawn inside the button. The group clips its corners (overflow: hidden), and
+   IconButton's ring sits 2px outside its box, so it was cut off entirely: a
+   keyboard user on − or + saw nothing but the group's own ring. */
+.ds-atom-stepper-btn.ds-atom-iconbtn:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: -2px;
+	border-radius: 7px;
+}
+/* The group's ring is for the number field. With a button focused, the button's
+   own ring says where focus is. */
+.ds-atom-stepper:has(.ds-atom-stepper-btn:focus-visible) {
+	border-color: var(--wire);
+	box-shadow: none;
+}
+.ds-atom-stepper[data-error="true"],
+.ds-atom-stepper[data-error="true"]:focus-within {
+	border-color: var(--red);
+	box-shadow: var(--error-ring);
+}
+/* Disabled dims the whole control once. The buttons keep their own dimming for
+   the at-limit case, so it is undone here or they would dim twice. */
+.ds-atom-stepper[data-disabled="true"] {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+.ds-atom-stepper[data-disabled="true"] .ds-atom-stepper-btn:disabled {
+	opacity: 1;
+}
 .ds-atom-stepper-display {
 	flex: 1;
 	display: inline-flex;
@@ -945,7 +973,11 @@ fieldset.ds-atom-field {
 	min-width: 64px;
 }
 .ds-atom-stepper-input {
-	width: 100%;
+	/* Its width comes from the `size` attribute (the text's length); it then grows
+	   to fill a wider control, so a click anywhere in the middle lands in it. */
+	flex: 1 1 auto;
+	min-width: 0;
+	box-sizing: content-box;
 	text-align: center;
 	border: none;
 	background: none;
