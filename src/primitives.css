@@ -381,7 +381,7 @@ fieldset.ds-atom-field {
 }
 
 .ds-atom-input:focus {
-	border-color: var(--focus);
+	border-color: var(--focus-field);
 	box-shadow: var(--focus-ring-soft);
 }
 .ds-atom-input:disabled {
@@ -400,7 +400,7 @@ fieldset.ds-atom-field {
 	border-color: var(--wire);
 }
 .dark .ds-atom-input:focus {
-	border-color: var(--focus);
+	border-color: var(--focus-field);
 	box-shadow: var(--focus-ring-soft);
 }
 .dark .ds-atom-input[data-error="true"] {
@@ -409,7 +409,7 @@ fieldset.ds-atom-field {
 }
 
 .ds-atom-input-wrap:focus-within {
-	border-color: var(--focus);
+	border-color: var(--focus-field);
 	box-shadow: var(--focus-ring-soft);
 }
 .ds-atom-input-wrap[data-error="true"] {
@@ -420,7 +420,7 @@ fieldset.ds-atom-field {
 	color: var(--ink-3);
 }
 .dark .ds-atom-input-wrap:focus-within {
-	border-color: var(--focus);
+	border-color: var(--focus-field);
 	box-shadow: var(--focus-ring-soft);
 }
 .dark .ds-atom-input-wrap[data-error="true"] {
@@ -431,7 +431,7 @@ fieldset.ds-atom-field {
 /* ─── DS atom: Textarea ──────────────────────────────────────────────────
    Same token-flip pattern as TextInput. */
 .ds-atom-textarea:focus {
-	border-color: var(--focus);
+	border-color: var(--focus-field);
 	box-shadow: var(--focus-ring-soft);
 }
 .ds-atom-textarea:disabled {
@@ -446,7 +446,7 @@ fieldset.ds-atom-field {
 	color: var(--ink-3);
 }
 .dark .ds-atom-textarea:focus {
-	border-color: var(--focus);
+	border-color: var(--focus-field);
 	box-shadow: var(--focus-ring-soft);
 }
 .dark .ds-atom-textarea[data-error="true"] {
@@ -811,7 +811,7 @@ fieldset.ds-atom-field {
 /* The input drops its own outline, so the group shows focus for it. Without this
    the only sign of keyboard focus was the text caret. */
 .ds-atom-stepper:focus-within {
-	border-color: var(--focus);
+	border-color: var(--focus-field);
 	box-shadow: var(--focus-ring-soft);
 }
 .ds-atom-stepper-input:disabled {
@@ -2785,7 +2785,7 @@ fieldset.ds-atom-field {
 	outline: none;
 }
 .ds-atom-datepicker-time .ds-atom-input:focus {
-	border-color: var(--focus);
+	border-color: var(--focus-field);
 	box-shadow: var(--focus-ring-soft);
 }
 .ds-atom-datepicker-time-sep {
@@ -3190,7 +3190,7 @@ fieldset.ds-atom-field {
 	box-sizing: border-box;
 }
 .ds-atom-autocomplete:focus {
-	border-color: var(--focus);
+	border-color: var(--focus-field);
 	box-shadow: var(--focus-ring-soft);
 }
 .ds-atom-autocomplete::placeholder {
@@ -3373,7 +3373,7 @@ fieldset.ds-atom-field {
 	outline: none;
 }
 .ds-atom-select-search input:focus {
-	border-color: var(--focus);
+	border-color: var(--focus-field);
 	box-shadow: var(--focus-ring-soft);
 }
 .ds-atom-select-list {
@@ -5192,7 +5192,7 @@ fieldset.ds-atom-field {
 	overflow: hidden;
 }
 .ds-atom-richtext:focus-within {
-	border-color: var(--focus);
+	border-color: var(--focus-field);
 	box-shadow: var(--focus-ring-soft);
 	outline: none;
 }
@@ -5919,7 +5919,7 @@ fieldset.ds-atom-field {
 	width: 220px;
 }
 .ds-atom-appbar-search:focus {
-	border-color: var(--focus);
+	border-color: var(--focus-field);
 	box-shadow: var(--focus-ring-soft);
 }
 .dark .ds-atom-appbar[data-scrolled="true"] {
@@ -6357,7 +6357,9 @@ fieldset.ds-atom-field {
 	width: 100%;
 }
 .ds-atom-inlineedit-input {
-	border: 1px solid var(--amber);
+	/* The edit field is focused for as long as it exists, so it follows the field
+	   focus colour rather than the accent. See --focus-field in tokens.css. */
+	border: 1px solid var(--focus-field);
 	border-radius: 4px;
 	padding: 2px 6px;
 	font-family: var(--font);
@@ -6411,7 +6413,7 @@ fieldset.ds-atom-field {
 	transition: border-color 0.15s, box-shadow 0.15s;
 }
 .ds-atom-searchfilters-input:focus {
-	border-color: var(--focus);
+	border-color: var(--focus-field);
 	box-shadow: var(--focus-ring-soft);
 }
 .ds-atom-searchfilters-clear {

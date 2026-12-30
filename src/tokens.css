@@ -285,7 +285,15 @@
 	/* Softer glow for text fields, where the border colour change carries the
 	   indication and a solid 3px ring would read as an error state. Was
 	   hand-rolled at 0.12 / 0.2 / 0.25 / 0.28 / 0.35 alpha across the sheet. */
-	--focus-ring-soft: 0 0 0 3px rgba(180, 83, 9, 0.22);
+	--focus-ring-soft: 0 0 0 3px color-mix(in srgb, var(--ink) 12%, transparent);
+	/* A FIELD'S focus is ink, not the accent. A text field shows its focus state on
+	   every click, not only to keyboard users, so it is on screen most of the time a
+	   form is in use. In amber that put the brand's loudest colour around whatever
+	   was being typed, and it read as a warning beside the red error state. The
+	   strongest ink is still an unmistakable change from the --wire resting border
+	   (far above the 3:1 a focus indicator needs), without competing with the content.
+	   Buttons and other controls keep --focus: their ring only shows for the keyboard. */
+	--focus-field: var(--ink);
 	/* Invalid-field ring. Was 0.1 / 0.22 alpha in four different places. */
 	--error-ring: 0 0 0 3px rgba(184, 70, 63, 0.18);
 
@@ -389,7 +397,8 @@
 	   dark surface ramp. `--focus`/`--focus-ring` derive from --amber-d on :root
 	   and re-resolve here automatically; only the tinted rings need restating so
 	   their alpha is keyed to the dark accent rather than the light one. */
-	--focus-ring-soft: 0 0 0 3px rgba(251, 191, 36, 0.3);
+	--focus-ring-soft: 0 0 0 3px color-mix(in srgb, var(--ink) 22%, transparent);
+	--focus-field: var(--ink);
 	--error-ring: 0 0 0 3px rgba(240, 164, 160, 0.24);
 	/* Restated, not inherited. A custom property that contains var() is resolved on
 	   the element that declares it, so the :root declarations of these three resolve
