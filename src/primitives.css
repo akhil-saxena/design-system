@@ -4582,8 +4582,22 @@ fieldset.ds-atom-field {
 	font-size: 13px;
 	line-height: 1.6;
 }
+/* The panel eases in when its item opens. It used to appear in one frame while
+   the chevron took 200ms to turn, so the two halves of one action were out of
+   step. `@starting-style` is the frame an element starts from when it stops
+   being `hidden`; browsers without it show the panel at once, as before. */
+.ds-atom-accordion-panel {
+	transition: opacity 200ms ease, transform 200ms ease;
+}
+@starting-style {
+	.ds-atom-accordion-panel:not([hidden]) {
+		opacity: 0;
+		transform: translateY(-4px);
+	}
+}
 /* Reduced-motion: skip chevron transition */
-.ds-atom-accordion[data-reduced-motion="true"] .ds-atom-accordion-chev {
+.ds-atom-accordion[data-reduced-motion="true"] .ds-atom-accordion-chev,
+.ds-atom-accordion[data-reduced-motion="true"] .ds-atom-accordion-panel {
 	transition: none;
 }
 /* Dark mode */

@@ -37,12 +37,23 @@ interface AccordionContextValue {
 const AccordionContext = createContext<AccordionContextValue | null>(null);
 
 export interface AccordionProps {
+	/**
+	 * `single` keeps at most one item open: opening one closes the other.
+	 * `multi` lets each item open and close on its own.
+	 * @default "single"
+	 */
 	mode?: "single" | "multi";
+	/** Ids of the items open at first, when uncontrolled. */
 	defaultOpenIds?: string[];
+	/** Ids of the open items, when controlled. Use with `onOpenIdsChange`. */
 	openIds?: string[];
+	/** Called with the ids that are open after an item is toggled. */
 	onOpenIdsChange?: (ids: string[]) => void;
+	/** The `Accordion.Item` children. */
 	children: React.ReactNode;
+	/** Class name added to the root element. */
 	className?: string;
+	/** Inline styles for the root element. */
 	style?: React.CSSProperties;
 }
 
@@ -96,10 +107,18 @@ const AccordionRoot = forwardRef<HTMLDivElement, AccordionProps>(function Accord
 });
 
 export interface AccordionItemProps {
+	/** Identifies the item in `openIds` and `defaultOpenIds`. Unique within the accordion. */
 	id: string;
+	/** The always-visible heading that opens and closes the item. */
 	title: React.ReactNode;
+	/**
+	 * Heading level of the title (`<h2>` to `<h6>`). Set it to fit the page's outline.
+	 * @default 3
+	 */
 	headingLevel?: 2 | 3 | 4 | 5 | 6;
+	/** Dims the title and stops the item being opened or closed. */
 	disabled?: boolean;
+	/** The content shown while the item is open. */
 	children: React.ReactNode;
 }
 
