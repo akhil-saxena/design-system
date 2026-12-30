@@ -44,6 +44,13 @@ export interface HeadingProps extends HTMLAttributes<HTMLHeadingElement> {
 	as?: ElementType;
 }
 
+/** A numeric string ("40") as a number; anything else unchanged. */
+function numericOr<T extends string | number>(value: T): T | number {
+	return typeof value === "string" && value.trim() !== "" && !Number.isNaN(Number(value))
+		? Number(value)
+		: value;
+}
+
 /**
  * Display heading primitive — for hero headlines and form headlines.
  *
@@ -62,7 +69,15 @@ export const Heading = forwardRef<HTMLHeadingElement, HeadingProps>(function Hea
 	{ level = 2, size = 28, weight = 900, color, tone, as, className, style, children, ...rest },
 	ref,
 ) {
-	const Tag = (as ?? (`h${level}` as unknown as ElementType)) as ElementType;
+	// There is no <h7>. A level outside 1-6 (from untyped JS, or a computed depth)
+	// falls back to the default rather than rendering an unknown element.
+	const safeLevel = Number.isInteger(level) && level >= 1 && level <= 6 ? level : 2;
+	const Tag = (as ?? (`h${safeLevel}` as unknown as ElementType)) as ElementType;
+	// "40" and "700" arrive as strings from a form field or a URL. They are numbers
+	// that lost their type, not token names: read as tokens they matched no rule and
+	// the heading rendered at the browser's default size.
+	size = numericOr(size);
+	weight = numericOr(weight) as HeadingProps["weight"] & {};
 	const isTokenSize = typeof size === "string";
 	const isTokenWeight = typeof weight === "string";
 	const dataSize = isTokenSize ? (size as HeadingSizeToken) : undefined;
