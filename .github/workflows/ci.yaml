@@ -1,0 +1,38 @@
+name: ci
+
+# Runs the same gates as a release, on every pull request and on main, so a broken
+# branch is caught before a tag is pushed rather than by the publish job after it.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Typecheck, lint, build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run check
+      - run: npm run css:check
+      # Build BEFORE test, as in publish.yaml: the packaging and tree-shaking tests
+      # assert against dist/ and skip themselves when it is absent.
+      - run: npm run build
+      - run: npm test

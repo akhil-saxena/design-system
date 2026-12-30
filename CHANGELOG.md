@@ -6,6 +6,91 @@ Format: `## X.Y.Z — Release summary` with subsections per change type.
 
 ---
 
+## Unreleased — A review pass: behaviour the tests were not looking at
+
+Typecheck, lint and 1,994 tests were green before any of this. Every item below was
+found by reading the components, and each now has a test that fails without the fix.
+
+### Fixed — overlays and keyboard
+
+- **`TypeToConfirm` ran the destructive action from the Cancel button.** A document-level
+  Enter listener confirmed whatever was focused. It now confirms through a form, as
+  `ConfirmDialog` does, and it cancels on Escape, which it never did.
+- **Escape closed the wrong layer.** `useDismiss` re-registered whenever its callback
+  changed identity, so a Sheet re-rendered by its own dialog opening ended up above
+  that dialog. The callback is now read through a ref.
+- **Nested focus traps fought each other.** Only the innermost trap handles Tab.
+- **A trigger could not close its own Select, MultiSelect, Popover or DatePicker.**
+  The outside-click handler closed it on mousedown and the click reopened it.
+- **Escape in a dropdown inside a Modal closed the Modal too.**
+- **`Modal`'s `initialFocus` was ignored** in the default portaled mode.
+- **`useKeyboardShortcut` matched modifiers loosely.** `"s"` fired on Cmd+S, `"?"` never
+  fired, and `"alt+t"` never fired on macOS. **Behaviour change:** a combo now requires
+  exactly the modifiers it names.
+- **`ConfirmDialog` buttons were unreadable in dark mode** (a fixed white label on a
+  fill that turns pale, as low as 1.17:1).
+
+### Fixed — inputs
+
+- **`FileInput` rejected every file for `accept="image/*"`**, and reported a 500 KB
+  limit as "0 MB".
+- **Controlled `ColorPicker` emitted invalid colours** such as `#ff0000fcfa` after two
+  opacity changes, and rewrote the hex field while it was being typed. `ColorInput`
+  had the same rewrite; it now tidies the text on blur.
+- **`NumberStepper`** lost arrow-key steps on blur, emitted `0.30000000000000004` for a
+  0.1 step, read `1,5` as 15, and fired `onChange` twice on Enter. **Behaviour change:**
+  `onChange` no longer fires when the value has not changed.
+- **Date paging skipped February** (31 January plus a month landed in March).
+- **The date grid could lose its only tab stop** after paging, or put it on a disabled
+  day. Home and End ignored a Monday week start.
+- **`Calendar` and `Timeline` showed date-only strings a day early** west of UTC.
+  `Calendar`'s day view also listed the selected day's events under another day's header.
+- **`DatePicker`'s popover Cancel never reverted.**
+
+### Fixed — data and feedback
+
+- **`useTableSelection` compared counts, not rows**, so select-all showed checked on a
+  page with nothing selected and then cleared instead of selecting. **Behaviour change:**
+  `toggleAll` now adds or removes only the ids passed in and keeps the rest.
+- **`DataGrid` swallowed Space** for select-all, its toolbar and pagination buttons.
+- **Releasing a column resize sorted that column.**
+- **`Tabs` in manual mode** could not arrow past the tab next to the selected one.
+- **`Snackbar.dismiss(staleId)`** cancelled the current snackbar's timer.
+- **Cross-list `Sortable` never worked**: the list `id` was not passed to dnd-kit, so
+  `onMove` reported invented ids. An empty list now accepts a drop.
+- **`RelativeTime`** said "in 2880m" for two days ahead; it and `Timeline` threw on an
+  invalid date.
+
+### Fixed — theming
+
+- **The monochrome theme leaked amber.** Hard-coded amber values in `primitives.css`
+  now read tokens, and a new `--amber-edge` token covers the open DatePicker trigger.
+- **Portaled overlays lost a root theme in dark mode.** They were wrapped in a `.dark`
+  element that re-declared the default brand's tokens. The wrapper is now added only
+  for a scoped `.dark` container on a light page.
+- **Loading indicators froze under reduced motion**, the opposite of the documented intent.
+- **`NumberStepper` had no focus indicator**, and focus rings were faint inside a scoped
+  `.dark` container.
+
+### Changed — packaging and repository
+
+- **`exports` uses `default` instead of `import`**, and exposes `./package.json`. The
+  package is still ESM-only; this lets `require`-condition resolvers find it.
+- **CI now runs on pull requests and on `main`** (`.github/workflows/ci.yaml`).
+- **`tests/visual-baselines/` is no longer tracked.** Nothing compared against it and
+  most of it was named for story ids that had been renamed. It remains the local,
+  git-ignored output of `npm run test:visual:capture`.
+- **README** component lists (Field and FilterNav were missing), stylesheet sizes and
+  hook signatures corrected. The lists are now checked by a test.
+
+### Needs a re-capture
+
+The gating snapshots in `tests/visual/storybook.spec.ts-snapshots/` were not
+re-recorded. Monochrome stories that used to show amber will differ, by design; run
+`npm run test:visual:update` and review them.
+
+---
+
 ## 2.0.0-beta.3 — One blocking gap, two smaller ones, and a dark bar nobody had seen
 
 **A prerelease, published under the `next` dist-tag.** Nothing about

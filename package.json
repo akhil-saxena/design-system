@@ -21,20 +21,21 @@
 	"exports": {
 		".": {
 			"types": "./dist/index.d.ts",
-			"import": "./dist/index.js"
+			"default": "./dist/index.js"
 		},
 		"./hooks": {
 			"types": "./dist/hooks/index.d.ts",
-			"import": "./dist/hooks/index.js"
+			"default": "./dist/hooks/index.js"
 		},
 		"./icons": {
 			"types": "./dist/icons/index.d.ts",
-			"import": "./dist/icons/index.js"
+			"default": "./dist/icons/index.js"
 		},
 		"./components/*": {
 			"types": "./dist/components/*.d.ts",
-			"import": "./dist/components/*.js"
+			"default": "./dist/components/*.js"
 		},
+		"./package.json": "./package.json",
 		"./tokens.css": "./dist/tokens.css",
 		"./primitives.css": "./dist/primitives.css",
 		"./utilities.css": "./dist/utilities.css",
