@@ -167,6 +167,9 @@
 	--warning-edge: color-mix(in srgb, var(--amber-vivid) 35%, transparent);
 	--warning-ink: var(--amber-ink);
 	--warning-mark: var(--amber-vivid);
+	/* The Toggle thumb while on. White on the accent fill; a brand whose accent
+	   is itself near-white in dark mode (monochrome) restates it. */
+	--toggle-thumb-on: #fff;
 	--green-ink: #296b48;
 	--red-ink: #9b3b35;
 	--amber-soft: #fef3c7;
@@ -441,6 +444,9 @@
 	--warning-edge: color-mix(in srgb, var(--amber-vivid) 35%, transparent);
 	--warning-ink: var(--amber-ink);
 	--warning-mark: var(--amber-vivid);
+	/* The Toggle thumb while on. White on the accent fill; a brand whose accent
+	   is itself near-white in dark mode (monochrome) restates it. */
+	--toggle-thumb-on: #fff;
 	/* Chip fills stay light in dark mode too: the ink painted on them does not
 	   flip, so the fill must not either. */
 	--purple-l: #a78bfa;

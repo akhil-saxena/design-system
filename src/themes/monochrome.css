@@ -359,6 +359,9 @@
 	--warning-edge: var(--ink-3);
 	--warning-ink: var(--ink);
 	--warning-mark: var(--ink);
+	/* The accent fill is --ink, which is near-white in dark mode: a white thumb
+	   vanished into the track. --ink-inverse is the ink that sits on that fill. */
+	--toggle-thumb-on: var(--ink-inverse);
 	--amber-l: #e4e4ea;
 	--amber-soft: var(--amber-l);
 	--amber-vivid: #8e8e97;
@@ -560,6 +563,9 @@
 	--warning-edge: var(--ink-3);
 	--warning-ink: var(--ink);
 	--warning-mark: var(--ink);
+	/* The accent fill is --ink, which is near-white in dark mode: a white thumb
+	   vanished into the track. --ink-inverse is the ink that sits on that fill. */
+	--toggle-thumb-on: var(--ink-inverse);
 	--amber-l: #26262c;
 	--amber-soft: var(--amber-l);
 	--amber-vivid: #8e8e97;

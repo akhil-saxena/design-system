@@ -830,26 +830,68 @@ fieldset.ds-atom-field {
 	display: inline-block;
 	box-sizing: border-box;
 }
+/* The thumb is placed with `left`, not a transform, and its shadow is even on all
+   sides. A transformed thumb is rasterised on its own layer and snapped to the
+   pixel grid separately from the track, so whenever the track landed on a
+   fractional pixel (any centred layout) the thumb sat up to half a pixel off
+   centre in a 2px gap, and a shadow that only fell downward made it look lower
+   still. Drawn in the track's own layer, the two stay concentric: a 16px circle
+   2px inside a 20px pill, radius 8 inside radius 10. */
 .ds-atom-toggle-thumb {
+	position: absolute;
+	top: 2px;
+	left: 2px;
 	width: 16px;
 	height: 16px;
-	border-radius: 50%;
+	border-radius: 8px;
 	background: #fff;
-	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
-	transition: transform 0.2s;
-	display: block;
+	box-shadow: 0 0 2px rgba(0, 0, 0, 0.2);
+	transition: left 0.2s, width 0.2s, background-color 0.2s;
+}
+/* On dark, --ink-5 is a hairline grey (#363636) that measured 1.5:1 against the
+   surface: an "off" switch showed as a thumb floating on nothing. --fill-disabled
+   is the dark ramp's solid mid grey (3.3:1 on --cream, 5.3:1 under the thumb). */
+.dark .ds-atom-toggle-track {
+	background: var(--fill-disabled);
 }
 .ds-atom-toggle-input:checked + .ds-atom-toggle-track {
 	background: var(--amber);
 }
 .ds-atom-toggle-input:checked + .ds-atom-toggle-track .ds-atom-toggle-thumb {
-	transform: translateX(16px);
+	left: 18px;
+	background: var(--toggle-thumb-on);
+}
+/* The track is 20px tall; its pointer target reaches 24px (WCAG 2.5.8). */
+.ds-atom-toggle-track::before {
+	content: "";
+	position: absolute;
+	inset: -2px 0;
+}
+/* Pressing stretches the thumb toward the side it is about to move to. */
+.ds-atom-toggle-label:not(.is-disabled):active .ds-atom-toggle-thumb {
+	width: 20px;
+}
+.ds-atom-toggle-label:not(.is-disabled):active
+	.ds-atom-toggle-input:checked
+	+ .ds-atom-toggle-track
+	.ds-atom-toggle-thumb {
+	left: 14px;
+}
+/* Invalid: a red ring on the track. */
+.ds-atom-toggle-input[data-error="true"] + .ds-atom-toggle-track {
+	box-shadow: 0 0 0 1.5px var(--red);
+}
+/* Same reason as Checkbox: keeps the row on a fixed line when it sits inline. */
+.ds-atom-toggle-label {
+	vertical-align: middle;
 }
 .ds-atom-toggle-input:focus-visible + .ds-atom-toggle-track {
 	box-shadow: var(--focus-ring);
 }
+/* No opacity here. The label already dims to 0.4, and the track used to dim a
+   second time inside it, landing at 0.16 — a disabled switch nearly disappeared
+   while its text stayed readable. */
 .ds-atom-toggle-label.is-disabled .ds-atom-toggle-track {
-	opacity: 0.4;
 	cursor: not-allowed;
 }
 
