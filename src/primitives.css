@@ -4252,8 +4252,15 @@ fieldset.ds-atom-field {
 	font: inherit;
 	cursor: pointer;
 }
-/* The current page as a link (it has an href) still reads as the current page. */
-a.ds-atom-breadcrumbs-current {
+/* Crumbs are Link's `quiet` variant, whose own colour rule is (0,2,0) and sits
+   later in this sheet. These two restate the breadcrumb's intent above it: the
+   current page in full ink when it happens to be a link, and menu rows in ink. */
+.ds-atom-breadcrumbs .ds-atom-breadcrumbs-li .ds-atom-breadcrumbs-current {
+	color: var(--ink);
+	text-decoration: none;
+}
+.ds-atom-breadcrumbs-menu .ds-atom-breadcrumbs-menuitem .ds-atom-link {
+	color: var(--ink);
 	text-decoration: none;
 }
 .ds-atom-breadcrumbs-link:hover {

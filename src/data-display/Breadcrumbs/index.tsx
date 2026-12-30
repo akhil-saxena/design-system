@@ -13,6 +13,7 @@
  */
 import { type CSSProperties, forwardRef, useRef, useState } from "react";
 import { DSDropdown } from "../../_internals/DSDropdown";
+import { Link } from "../../foundation/Link";
 import { ChevronRight, MoreHorizontal } from "../../icons";
 export interface BreadcrumbItem {
 	/** The text of the crumb. */
@@ -149,11 +150,13 @@ export const Breadcrumbs = forwardRef<HTMLElement, BreadcrumbsProps>(function Br
 												onMouseEnter={() => setActiveIndex(i)}
 											>
 												{h.href ? (
-													// Plain anchors and buttons, here and in the trail. They went
-													// through <Link>, whose colours are inline and so outranked
-													// the breadcrumb rules: every crumb was an accent-coloured
-													// underlined link, not the muted trail the sheet describes.
-													<a
+													// Link's `quiet` variant, here and in the trail: muted, and
+													// underlined only on hover. The default variant sets its
+													// accent colour and underline inline, which outranked the
+													// breadcrumb rules, so every crumb was an accent-coloured
+													// underlined link and not the muted trail the sheet describes.
+													<Link
+														variant="quiet"
 														role="menuitem"
 														href={h.href}
 														onClick={(e) => {
@@ -162,7 +165,7 @@ export const Breadcrumbs = forwardRef<HTMLElement, BreadcrumbsProps>(function Br
 														}}
 													>
 														{h.label}
-													</a>
+													</Link>
 												) : (
 													<button
 														type="button"
@@ -190,21 +193,27 @@ export const Breadcrumbs = forwardRef<HTMLElement, BreadcrumbsProps>(function Br
 					return (
 						<li key={entry.index} className="ds-atom-breadcrumbs-li">
 							{item.href ? (
-								<a
+								<Link
+									variant="quiet"
 									href={item.href}
 									onClick={item.onClick}
 									aria-current={isCurrent ? "page" : undefined}
 									className={isCurrent ? "ds-atom-breadcrumbs-current" : "ds-atom-breadcrumbs-link"}
 								>
 									{item.label}
-								</a>
+								</Link>
 							) : item.onClick && !isCurrent ? (
 								// A crumb with a handler and no href is a button. It used to be a
 								// plain span, so the handler was dropped and the crumb did nothing,
 								// though the same item worked from the overflow menu.
-								<button type="button" onClick={item.onClick} className="ds-atom-breadcrumbs-link">
+								<Link
+									as="button"
+									variant="quiet"
+									onClick={item.onClick}
+									className="ds-atom-breadcrumbs-link"
+								>
 									{item.label}
-								</button>
+								</Link>
 							) : (
 								<span
 									aria-current={isCurrent ? "page" : undefined}
