@@ -1,10 +1,11 @@
 import {
+	type FocusEvent as ReactFocusEvent,
 	type KeyboardEvent as ReactKeyboardEvent,
 	type RefObject,
 	useEffect,
 	useState,
 } from "react";
-import { addMonths, formatYYYYMMDD, isSameDay } from "../_internals/dateUtils";
+import { addMonths, daysInMonth, formatYYYYMMDD, isSameDay } from "../_internals/dateUtils";
 
 export interface UseDateGridOptions {
 	/** The grid container. Cells are located inside it by their `data-date`. */
@@ -20,11 +21,24 @@ export interface UseDateGridOptions {
 	selectedDate?: Date | null;
 	/** Disables all key handling (e.g. while the surrounding popover is closed). */
 	enabled?: boolean;
+	/**
+	 * Which day the rows start on: 0 for Sunday, 1 for Monday. Home and End move to
+	 * the first and last cell of the row, so they have to know.
+	 * @default 0
+	 */
+	weekStart?: 0 | 1;
+	/** Dates rendered as disabled. A disabled cell is never chosen as the tab stop. */
+	isDateDisabled?: (date: Date) => boolean;
 }
 
 export interface UseDateGrid {
 	/** Spread onto the `role="grid"` container. */
 	onKeyDown: (e: ReactKeyboardEvent<HTMLElement>) => void;
+	/**
+	 * Spread onto the `role="grid"` container. Keeps the roving position in step with
+	 * a cell focused by a click, so the next arrow key starts from that cell.
+	 */
+	onFocus: (e: ReactFocusEvent<HTMLElement>) => void;
 	/**
 	 * `tabIndex` for a day cell. Exactly one cell in the grid returns 0, which is
 	 * what makes the whole grid a single tab stop.
@@ -32,6 +46,16 @@ export interface UseDateGrid {
 	cellTabIndex: (date: Date) => 0 | -1;
 	/** `data-date` for a day cell — how the hook finds the node to focus. */
 	cellDateAttr: (date: Date) => string;
+}
+
+function isInMonth(date: Date, month: Date): boolean {
+	return date.getMonth() === month.getMonth() && date.getFullYear() === month.getFullYear();
+}
+
+/** Parse a `data-date` value ("2026-03-10") as a local date. */
+function parseDateAttr(value: string): Date | null {
+	const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+	return match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : null;
 }
 
 function addDays(d: Date, n: number): Date {
@@ -80,6 +104,8 @@ export function useDateGrid({
 	onViewMonthChange,
 	selectedDate,
 	enabled = true,
+	weekStart = 0,
+	isDateDisabled,
 }: UseDateGridOptions): UseDateGrid {
 	const [focusedDate, setFocusedDate] = useState<Date | null>(null);
 	// Distinguishes "the user navigated here" from "this is where the tab stop
@@ -87,9 +113,28 @@ export function useDateGrid({
 	const [moved, setMoved] = useState(false);
 
 	// The tab stop, in priority order: where the user last navigated, then the
-	// selected date, then a date inside the view. Falling back to the 1st keeps
-	// the grid reachable even when the selection is in another month.
-	const tabStop = focusedDate ?? selectedDate ?? viewMonth;
+	// selected date, then the first usable day of the view. The first two only count
+	// while they are rendered and enabled. Paging two months on with the chevrons used
+	// to leave the tab stop on a date in no cell at all, and `disablePast` left it on a
+	// disabled button: either way Tab skipped the whole grid.
+	const canHoldFocus = (date: Date | null | undefined): date is Date =>
+		!!date && isInMonth(date, viewMonth) && !isDateDisabled?.(date);
+
+	function firstUsableDayInView(): Date {
+		const year = viewMonth.getFullYear();
+		const month = viewMonth.getMonth();
+		for (let day = 1; day <= daysInMonth(viewMonth); day++) {
+			const date = new Date(year, month, day);
+			if (!isDateDisabled?.(date)) return date;
+		}
+		return new Date(year, month, 1);
+	}
+
+	const tabStop = canHoldFocus(focusedDate)
+		? focusedDate
+		: canHoldFocus(selectedDate)
+			? selectedDate
+			: firstUsableDayInView();
 
 	useEffect(() => {
 		if (!moved || !focusedDate) return;
@@ -114,7 +159,8 @@ export function useDateGrid({
 
 	function onKeyDown(e: ReactKeyboardEvent<HTMLElement>) {
 		if (!enabled) return;
-		const from = focusedDate ?? tabStop;
+		const from = tabStop;
+		const dayInRow = (from.getDay() - weekStart + 7) % 7;
 		let next: Date | null = null;
 
 		switch (e.key) {
@@ -131,10 +177,10 @@ export function useDateGrid({
 				next = addDays(from, 7);
 				break;
 			case "Home":
-				next = addDays(from, -from.getDay());
+				next = addDays(from, -dayInRow);
 				break;
 			case "End":
-				next = addDays(from, 6 - from.getDay());
+				next = addDays(from, 6 - dayInRow);
 				break;
 			case "PageUp":
 				next = addMonths(from, e.shiftKey ? -12 : -1);
@@ -153,8 +199,15 @@ export function useDateGrid({
 		move(next);
 	}
 
+	function onFocus(e: ReactFocusEvent<HTMLElement>) {
+		const cell = (e.target as HTMLElement).closest<HTMLElement>("[data-date]");
+		const date = cell ? parseDateAttr(cell.dataset.date ?? "") : null;
+		if (date && !isSameDay(date, tabStop)) setFocusedDate(date);
+	}
+
 	return {
 		onKeyDown,
+		onFocus,
 		cellTabIndex: (date) => (isSameDay(date, tabStop) ? 0 : -1),
 		cellDateAttr: (date) => formatYYYYMMDD(date),
 	};

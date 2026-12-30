@@ -165,3 +165,41 @@ describe("FileInput — re-selecting the same file", () => {
 		expect(ref.current?.type).toBe("file");
 	});
 });
+
+describe("FileInput — accept and size", () => {
+	function choose(container: HTMLElement, file: File) {
+		const hidden = container.querySelector("input[type='file']") as HTMLInputElement;
+		fireEvent.change(hidden, { target: { files: [file] } });
+	}
+
+	it("accepts a file that matches a MIME wildcard", () => {
+		const onSelect = vi.fn();
+		const onError = vi.fn();
+		const { container } = render(
+			<FileInput accept="image/*" onSelect={onSelect} onError={onError} />,
+		);
+		choose(container, makeFile("photo.png", "image/png"));
+		expect(onError).not.toHaveBeenCalled();
+		expect(onSelect).toHaveBeenCalledTimes(1);
+	});
+
+	it("rejects a file outside the wildcard", () => {
+		const onSelect = vi.fn();
+		const onError = vi.fn();
+		const { container } = render(
+			<FileInput accept="image/*" onSelect={onSelect} onError={onError} />,
+		);
+		choose(container, makeFile("notes.pdf", "application/pdf"));
+		expect(onSelect).not.toHaveBeenCalled();
+		expect(onError).toHaveBeenCalledTimes(1);
+	});
+
+	it("names a limit under one megabyte in kilobytes", () => {
+		const onError = vi.fn();
+		const { container } = render(
+			<FileInput maxSizeBytes={500 * 1024} onSelect={() => {}} onError={onError} />,
+		);
+		choose(container, makeFile("big.bin", "application/octet-stream", 600 * 1024));
+		expect(onError).toHaveBeenCalledWith("File must be under 500 KB.");
+	});
+});

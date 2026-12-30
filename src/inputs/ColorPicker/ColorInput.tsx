@@ -63,7 +63,9 @@ export function ColorInput({
 		const next = normalizeHex(value);
 		if (!next) return;
 		setColor(next);
-		setText(next);
+		// Leave the text alone when the parent is only echoing what it already says,
+		// or a controlled field rewrites itself mid-typing ("#00f" became "#0000ff").
+		setText((typed) => (normalizeHex(typed) === next ? typed : next));
 	}, [value]);
 
 	function handleChange(e: ChangeEvent<HTMLInputElement>) {
@@ -98,6 +100,8 @@ export function ColorInput({
 				errorMessage={errorMessage}
 				value={text}
 				onChange={handleChange}
+				// Tidy to the canonical form once typing is over, never during it.
+				onBlur={() => setText((typed) => normalizeHex(typed) ?? typed)}
 				error={invalid}
 				spellCheck={false}
 				autoComplete="off"

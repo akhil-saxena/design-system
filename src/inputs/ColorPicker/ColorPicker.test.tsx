@@ -236,3 +236,60 @@ describe("ColorPicker — controlled contract", () => {
 		expect(hexField.value).toBe("#00f");
 	});
 });
+
+describe("ColorPicker — controlled round trip", () => {
+	function Accepting({ start, spy }: { start: string; spy?: (c: string) => void }) {
+		const [color, setColor] = useState(start);
+		return (
+			<ColorPicker
+				value={color}
+				onChange={(next) => {
+					spy?.(next);
+					setColor(next);
+				}}
+			/>
+		);
+	}
+	const opacityBar = (container: HTMLElement) =>
+		container.querySelector(".ds-atom-colorpicker-opacitybar") as HTMLElement;
+
+	it("keeps emitting a valid colour as opacity changes more than once", () => {
+		const spy = vi.fn();
+		const { container } = render(<Accepting start="#ff0000" spy={spy} />);
+		fireEvent.keyDown(opacityBar(container), { key: "ArrowLeft" });
+		fireEvent.keyDown(opacityBar(container), { key: "ArrowLeft" });
+		fireEvent.keyDown(opacityBar(container), { key: "PageDown" });
+
+		for (const [emitted] of spy.mock.calls) {
+			expect(emitted).toMatch(/^#[0-9a-f]{6}([0-9a-f]{2})?$/);
+		}
+		expect(spy.mock.calls.at(-1)?.[0].slice(0, 7)).toBe("#ff0000");
+	});
+
+	it("returns to a 6-digit colour at full opacity", () => {
+		const spy = vi.fn();
+		const { container } = render(<Accepting start="#ff0000" spy={spy} />);
+		fireEvent.keyDown(opacityBar(container), { key: "ArrowLeft" });
+		fireEvent.keyDown(opacityBar(container), { key: "End" });
+		expect(spy.mock.calls.at(-1)?.[0]).toBe("#ff0000");
+	});
+
+	it("reads the opacity carried by an 8-digit value", () => {
+		const { container } = render(<ColorPicker value="#ff000080" onChange={() => {}} />);
+		expect(opacityBar(container)).toHaveAttribute("aria-valuenow", "50");
+	});
+
+	it("lets a full hex be typed through a shorthand", () => {
+		render(<Accepting start="#ff0000" />);
+		const hexField = screen.getByLabelText(/hex/i) as HTMLInputElement;
+		for (const typed of ["#00f", "#00ff", "#00ff0", "#00ff00"]) {
+			fireEvent.change(hexField, { target: { value: typed } });
+			expect(hexField.value).toBe(typed);
+		}
+	});
+
+	it("accepts a shorthand value without breaking the canvas", () => {
+		const { container } = render(<ColorPicker value="#f00" onChange={() => {}} />);
+		expect(container.innerHTML).not.toContain("NaN");
+	});
+});

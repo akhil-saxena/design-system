@@ -79,6 +79,15 @@ function clamp(n: number, min: number, max: number): number {
  * common case; anything less appends a 2-digit alpha channel (8-digit hex) so the
  * announced opacity is truthful and not silently dropped.
  */
+const FALLBACK_COLOR = "#f59e0b";
+
+/** Opacity (0-100) carried by an 8-digit hex, or null when the colour has no alpha. */
+function opacityOf(hex: string): number | null {
+	const digits = hex.trim().replace(/^#/, "");
+	if (!/^[0-9a-f]{8}$/i.test(digits)) return null;
+	return Math.round((Number.parseInt(digits.slice(6), 16) / 255) * 100);
+}
+
 function withAlpha(hex: string, opacity: number): string {
 	if (opacity >= 100) return hex;
 	const alpha = clamp(Math.round((opacity / 100) * 255), 0, 255)
@@ -113,7 +122,9 @@ export function ColorPicker({
 	style,
 	ref,
 }: ColorPickerProps) {
-	const initial = value ?? defaultValue;
+	// Everything inside works on an opaque 6-digit hex; alpha is added only when
+	// emitting. `value` may arrive as shorthand ("#f00") or with alpha ("#ff0000cc").
+	const initial = normalizeHex(value ?? defaultValue) ?? FALLBACK_COLOR;
 	// The HEX and ALPHA captions were bare <label> elements with no `htmlFor`, so
 	// neither focused its field on click; the accessible names came from duplicate
 	// aria-labels. Associating them makes the visible caption the name.
@@ -127,7 +138,9 @@ export function ColorPicker({
 	// indefinitely. Deriving makes divergence unrepresentable.
 	const isControlled = value !== undefined;
 	const [uncontrolledColor, setUncontrolledColor] = useState<string>(initial);
-	const color = isControlled ? value : uncontrolledColor;
+	// The base colour, never the raw `value`. Appending alpha to a `value` that already
+	// carried alpha grew the string on every opacity change: #ff0000fc, then #ff0000fcfa.
+	const color = isControlled ? (normalizeHex(value) ?? uncontrolledColor) : uncontrolledColor;
 	const setColor = (next: string) => {
 		if (!isControlled) setUncontrolledColor(next);
 	};
@@ -135,7 +148,7 @@ export function ColorPicker({
 	// a half-finished "#ff" is not clobbered mid-keystroke.
 	const [hex, setHex] = useState<string>(initial);
 	const [hue, setHue] = useState<number>(() => hexToHsv(initial)[0]);
-	const [opacity, setOpacity] = useState<number>(100);
+	const [opacity, setOpacity] = useState<number>(() => opacityOf(value ?? defaultValue) ?? 100);
 
 	// Active pointer-drag teardown. Stored in a ref so an unmount mid-drag can
 	// always remove the document-level listeners (avoids the leak from removing
@@ -155,9 +168,17 @@ export function ColorPicker({
 	//
 	// Hue is deliberately not reset here: it would snap the canvas cursor away from
 	// where the user is dragging.
+	//
+	// A `value` that is just the parent echoing what the field already says is not an
+	// external change, so the text is left alone. Without that guard a controlled
+	// parent rewrote "#00f" to "#0000ff" under the caret and "#00ff00" could not be typed.
 	useEffect(() => {
 		if (value === undefined) return;
-		setHex(value);
+		const incoming = normalizeHex(value);
+		if (!incoming) return;
+		setHex((typed) => (normalizeHex(typed) === incoming ? typed : incoming));
+		const incomingOpacity = opacityOf(value);
+		if (incomingOpacity !== null) setOpacity(incomingOpacity);
 	}, [value]);
 
 	/**
@@ -548,10 +569,11 @@ export function ColorPicker({
 						type="button"
 						className="ds-atom-colorpicker-swatch"
 						aria-label={`Color ${c}`}
-						aria-pressed={color === c}
+						aria-pressed={color === normalizeHex(c)}
 						onClick={() => {
-							emit(c);
-							setHue(hexToHsv(c)[0]);
+							const preset = normalizeHex(c) ?? c;
+							emit(preset);
+							setHue(hexToHsv(preset)[0]);
 						}}
 						style={{
 							width: 24,

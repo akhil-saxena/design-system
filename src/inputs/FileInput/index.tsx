@@ -100,17 +100,14 @@ function FileInputControl({
 					.split(",")
 					.map((t) => t.trim())
 					.filter(Boolean);
-				const matches = tokens.some((t) =>
-					t.startsWith(".") ? f.name.toLowerCase().endsWith(t.toLowerCase()) : f.type === t,
-				);
+				const matches = tokens.some((t) => matchesAcceptToken(f, t));
 				if (!matches) {
 					onError?.(`Only ${accept} files are accepted.`);
 					return null;
 				}
 			}
 			if (typeof maxSizeBytes === "number" && f.size > maxSizeBytes) {
-				const mb = Math.round(maxSizeBytes / (1024 * 1024));
-				onError?.(`File must be under ${mb} MB.`);
+				onError?.(`File must be under ${formatSizeLimit(maxSizeBytes)}.`);
 				return null;
 			}
 		}
@@ -242,6 +239,23 @@ function FileInputControl({
  * on `variant`; wrapping once here is simpler and safer than threading the field
  * scaffold through both return paths.
  */
+/** One token of an `accept` list: an extension (".pdf"), a MIME type, or a wildcard ("image/*"). */
+function matchesAcceptToken(file: File, token: string): boolean {
+	const wanted = token.toLowerCase();
+	if (wanted.startsWith(".")) return file.name.toLowerCase().endsWith(wanted);
+
+	const type = file.type.toLowerCase();
+	if (wanted.endsWith("/*")) return type.startsWith(wanted.slice(0, -1));
+	return type === wanted;
+}
+
+/** "5 MB", or "500 KB" for a limit under a megabyte (which used to round to "0 MB"). */
+function formatSizeLimit(bytes: number): string {
+	const MB = 1024 * 1024;
+	if (bytes >= MB) return `${Math.round((bytes / MB) * 10) / 10} MB`;
+	return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
 export function FileInput(props: FileInputProps) {
 	const { hint, error, errorMessage } = props;
 	const wiring = useField({ error, errorMessage, hint });
