@@ -1319,6 +1319,18 @@ fieldset.ds-atom-field {
 .ds-atom-star-btn:hover:not(:disabled) {
 	transform: scale(1.1);
 }
+.ds-atom-star-btn:active:not(:disabled) {
+	transform: scale(0.94);
+}
+/* Read-only stars are a picture, not controls: no pointer cursor and no hover. */
+.ds-atom-star[data-readonly="true"] .ds-atom-star-btn {
+	cursor: default;
+	transform: none;
+}
+/* Invalid: the empty stars are outlined in red. */
+.ds-atom-star[data-error="true"] .ds-atom-star-btn svg[fill="transparent"] {
+	stroke: var(--red);
+}
 .ds-atom-star-btn:focus-visible {
 	outline: 2px solid var(--focus);
 	outline-offset: 2px;

@@ -1,112 +1,104 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { useState } from "react";
-import { StarRating } from ".";
-const SRC = {
-	Interactive: `const [v, setV] = useState(3);
-return <StarRating value={v} onChange={setV} label="Item rating" />;`,
-	Compact: `const [v, setV] = useState(4);
-return <StarRating value={v} onChange={setV} size="compact" label="Compact rating" />;`,
-	AllValues: `<StarRating value={0} onChange={() => {}} label="Rating 0" />
-<StarRating value={1} onChange={() => {}} label="Rating 1" />
-<StarRating value={2} onChange={() => {}} label="Rating 2" />
-<StarRating value={3} onChange={() => {}} label="Rating 3" />
-<StarRating value={4} onChange={() => {}} label="Rating 4" />
-<StarRating value={5} onChange={() => {}} label="Rating 5" />`,
-	ReadOnly: `<StarRating value={4} readOnly label="Read-only rating (default)" />
-<StarRating value={3} size="compact" readOnly label="Read-only rating (compact)" />`,
-	Disabled: `<StarRating value={3} onChange={() => {}} disabled label="Disabled rating" />`,
-	Playground: `const [v, setV] = useState(3);
-return <StarRating value={v} onChange={setV} size="default" label="Playground" />;`,
-	DarkMode: `const [a, setA] = useState(3);
-const [b, setB] = useState(4);
-return (
-  <>
-    <StarRating value={a} onChange={setA} label="Interactive (default)" />
-    <StarRating value={b} onChange={setB} size="compact" label="Interactive (compact)" />
-    <StarRating value={5} readOnly label="Read-only" />
-    <StarRating value={2} onChange={() => {}} disabled label="Disabled" />
-  </>
-);`,
-};
+import { useEffect, useState } from "react";
+import { StarRating, type StarRatingProps } from ".";
+
+/** Holds the value, so every story is a working rating and every control applies. */
+function Stateful({ value: initial, onChange, ...props }: StarRatingProps) {
+	const [value, setValue] = useState(initial);
+	useEffect(() => setValue(initial), [initial]);
+	return (
+		<StarRating
+			{...props}
+			value={value}
+			onChange={(next) => {
+				setValue(next);
+				onChange?.(next);
+			}}
+		/>
+	);
+}
+
+const story = (text: string) => ({ docs: { description: { story: text } } });
 
 const meta: Meta<typeof StarRating> = {
 	title: "Inputs/StarRating",
 	component: StarRating,
 	tags: ["autodocs"],
 	parameters: {
-		layout: "padded",
+		layout: "centered",
 		docs: {
 			description: {
 				component:
-					"Star rating widget with configurable max stars, orthogonal size and readOnly props, half-star display, and hover preview.",
+					"A rating of one to five whole stars. Interactive, it is a radio group: hovering previews a rating, a click sets it, and the arrow keys, Home and End move it. With `readOnly` it shows a rating that cannot be changed, announced as one image (“4 out of 5 stars”). It is controlled: pass `value` and `onChange`.",
 			},
 		},
 	},
+	args: { value: 3, size: "default", readOnly: false, disabled: false, error: false },
 	argTypes: {
-		value: { control: "number", description: "Controlled rating value (1–5)." },
-		onChange: {
-			control: false,
-			description:
-				"Called when the user clicks a star with the new rating; omit for read-only display.",
+		value: {
+			control: { type: "range", min: 0, max: 5, step: 1 },
+			description: "The rating, 1 to 5. 0 shows no stars filled.",
 		},
+		onChange: { control: false, description: "Called with the rating the user picked." },
 		size: {
-			control: "select",
+			control: "inline-radio",
 			options: ["default", "compact"],
-			description: "Icon size token; compact uses 14px stars for dense list contexts.",
+			description: "`default` is 24px stars; `compact` is 14px, for lists and table rows.",
 		},
 		label: {
 			control: "text",
-			description: "Accessible label for the role='radiogroup' container.",
+			description: "Accessible name: what is being rated. Not shown on screen.",
 		},
 		readOnly: {
 			control: "boolean",
-			description:
-				"When true, disables hover preview and click interaction without the disabled visual.",
+			description: "Shows the rating as one image that cannot be changed.",
 		},
-		disabled: {
+		disabled: { control: "boolean", description: "Dims the stars and stops all interaction." },
+		hint: { control: "text", description: "Help text under the stars, announced with them." },
+		error: {
 			control: "boolean",
-			description: "When true, disables all interaction and dims the stars.",
+			description: "Marks the rating invalid and outlines the empty stars in red.",
 		},
-		className: { control: false },
-		style: { control: false },
+		errorMessage: {
+			control: "text",
+			description: "Error text under the stars. Setting it also marks the rating invalid.",
+		},
+		ref: { control: false, description: "Ref to the root element." },
+		className: { control: false, description: "Class name added to the root element." },
+		style: { control: false, description: "Inline styles for the root element." },
 	},
+	render: (args) => <Stateful {...args} />,
 };
 export default meta;
 type Story = StoryObj<typeof StarRating>;
 
 export const Interactive: Story = {
-	parameters: { docs: { source: { code: SRC.Interactive } } },
-	render: () => {
-		const [v, setV] = useState(3);
-		return <StarRating value={v} onChange={setV} label="Item rating" />;
-	},
+	args: { label: "Your rating" },
+	parameters: story("Hover to preview, click to set, or use the arrow keys."),
+};
+
+export const Playground: Story = {
+	args: { label: "Your rating" },
+	parameters: story("Use the controls to try each prop: value, size, read-only, hint, error."),
 };
 
 export const Compact: Story = {
-	parameters: { docs: { source: { code: SRC.Compact } } },
-	render: () => {
-		const [v, setV] = useState(4);
-		return <StarRating value={v} onChange={setV} size="compact" label="Compact rating" />;
-	},
+	args: { value: 4, size: "compact", label: "Your rating" },
+	parameters: story('`size="compact"` for dense rows. Each star keeps a 24px pointer target.'),
 };
 
 export const AllValues: Story = {
-	parameters: { docs: { source: { code: SRC.AllValues } } },
+	parameters: story("Every value from 0 to 5."),
 	render: () => (
 		<div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
 			{[0, 1, 2, 3, 4, 5].map((n) => (
 				<div key={n} style={{ display: "flex", alignItems: "center", gap: 16 }}>
 					<span
-						style={{
-							fontFamily: "var(--mono)",
-							fontSize: 11,
-							color: "var(--ink-3)",
-							width: 20,
-						}}
+						style={{ fontFamily: "var(--mono)", fontSize: 11, color: "var(--ink-3)", width: 20 }}
 					>
 						{n}
 					</span>
-					<StarRating value={n} onChange={() => {}} label={`Rating ${n}`} />
+					<StarRating value={n} readOnly label="Rating" />
 				</div>
 			))}
 		</div>
@@ -114,63 +106,48 @@ export const AllValues: Story = {
 };
 
 export const ReadOnly: Story = {
-	parameters: { docs: { source: { code: SRC.ReadOnly } } },
+	parameters: story(
+		"`readOnly` shows a rating without controls. A screen reader hears “Hotel: 4 out of 5 stars”.",
+	),
 	render: () => (
 		<div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-			<StarRating value={4} readOnly label="Read-only rating (default)" />
-			<StarRating value={3} size="compact" readOnly label="Read-only rating (compact)" />
+			<StarRating value={4} readOnly label="Hotel" />
+			<StarRating value={3} size="compact" readOnly label="Restaurant" />
 		</div>
 	),
 };
 
-export const Disabled: Story = {
-	parameters: { docs: { source: { code: SRC.Disabled } } },
-	render: () => <StarRating value={3} onChange={() => {}} disabled label="Disabled rating" />,
+export const WithHint: Story = {
+	args: { value: 0, label: "Your rating", hint: "Tap a star to rate your stay." },
+	parameters: story("`hint` under the stars, announced with the group."),
 };
 
-export const Playground: Story = {
-	parameters: { docs: { source: { code: SRC.Playground } } },
-	args: { value: 3, size: "default", readOnly: false, disabled: false, label: "Playground" },
-	argTypes: {
-		value: { control: { type: "range", min: 0, max: 5, step: 1 } },
-		size: { control: { type: "select", options: ["default", "compact"] } },
-		readOnly: { control: "boolean" },
-		disabled: { control: "boolean" },
-	},
-	render: (args) => {
-		const [v, setV] = useState(args.value);
-		return <StarRating {...args} value={v} onChange={setV} />;
-	},
+export const WithError: Story = {
+	args: { value: 0, label: "Your rating", errorMessage: "Choose a rating to continue." },
+	parameters: story("`errorMessage` outlines the empty stars in red and explains what is needed."),
+};
+
+export const Disabled: Story = {
+	args: { disabled: true, label: "Your rating" },
+	parameters: story("Disabled: dimmed, and nothing responds."),
 };
 
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
-	parameters: { docs: { source: { code: SRC.DarkMode } } },
+	parameters: story("On a dark surface. The empty stars keep a visible outline."),
 	decorators: [
 		(Story) => (
-			<div
-				style={{
-					background: "var(--cream-2)",
-					padding: 16,
-					borderRadius: 8,
-					overflowX: "auto",
-					minWidth: 0,
-				}}
-			>
+			<div style={{ background: "var(--cream-2)", padding: 16, borderRadius: 8 }}>
 				<Story />
 			</div>
 		),
 	],
-	render: () => {
-		const [a, setA] = useState(3);
-		const [b, setB] = useState(4);
-		return (
-			<div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-				<StarRating value={a} onChange={setA} label="Interactive (default)" />
-				<StarRating value={b} onChange={setB} size="compact" label="Interactive (compact)" />
-				<StarRating value={5} readOnly label="Read-only" />
-				<StarRating value={2} onChange={() => {}} disabled label="Disabled" />
-			</div>
-		);
-	},
+	render: () => (
+		<div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+			<Stateful value={3} label="Your rating" />
+			<Stateful value={4} size="compact" label="Your rating" />
+			<StarRating value={2} readOnly label="Hotel" />
+			<StarRating value={3} disabled label="Locked" />
+		</div>
+	),
 };
