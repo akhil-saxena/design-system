@@ -258,9 +258,6 @@ describe("the baseline stores agree with the story set (F-19-3)", () => {
 			// Explicit per-instance colour props - the story's subject IS overriding the
 			// palette, so it is brand-independent by construction.
 			"display-sparkline--custom-colors",
-			// DotGrid's demo canvas hardcodes its background and its amber dots. Left
-			// deliberately by 01-19.1 (its finding 1) rather than tokenised.
-			"foundation-dotgrid--high-opacity-amber",
 		]);
 		const suffix = "--monochrome-chromium-darwin.png";
 		const monochrome = readdirSync(PLAYWRIGHT_DIR).filter((f) => f.endsWith(suffix));

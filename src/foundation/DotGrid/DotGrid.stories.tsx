@@ -16,7 +16,9 @@ const meta: Meta<typeof DotGrid> = {
 		},
 	},
 	argTypes: {
-		color: { control: "color" },
+		// No colour picker: the default follows the surface, and a literal colour is right
+		// in one theme and brand and wrong in the others.
+		color: { control: false },
 		opacity: { control: { type: "number", min: 0, max: 1, step: 0.01 } },
 		tile: { control: { type: "number", min: 4, max: 64, step: 1 } },
 		dotRadius: { control: { type: "number", min: 0.5, max: 4, step: 0.1 } },
@@ -69,9 +71,11 @@ export const OnALightSurface: Story = {
 	),
 };
 
-export const HighOpacityAmber: Story = {
-	args: { color: "var(--amber-vivid)", opacity: 0.18, tile: 14, dotRadius: 1.2 },
-	parameters: describe("A denser, tinted pattern: a brand colour, more opacity, a smaller tile."),
+export const BrandTint: Story = {
+	args: { color: "var(--amber)", opacity: 0.18, tile: 14, dotRadius: 1.2 },
+	parameters: describe(
+		"A denser pattern in the brand accent, passed as a token so it follows the brand: amber by default, ink in monochrome.",
+	),
 	render: (args) => (
 		<div style={inverted}>
 			<DotGrid {...args} />
