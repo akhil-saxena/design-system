@@ -36,7 +36,9 @@ const baseTextareaStyle: CSSProperties = {
 	color: "var(--ink)",
 	fontFamily: "var(--font)",
 	outline: "none",
-	resize: "both",
+	// Vertical only. The field is 100% of its container, so dragging it wider pushed
+	// it out of the form it sits in.
+	resize: "vertical",
 	width: "100%",
 	boxSizing: "border-box",
 	lineHeight: 1.5,
@@ -73,16 +75,20 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
 	});
 	const { controlId: fieldId, describedBy, invalid } = wiring;
 
+	const atLimit = showCount && length >= (maxLength as number);
+	// Room for the counter, so the last line of text never runs underneath it.
+	const counterSpace: CSSProperties = showCount ? { paddingBottom: 26 } : {};
+	// Read-only sits on the panel tint, as TextInput's does, so it does not look like a
+	// field waiting to be typed in. Inline because the fill is inline here.
+	const readOnlyFill: CSSProperties = rest.readOnly ? { background: "var(--cream-2)" } : {};
+
 	const control = (
 		<div style={{ position: "relative", width: "100%" }}>
 			<textarea
 				ref={ref}
 				className={["ds-atom-textarea", className].filter(Boolean).join(" ")}
 				data-error={invalid ? "true" : undefined}
-				style={{ ...baseTextareaStyle, ...style }}
-				id={fieldId}
-				aria-describedby={describedBy}
-				aria-invalid={invalid || undefined}
+				style={{ ...baseTextareaStyle, ...counterSpace, ...readOnlyFill, ...style }}
 				maxLength={maxLength}
 				value={value}
 				defaultValue={defaultValue}
@@ -90,17 +96,25 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
 					setInternalLength(e.target.value.length);
 					onChange?.(e);
 				}}
+				// `rest` first, then the wired attributes. The other way round, a caller's
+				// own `aria-describedby` replaced the composed one and the hint and error
+				// message were no longer announced with the field.
 				{...rest}
+				id={fieldId}
+				aria-describedby={describedBy}
+				aria-invalid={invalid || undefined}
 			/>
 			{showCount ? (
 				<span
+					className="ds-atom-textarea-count"
+					data-at-limit={atLimit ? "true" : undefined}
 					style={{
 						position: "absolute",
 						right: 10,
 						bottom: 8,
 						fontFamily: "var(--mono)",
 						fontSize: 10,
-						color: "var(--ink-3)",
+						color: atLimit ? "var(--red)" : "var(--ink-3)",
 						pointerEvents: "none",
 					}}
 				>
