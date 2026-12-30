@@ -6,6 +6,11 @@ test-results/
 playwright-report/
 storybook-static/
 
+# Written by `npm run test:visual:capture`. Local reference images only: nothing
+# compares against them, so they are not tracked. The gating snapshots live in
+# tests/visual/storybook.spec.ts-snapshots/ and are tracked.
+tests/visual-baselines/
+
 # npm pack output. Plans 01-06, 01-08 and 01-21 all pack the package to measure
 # or publish it, and an untracked tarball trips the tracked-clean gate that opens
 # every plan in this phase — it reads as a human session having left work behind.
