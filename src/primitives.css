@@ -3651,12 +3651,28 @@ fieldset.ds-atom-field {
 	text-align: left;
 	overflow: hidden;
 }
-.ds-atom-multiselect[data-state="open"] {
-	border-color: var(--amber);
+/* Straight after the base rule, so the state rules below still apply in dark
+   mode. At the end of the block it overrode them (see .ds-atom-select). */
+.dark .ds-atom-multiselect {
+	background: rgba(255, 255, 255, 0.06);
+	color: var(--ink);
+	border-color: var(--wire);
 }
-.ds-atom-multiselect:focus-visible {
-	outline: 2px solid var(--focus);
-	outline-offset: 2px;
+.ds-atom-multiselect:hover:not(:disabled, [data-state="open"], [data-error="true"]) {
+	border-color: var(--ink-4);
+}
+/* Focused and open look like a focused text field, as Select does. */
+.ds-atom-multiselect:focus-visible,
+.ds-atom-multiselect[data-state="open"] {
+	outline: none;
+	border-color: var(--focus-field);
+	box-shadow: var(--focus-ring-soft);
+}
+.ds-atom-multiselect[data-error="true"],
+.ds-atom-multiselect[data-error="true"]:focus-visible,
+.ds-atom-multiselect[data-error="true"][data-state="open"] {
+	border-color: var(--red);
+	box-shadow: var(--error-ring);
 }
 /* Compact mode (single-row count summary): the trigger no longer needs to host
    chips, so drop the 220px floor and collapse the multi-line max-height down
@@ -3680,8 +3696,34 @@ fieldset.ds-atom-field {
 	font-size: 12px;
 	border-radius: var(--radius-sm);
 }
+/* One 28px row: centred, and the chips stay on that row. They kept the
+   multi-row layout (top-aligned, wrapping, a 26px floor), so chips and chevron sat
+   against the top edge and a second row was cut off by the fixed height. */
+.ds-atom-multiselect[data-size="sm"] {
+	align-items: center;
+}
 .ds-atom-multiselect[data-size="sm"] .ds-atom-multiselect-chips {
 	gap: 4px;
+	min-height: 0;
+	flex-wrap: nowrap;
+	overflow: hidden;
+}
+/* When the row is too narrow the name chips give way (their labels end in an
+   ellipsis) and the "+N more" chip stays whole, so the count is never cut off. */
+.ds-atom-multiselect[data-size="sm"] .ds-atom-multiselect-chip {
+	padding-top: 0;
+	padding-bottom: 0;
+	min-width: 0;
+	white-space: nowrap;
+}
+.ds-atom-multiselect[data-size="sm"] .ds-atom-multiselect-chip-label {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.ds-atom-multiselect[data-size="sm"] .ds-atom-multiselect-chip-x,
+.ds-atom-multiselect[data-size="sm"] .ds-atom-multiselect-chip-more {
+	flex-shrink: 0;
 }
 .ds-atom-multiselect[data-size="sm"].ds-atom-multiselect-compact {
 	min-height: 28px;
@@ -3708,8 +3750,10 @@ fieldset.ds-atom-field {
 .ds-atom-multiselect[data-tone="solid"]:hover:not(:disabled) {
 	background: var(--ink-2);
 }
+.ds-atom-multiselect[data-tone="solid"]:focus-visible,
 .ds-atom-multiselect[data-tone="solid"][data-state="open"] {
-	border-color: var(--amber);
+	border-color: transparent;
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 28%, transparent);
 }
 .ds-atom-multiselect:disabled {
 	opacity: 0.5;
@@ -3743,6 +3787,16 @@ fieldset.ds-atom-field {
 	cursor: pointer;
 	padding: 2px 8px;
 	font-family: var(--font);
+	position: relative;
+}
+/* The chip is 21px tall; its pointer target reaches 24px without changing the row. */
+.ds-atom-multiselect-chip-more::after {
+	content: "";
+	position: absolute;
+	inset: -2px 0;
+}
+.ds-atom-multiselect-chip-more:hover {
+	border-color: var(--ink-4);
 }
 .ds-atom-multiselect-chip-x {
 	background: transparent;
@@ -3798,6 +3852,9 @@ fieldset.ds-atom-field {
 	font-size: 13px;
 	color: var(--ink);
 }
+.ds-atom-multiselect-option {
+	scroll-margin: 4px 0;
+}
 .ds-atom-multiselect-option.is-active {
 	background: var(--cream);
 }
@@ -3831,11 +3888,6 @@ fieldset.ds-atom-field {
 .ds-atom-multiselect-option-label {
 	flex: 1;
 }
-.dark .ds-atom-multiselect {
-	background: rgba(255, 255, 255, 0.06);
-	color: var(--ink);
-	border-color: rgba(255, 255, 255, 0.12);
-}
 .dark .ds-atom-multiselect-chip {
 	background: rgba(255, 255, 255, 0.08);
 	border-color: rgba(255, 255, 255, 0.12);
@@ -3868,6 +3920,18 @@ fieldset.ds-atom-field {
 	display: inline-flex;
 	align-items: center;
 	padding: 2px;
+	border-radius: 4px;
+	position: relative;
+}
+/* A 16px glyph button with a 24px pointer target (WCAG 2.5.8). */
+.ds-atom-multiselect-more-item button::after {
+	content: "";
+	position: absolute;
+	inset: -4px;
+}
+.ds-atom-multiselect-more-item button:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 1px;
 }
 .ds-atom-multiselect-more-item button:hover {
 	color: var(--ink);

@@ -70,4 +70,11 @@ describe("MultiSelect", () => {
 		fireEvent.click(removeDelta);
 		expect(onChange).toHaveBeenCalledWith(["a", "b", "c", "e"]);
 	});
+
+	it("nests no <button> inside the trigger button", () => {
+		render(<MultiSelect value={["a", "b", "c", "d", "e"]} onChange={() => {}} options={opts} />);
+		const trigger = screen.getByRole("combobox");
+		expect(trigger.tagName).toBe("BUTTON");
+		expect(trigger.querySelectorAll("button")).toHaveLength(0);
+	});
 });

@@ -133,7 +133,7 @@ export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(funct
 	ref,
 ) {
 	const triggerRef = useRef<HTMLButtonElement | null>(null);
-	const moreChipRef = useRef<HTMLButtonElement | null>(null);
+	const moreChipRef = useRef<HTMLSpanElement | null>(null);
 	const [open, setOpen] = useState(false);
 	const [moreOpen, setMoreOpen] = useState(false);
 	const [activeIndex, setActiveIndex] = useState(0);
@@ -194,8 +194,11 @@ export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(funct
 				data-error={wiring.invalid ? "true" : undefined}
 				aria-expanded={open}
 				aria-haspopup="listbox"
-				aria-controls={listId}
-				aria-activedescendant={open ? optionId(activeIndex) : undefined}
+				// Only while the listbox is in the document, and only at an option that is.
+				aria-controls={open ? listId : undefined}
+				aria-activedescendant={
+					open && !loading && options.length > 0 ? optionId(activeIndex) : undefined
+				}
 				disabled={disabled}
 				data-state={open ? "open" : "closed"}
 				data-tone={tone}
@@ -221,21 +224,32 @@ export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(funct
 						<>
 							{visibleChips.map((o) => (
 								<span key={o.value} className="ds-atom-multiselect-chip">
-									<span>{o.label}</span>
-									<button
-										type="button"
+									<span className="ds-atom-multiselect-chip-label">{o.label}</span>
+									{/* A span, not a <button>: the trigger is itself a <button>, and a
+									    button inside a button is invalid HTML that browsers repair
+									    unpredictably. It is a pointer shortcut and is not focusable;
+									    from the keyboard an option is deselected in the list. */}
+									{/* biome-ignore lint/a11y/useSemanticElements: see above, a <button> cannot nest in the trigger <button> */}
+									{/* biome-ignore lint/a11y/useFocusableInteractive: pointer shortcut only; the keyboard path is the listbox */}
+									{/* biome-ignore lint/a11y/useKeyWithClickEvents: pointer shortcut only; the keyboard path is the listbox */}
+									<span
+										role="button"
 										aria-label={`Remove ${o.label}`}
 										className="ds-atom-multiselect-chip-x"
 										onClick={(e) => removeChip(o.value, e)}
 									>
 										<X size={12} />
-									</button>
+									</span>
 								</span>
 							))}
 							{hiddenCount > 0 ? (
-								<button
+								// A span for the same reason as the chip's remove control above.
+								// biome-ignore lint/a11y/useFocusableInteractive: pointer shortcut only; the list shows every selection
+								// biome-ignore lint/a11y/useKeyWithClickEvents: pointer shortcut only; the list shows every selection
+								<span
 									ref={moreChipRef}
-									type="button"
+									// biome-ignore lint/a11y/useSemanticElements: a <button> cannot nest in the trigger <button>
+									role="button"
 									className="ds-atom-multiselect-chip ds-atom-multiselect-chip-more"
 									onClick={(e) => {
 										e.stopPropagation();
@@ -243,7 +257,7 @@ export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(funct
 									}}
 								>
 									+{hiddenCount} more
-								</button>
+								</span>
 							) : null}
 						</>
 					)}
@@ -283,8 +297,8 @@ export const MultiSelect = forwardRef<HTMLButtonElement, MultiSelectProps>(funct
 				typeAheadGetText={(i) => options[i]?.label ?? ""}
 			>
 				{/* biome-ignore lint/a11y/useFocusableInteractive: listbox is not focusable - the combobox trigger owns focus and uses aria-activedescendant per WAI-ARIA combobox 1.2 */}
-				{/* biome-ignore lint/a11y/useSemanticElements: D-501 mandates <ul role="listbox" aria-multiselectable> for the combobox panel - keyboard handled via aria-activedescendant on the trigger */}
 				<ul
+					// biome-ignore lint/a11y/useSemanticElements: D-501 mandates <ul role="listbox" aria-multiselectable> for the combobox panel - keyboard handled via aria-activedescendant on the trigger
 					// biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: listbox role on a <ul> is the canonical combobox-popup pattern (react-aria, Radix MultiSelect)
 					role="listbox"
 					id={listId}
