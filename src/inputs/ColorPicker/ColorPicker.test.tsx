@@ -293,3 +293,44 @@ describe("ColorPicker — controlled round trip", () => {
 		expect(container.innerHTML).not.toContain("NaN");
 	});
 });
+
+describe("ColorPicker — layout and selection", () => {
+	it("lays ten presets out as two even rows, and up to eight as one", () => {
+		const grid = (presets?: string[]) => {
+			const { container, unmount } = render(<ColorPicker presets={presets} />);
+			const columns = container.querySelector(".ds-atom-colorpicker-swatch")?.parentElement?.style
+				.gridTemplateColumns;
+			unmount();
+			return columns;
+		};
+		expect(grid()).toBe("repeat(5, 1fr)");
+		expect(grid(["#111111", "#222222", "#333333"])).toBe("repeat(3, 1fr)");
+		expect(grid(Array.from({ length: 12 }, (_, i) => `#0000${(i + 16).toString(16)}`))).toBe(
+			"repeat(6, 1fr)",
+		);
+	});
+
+	it("shows a preset as selected however its hex is written", () => {
+		render(<ColorPicker value="#ff0000" onChange={() => {}} presets={["#F00", "#00FF00"]} />);
+		const red = screen.getByRole("button", { name: "Color #F00" });
+		expect(red).toHaveAttribute("aria-pressed", "true");
+		expect(red.style.border).toContain("2.5px");
+	});
+
+	it("keeps the bar thumbs inside their tracks at both ends", () => {
+		const { container } = render(<ColorPicker value="#ff000000" onChange={() => {}} />);
+		const thumb = (cls: string) =>
+			container.querySelector<HTMLElement>(`.${cls} .ds-atom-colorpicker-thumb`)?.style.left;
+		// Opacity 0: half a thumb in from the left edge. Hue 0 likewise.
+		expect(thumb("ds-atom-colorpicker-opacitybar")).toBe("calc(0% + 7.00px)");
+		expect(thumb("ds-atom-colorpicker-huebar")).toBe("calc(0% + 7.00px)");
+	});
+
+	it("states both values of the canvas for a screen reader", () => {
+		render(<ColorPicker value="#ff0000" onChange={() => {}} />);
+		expect(screen.getByRole("slider", { name: "Saturation and brightness" })).toHaveAttribute(
+			"aria-valuetext",
+			"Saturation 100%, brightness 100%",
+		);
+	});
+});

@@ -81,6 +81,21 @@ function clamp(n: number, min: number, max: number): number {
  */
 const FALLBACK_COLOR = "#f59e0b";
 
+/** Diameter of the hue and opacity thumbs, in px. */
+const BAR_THUMB = 14;
+
+/** Where a bar thumb's centre sits for a 0–1 position: inside the track at both ends. */
+function barThumbLeft(fraction: number): string {
+	const pct = clamp(fraction, 0, 1) * 100;
+	return `calc(${pct}% + ${(BAR_THUMB / 2 - (pct * BAR_THUMB) / 100).toFixed(2)}px)`;
+}
+
+/** Columns for the preset grid: one even row up to eight, two even rows beyond. */
+function presetColumns(count: number): number {
+	if (count <= 8) return Math.max(count, 1);
+	return Math.min(8, Math.ceil(count / 2));
+}
+
 /** Opacity (0-100) carried by an 8-digit hex, or null when the colour has no alpha. */
 function opacityOf(hex: string): number | null {
 	const digits = hex.trim().replace(/^#/, "");
@@ -211,8 +226,15 @@ export function ColorPicker({
 		}
 		const rect = el.getBoundingClientRect();
 
+		// The hue and opacity thumbs travel between the track's ends minus half their
+		// own 14px, so they never overhang it; the pointer is mapped onto that same span.
+		const inset = target === "canvas" ? 0 : BAR_THUMB / 2;
+
 		function update(e: PointerEvent | ReactPointerEvent<HTMLDivElement>) {
-			const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+			const x = Math.max(
+				0,
+				Math.min(1, (e.clientX - rect.left - inset) / Math.max(rect.width - inset * 2, 1)),
+			);
 			const y = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
 			if (target === "canvas") {
 				const newHex = hsvToHex(hue, x, 1 - y);
@@ -366,6 +388,8 @@ export function ColorPicker({
 				aria-valuenow={Math.round(sat * 100)}
 				aria-valuemin={0}
 				aria-valuemax={100}
+				// Two values in one control, so the spoken text states both.
+				aria-valuetext={`Saturation ${Math.round(sat * 100)}%, brightness ${Math.round(val * 100)}%`}
 				tabIndex={0}
 				className="ds-atom-colorpicker-canvas"
 				onPointerDown={(e) => startDrag("canvas", e.currentTarget, e)}
@@ -402,6 +426,7 @@ export function ColorPicker({
 				aria-valuenow={Math.round(hue)}
 				aria-valuemin={0}
 				aria-valuemax={360}
+				aria-valuetext={`${Math.round(hue)} degrees`}
 				tabIndex={0}
 				className="ds-atom-colorpicker-huebar"
 				onPointerDown={(e) => startDrag("hue", e.currentTarget, e)}
@@ -419,10 +444,11 @@ export function ColorPicker({
 				<div
 					className="ds-atom-colorpicker-thumb"
 					style={{
-						left: `${(hue / 360) * 100}%`,
+						left: barThumbLeft(hue / 360),
 						top: "50%",
-						width: 14,
-						height: 14,
+						width: BAR_THUMB,
+						height: BAR_THUMB,
+						boxSizing: "border-box",
 						borderRadius: "50%",
 						border: "2px solid #fff",
 						boxShadow: "0 1px 3px rgba(0,0,0,.3)",
@@ -439,6 +465,7 @@ export function ColorPicker({
 				aria-valuenow={opacity}
 				aria-valuemin={0}
 				aria-valuemax={100}
+				aria-valuetext={`${opacity}%`}
 				tabIndex={0}
 				className="ds-atom-colorpicker-opacitybar"
 				onPointerDown={(e) => startDrag("opacity", e.currentTarget, e)}
@@ -456,10 +483,11 @@ export function ColorPicker({
 				<div
 					className="ds-atom-colorpicker-thumb"
 					style={{
-						left: `${opacity}%`,
+						left: barThumbLeft(opacity / 100),
 						top: "50%",
-						width: 14,
-						height: 14,
+						width: BAR_THUMB,
+						height: BAR_THUMB,
+						boxSizing: "border-box",
 						borderRadius: "50%",
 						border: "2px solid #fff",
 						boxShadow: "0 1px 3px rgba(0,0,0,.3)",
@@ -557,9 +585,11 @@ export function ColorPicker({
 			<div style={{ ...labelStyle, marginBottom: 6 }}>PRESETS</div>
 			<div
 				style={{
-					display: "flex",
-					gap: 5,
-					flexWrap: "wrap",
+					// A grid of even rows. As a wrapping flex row the ten default presets
+					// broke nine and one, leaving a single swatch alone on the second line.
+					display: "grid",
+					gridTemplateColumns: `repeat(${presetColumns(presets.length)}, 1fr)`,
+					gap: 6,
 					marginBottom: 14,
 				}}
 			>
@@ -576,13 +606,15 @@ export function ColorPicker({
 							setHue(hexToHsv(preset)[0]);
 						}}
 						style={{
-							width: 24,
 							height: 24,
 							borderRadius: 6,
 							background: c,
 							// Unselected preset: same reasoning as the preview swatch above —
 							// a white or cream preset would otherwise vanish into the panel.
-							border: color === c ? "2.5px solid var(--ink)" : "1px solid var(--wire)",
+							// Compared normalised, as aria-pressed is: a preset written "#F59E0B"
+							// or "#f00" was pressed for assistive tech and never looked it.
+							border:
+								color === normalizeHex(c) ? "2.5px solid var(--ink)" : "1px solid var(--wire)",
 						}}
 					/>
 				))}
@@ -611,7 +643,8 @@ export function ColorPicker({
 									emit(c);
 									setHue(hexToHsv(c)[0]);
 								}}
-								style={{ flex: 1, height: 18, background: c }}
+								// 24px tall: a pointer target of the minimum size (WCAG 2.5.8).
+								style={{ flex: 1, height: 24, background: c }}
 							/>
 						))}
 					</div>
