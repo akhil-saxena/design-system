@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type React from "react";
 
 /**
@@ -39,6 +39,10 @@ export function useResizableColumns(
 	const onWidthsChangeRef = useRef(options?.onWidthsChange);
 	onWidthsChangeRef.current = options?.onWidthsChange;
 
+	// Lets an unmount in the middle of a drag take the document listeners with it.
+	const stopActiveDragRef = useRef<(() => void) | null>(null);
+	useEffect(() => () => stopActiveDragRef.current?.(), []);
+
 	const setWidth = useCallback(
 		(col: string, w: number) => {
 			const clamped = Math.max(minWidth, w);
@@ -73,14 +77,24 @@ export function useResizableColumns(
 				});
 			};
 
-			const onUp = () => {
+			const stopListening = () => {
 				document.removeEventListener("pointermove", onMove);
 				document.removeEventListener("pointerup", onUp);
-				onWidthsChangeRef.current?.({ ...widthsRef.current });
+				document.removeEventListener("pointercancel", onUp);
+				stopActiveDragRef.current = null;
 			};
+			// Also on pointercancel (a touch scroll taking over, the window losing the
+			// pointer), which never sends a pointerup and used to leave the listeners on.
+			function onUp() {
+				stopListening();
+				onWidthsChangeRef.current?.({ ...widthsRef.current });
+			}
 
+			stopActiveDragRef.current?.();
+			stopActiveDragRef.current = stopListening;
 			document.addEventListener("pointermove", onMove);
 			document.addEventListener("pointerup", onUp);
+			document.addEventListener("pointercancel", onUp);
 		},
 		[minWidth],
 	);

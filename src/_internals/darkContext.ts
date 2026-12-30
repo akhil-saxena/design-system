@@ -37,3 +37,19 @@ export function isDarkContext(anchor?: Element | null): boolean {
 
 	return document.documentElement.classList.contains("dark");
 }
+
+/**
+ * Whether portaled content needs its own `.dark` wrapper to stay dark.
+ *
+ * Only when the trigger sits in a scoped `.dark` container on an otherwise light
+ * page: the portal lands on `<body>`, outside that container, and would turn light.
+ * When `<html>` itself is dark the tokens already reach the portal, and a wrapper
+ * does harm: the `.dark` selector in tokens.css re-declares the default brand's
+ * dark tokens on it, which overrode a theme applied at the root. Under the
+ * monochrome theme that brought real amber back into every popover, sheet and menu.
+ */
+export function needsDarkWrapper(anchor?: Element | null): boolean {
+	if (typeof document === "undefined") return false;
+	if (document.documentElement.classList.contains("dark")) return false;
+	return Boolean(anchor?.closest(".dark"));
+}

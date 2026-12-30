@@ -28,11 +28,17 @@ export function isToday(d: Date): boolean {
 	return isSameDay(d, new Date());
 }
 
+/**
+ * The same day `n` months on, or the last day of that month when it is shorter:
+ * 31 January plus one month is 28 (or 29) February, not 3 March.
+ */
 export function addMonths(d: Date, n: number): Date {
+	const target = new Date(d.getFullYear(), d.getMonth() + n, 1);
+	const lastDay = daysInMonth(target);
 	return new Date(
-		d.getFullYear(),
-		d.getMonth() + n,
-		d.getDate(),
+		target.getFullYear(),
+		target.getMonth(),
+		Math.min(d.getDate(), lastDay),
 		d.getHours(),
 		d.getMinutes(),
 		d.getSeconds(),

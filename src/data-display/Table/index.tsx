@@ -227,9 +227,13 @@ export const TableHeaderCell = forwardRef<HTMLTableCellElement, TableHeaderCellP
 		// accessibility tree. role="separator" is intentionally omitted: biome's
 		// a11y/useSemanticElements would require <hr>, which is wrong for a drag target.
 		const resizeHandle = resizable ? (
+			// biome-ignore lint/a11y/useKeyWithClickEvents: the click handler only stops a pointer drag's trailing click; the handle is aria-hidden and has no keyboard action
 			<span
 				className="ds-atom-table-resize-handle"
 				onPointerDown={onResizeStart}
+				// The handle lives inside the header cell. Without this, the click that
+				// ends a drag reached a sortable header and re-sorted the table.
+				onClick={(e) => e.stopPropagation()}
 				aria-hidden="true"
 			/>
 		) : null;
@@ -450,7 +454,9 @@ export const TablePagination = forwardRef<HTMLElement, TablePaginationProps>(
 				</Button>
 				{total != null && pageSize != null && (
 					<span className="ds-atom-table-pagination-summary">
-						{(page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)} of {total}
+						{total === 0
+							? "0 of 0"
+							: `${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, total)} of ${total}`}
 					</span>
 				)}
 			</nav>

@@ -123,3 +123,42 @@ describe("Snackbar", () => {
 		expect(screen.queryByText("Bye")).toBeNull();
 	});
 });
+
+describe("Snackbar — dismissing a replaced snackbar", () => {
+	beforeEach(() => {
+		vi.useFakeTimers();
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it("leaves the current snackbar's auto-dismiss running", () => {
+		let api: ReturnType<typeof useSnackbar> | null = null;
+		function Capture() {
+			api = useSnackbar();
+			return null;
+		}
+		render(
+			<SnackbarProvider>
+				<Capture />
+			</SnackbarProvider>,
+		);
+
+		let staleId = 0;
+		act(() => {
+			staleId = api!.show("Saved");
+		});
+		act(() => {
+			api!.show("Deleted", { duration: 1000, action: { label: "Undo", onClick: () => {} } });
+		});
+		act(() => {
+			api!.dismiss(staleId);
+		});
+		expect(screen.getByText("Deleted")).toBeInTheDocument();
+
+		act(() => {
+			vi.advanceTimersByTime(5000);
+		});
+		expect(screen.queryByText("Deleted")).not.toBeInTheDocument();
+	});
+});

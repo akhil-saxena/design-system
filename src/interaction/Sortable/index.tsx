@@ -11,6 +11,7 @@ import {
 	type ScreenReaderInstructions,
 	type UniqueIdentifier,
 	closestCenter,
+	useDroppable,
 	useSensor,
 	useSensors,
 } from "@dnd-kit/core";
@@ -22,7 +23,15 @@ import {
 	verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { type ReactNode, createContext, useCallback, useContext, useMemo, useState } from "react";
+import {
+	type ReactNode,
+	createContext,
+	useCallback,
+	useContext,
+	useId,
+	useMemo,
+	useState,
+} from "react";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -338,7 +347,10 @@ export function SortableDndContext({
 			setActiveId(null);
 			if (!over || active.id === over.id) return;
 			const activeListId = active.data.current?.sortable?.containerId as string | undefined;
-			const overListId = over.data.current?.sortable?.containerId as string | undefined;
+			// Dropped on an item, the list is that item's container. Dropped on an empty
+			// list, the list itself is the target and names itself.
+			const overListId = (over.data.current?.sortable?.containerId ??
+				over.data.current?.emptyListId) as string | undefined;
 			onMove(active.id, over.id, activeListId, overListId);
 		},
 		[onMove],
@@ -388,6 +400,7 @@ export function Sortable({
 	const reducedMotion = useReducedMotion();
 	const hasParentDnd = useContext(SortableDndCtx);
 	const accessibility = useDndAccessibility(announcements, screenReaderInstructions);
+	const fallbackListId = useId();
 
 	// overId is only tracked when this Sortable owns its DndContext (standalone mode).
 	// In cross-list mode (hasParentDnd=true), the parent SortableDndContext drives state.
@@ -418,12 +431,24 @@ export function Sortable({
 		[items, onReorder],
 	);
 
+	// An empty list has no item to drop on, so the list itself becomes the target.
+	// Only while empty: with items present it would compete with them for the drop.
+	const { setNodeRef: setEmptyDropRef } = useDroppable({
+		id: `ds-sortable-empty:${id ?? fallbackListId}`,
+		data: { emptyListId: id },
+		disabled: !hasParentDnd || items.length > 0,
+	});
+
 	const activeItem = items.find((item) => item.id === activeId);
 	const activeIndex = activeItem ? items.indexOf(activeItem) : -1;
 
 	const listContent = (
-		<SortableContext items={items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
+		// `id` has to reach SortableContext: it becomes each item's `containerId`, which is
+		// what onMove reports. Without it dnd-kit invented "Sortable-0", so a consumer
+		// comparing against their own "todo" never matched and no cross-list move worked.
+		<SortableContext id={id} items={items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
 			<ul
+				ref={hasParentDnd ? setEmptyDropRef : undefined}
 				className={`ds-atom-sortable${className ? ` ${className}` : ""}`}
 				style={style}
 				data-list-id={id}

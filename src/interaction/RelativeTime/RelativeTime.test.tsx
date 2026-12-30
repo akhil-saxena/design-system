@@ -77,3 +77,25 @@ describe("RelativeTime", () => {
 		expect(ref.current?.tagName.toLowerCase()).toBe("time");
 	});
 });
+
+describe("RelativeTime — edges", () => {
+	const at = (msFromNow: number) => new Date(Date.now() + msFromNow);
+	const text = (date: Date | string) => {
+		const { container } = render(<RelativeTime date={date} updateInterval={0} />);
+		return container.textContent;
+	};
+	const HOUR = 60 * 60_000;
+
+	it("uses hours and days for the future too", () => {
+		expect(text(at(3 * HOUR))).toBe("in 3h");
+		expect(text(at(48 * HOUR))).toBe("in 2d");
+	});
+
+	it("says 'just now' inside the first minute", () => {
+		expect(text(at(-20_000))).toBe("just now");
+	});
+
+	it("renders nothing, and does not throw, for an invalid date", () => {
+		expect(text("not a date")).toBe("");
+	});
+});

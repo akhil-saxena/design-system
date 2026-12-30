@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { Calendar } from "../data-display/Calendar";
 import { DatePicker } from "../inputs/DatePicker";
 
 /**
@@ -76,5 +77,58 @@ describe("useDateGrid — calendar keyboard navigation", () => {
 		// yank the page to the calendar whenever one is rendered.
 		render(<DatePicker value={JUNE_15} onChange={() => {}} />);
 		expect(document.activeElement).toBe(document.body);
+	});
+});
+
+describe("useDateGrid — tab stop and week start", () => {
+	const grid = () => screen.getByRole("grid");
+	const tabStops = () => grid().querySelectorAll<HTMLElement>('[role="gridcell"][tabindex="0"]');
+
+	it("keeps one tab stop after paging away from the selected month", () => {
+		render(<DatePicker value={new Date(2024, 2, 15)} onChange={() => {}} />);
+		const next = screen.getByRole("button", { name: /next month/i });
+		fireEvent.click(next);
+		fireEvent.click(next);
+
+		expect(tabStops()).toHaveLength(1);
+		expect(tabStops()[0]).toHaveAttribute("data-date", "2024-05-01");
+	});
+
+	it("never puts the tab stop on a disabled day", () => {
+		const isBeforeTenth = (d: Date) => d.getDate() < 10;
+		render(
+			<DatePicker
+				value={null}
+				defaultMonth={new Date(2024, 5, 1)}
+				disabled={isBeforeTenth}
+				onChange={() => {}}
+			/>,
+		);
+		expect(tabStops()).toHaveLength(1);
+		expect(tabStops()[0]).toHaveAttribute("data-date", "2024-06-10");
+		expect(tabStops()[0]).not.toBeDisabled();
+	});
+
+	it("starts arrow keys from a cell the user focused by clicking", () => {
+		render(<DatePicker value={new Date(2024, 4, 10)} onChange={() => {}} />);
+		const clicked = grid().querySelector<HTMLElement>('[data-date="2024-05-20"]') as HTMLElement;
+		fireEvent.focus(clicked);
+		fireEvent.keyDown(grid(), { key: "ArrowRight" });
+		expect(document.activeElement).toHaveAttribute("data-date", "2024-05-21");
+	});
+
+	it("moves Home and End to the ends of a Monday-first row", () => {
+		// Wednesday 15 April 2026, in a calendar whose rows start on Monday.
+		render(<Calendar selectedDate={new Date(2026, 3, 15)} weekStart={1} />);
+		fireEvent.keyDown(grid(), { key: "Home" });
+		expect(document.activeElement).toHaveAttribute("data-date", "2026-04-13");
+		fireEvent.keyDown(grid(), { key: "End" });
+		expect(document.activeElement).toHaveAttribute("data-date", "2026-04-19");
+	});
+
+	it("pages from the 31st to the end of February", () => {
+		render(<DatePicker value={new Date(2026, 0, 31)} onChange={() => {}} />);
+		fireEvent.keyDown(grid(), { key: "PageDown" });
+		expect(document.activeElement).toHaveAttribute("data-date", "2026-02-28");
 	});
 });

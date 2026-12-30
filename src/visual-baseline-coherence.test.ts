@@ -5,6 +5,13 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 /**
+ * NOTE, LATER: the second store described below, tests/visual-baselines/, is no longer
+ * tracked. Nothing compared against it, 164 of its directories were named for story ids
+ * that had since been renamed, and it added 226 PNGs to every clone. It is still where
+ * `npm run test:visual:capture` writes, as local, git-ignored output. The checks this
+ * file used to make about it and its RENAME-PENDING.json manifest went with it; the
+ * history below is kept because it explains why the gating store is checked as it is.
+ *
  * F-19-3. The baseline directories and the story set must agree, so a reviewer
  * approving a capture is looking at a coherent set.
  *
@@ -180,14 +187,7 @@ function stripBrand(name: string): { id: string; brand: string } {
 	return { id: name, brand: "default" };
 }
 
-const LEGACY_DIR = "tests/visual-baselines";
-const MANIFEST = `${LEGACY_DIR}/RENAME-PENDING.json`;
 const PLAYWRIGHT_DIR = "tests/visual/storybook.spec.ts-snapshots";
-
-const manifest = JSON.parse(readFileSync(MANIFEST, "utf8")) as {
-	categoryRenames: Record<string, string>;
-	unresolved: Record<string, string[] | null>;
-};
 
 describe("the baseline stores agree with the story set (F-19-3)", () => {
 	const ids = derivedStoryIds();
@@ -196,27 +196,6 @@ describe("the baseline stores agree with the story set (F-19-3)", () => {
 		// Validated at 502/502 against a real built index when this was written. A
 		// floor rather than an equality, so adding a story is not a failure.
 		expect(ids.size).toBeGreaterThan(450);
-	});
-
-	it("every legacy baseline directory is either live or accounted for as a pending rename", () => {
-		const dirs = readdirSync(LEGACY_DIR, { withFileTypes: true })
-			.filter((d) => d.isDirectory())
-			.map((d) => d.name);
-		const unaccounted = dirs.filter(
-			(d) => !ids.has(d) && !(d in manifest.categoryRenames) && !(d in manifest.unresolved),
-		);
-		expect(unaccounted).toEqual([]);
-	});
-
-	it("the rename manifest has not rotted: keys are dead ids, targets are live ids", () => {
-		const keysThatCameBack = Object.keys(manifest.categoryRenames).filter((k) => ids.has(k));
-		expect(keysThatCameBack).toEqual([]);
-		const targetsThatVanished = Object.entries(manifest.categoryRenames)
-			.filter(([, v]) => !ids.has(v))
-			.map(([k, v]) => `${k} -> ${v}`);
-		expect(targetsThatVanished).toEqual([]);
-		const unresolvedThatCameBack = Object.keys(manifest.unresolved).filter((k) => ids.has(k));
-		expect(unresolvedThatCameBack).toEqual([]);
 	});
 
 	it("the gating Playwright store has no UNEXPLAINED orphan", () => {
@@ -306,16 +285,5 @@ describe("the baseline stores agree with the story set (F-19-3)", () => {
 			[...BRAND_INVARIANT].filter((id) => !identical.includes(id)).sort(),
 			"BRAND_INVARIANT entries that now DO differ between brands, so the exemption is stale",
 		).toEqual([]);
-	});
-
-	it("keeps the two stores from being confused for one another", () => {
-		// The legacy store nests per id; the gating store is flat. If these ever
-		// converge, the reasoning in this file's header stops being true.
-		expect(
-			statSync(
-				path.join(LEGACY_DIR, Object.keys(manifest.categoryRenames)[0] as string),
-			).isDirectory(),
-		).toBe(true);
-		expect(readdirSync(PLAYWRIGHT_DIR).every((f) => f.endsWith(".png"))).toBe(true);
 	});
 });

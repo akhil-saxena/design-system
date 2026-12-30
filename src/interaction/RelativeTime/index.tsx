@@ -9,17 +9,36 @@ export interface RelativeTimeProps extends HTMLAttributes<HTMLTimeElement> {
 	updateInterval?: number;
 }
 
+const MINUTE_MS = 60_000;
+
+function isValidDate(d: Date): boolean {
+	return !Number.isNaN(d.getTime());
+}
+
+/**
+ * "5m", "3h" or "12d" for a span under 30 days, or null beyond that. A past span rounds
+ * down ("5m ago" until the sixth minute is complete) and a future one rounds up, so a
+ * time five minutes away reads "in 5m" rather than "in 4m" a moment after it is set.
+ */
+function shortSpan(ms: number, round: (n: number) => number): string | null {
+	const minutes = round(ms / MINUTE_MS);
+	const hours = round(minutes / 60);
+	const days = round(hours / 24);
+	if (minutes < 60) return `${minutes}m`;
+	if (hours < 24) return `${hours}h`;
+	if (days < 30) return `${days}d`;
+	return null;
+}
+
 function format(d: Date): string {
-	const now = new Date();
-	const diffMs = now.getTime() - d.getTime();
-	const diffMin = Math.floor(diffMs / 60_000);
-	const diffH = Math.floor(diffMin / 60);
-	const diffD = Math.floor(diffH / 24);
-	if (diffMin < 0) return `in ${Math.abs(diffMin)}m`;
-	if (diffMin < 60) return `${diffMin}m ago`;
-	if (diffH < 24) return `${diffH}h ago`;
-	if (diffD < 30) return `${diffD}d ago`;
-	return d.toLocaleDateString();
+	if (!isValidDate(d)) return "";
+	const diffMs = Date.now() - d.getTime();
+	const isFuture = diffMs < 0;
+	if (!isFuture && diffMs < MINUTE_MS) return "just now";
+
+	const span = shortSpan(Math.abs(diffMs), isFuture ? Math.ceil : Math.floor);
+	if (span === null) return d.toLocaleDateString();
+	return isFuture ? `in ${span}` : `${span} ago`;
 }
 
 export const RelativeTime = forwardRef<HTMLTimeElement, RelativeTimeProps>(function RelativeTime(
@@ -39,8 +58,8 @@ export const RelativeTime = forwardRef<HTMLTimeElement, RelativeTimeProps>(funct
 	return (
 		<time
 			ref={ref}
-			dateTime={d.toISOString()}
-			title={d.toLocaleString()}
+			dateTime={isValidDate(d) ? d.toISOString() : undefined}
+			title={isValidDate(d) ? d.toLocaleString() : undefined}
 			className={`ds-atom-relative-time${className ? ` ${className}` : ""}`}
 			style={style}
 			{...rest}

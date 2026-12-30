@@ -75,8 +75,19 @@ describe("ColorInput — hex normalisation", () => {
 		render(<Controlled />);
 		fireEvent.change(field(), { target: { value: "f00" } });
 		expect(swatchBg()).toContain("rgb(255, 0, 0)");
-		// The parent normalises, so the field settles on the canonical form.
+		// The text is the user's while they type; it settles on the canonical form on blur.
+		expect(field().value).toBe("f00");
+		fireEvent.blur(field());
 		expect(field().value).toBe("#ff0000");
+	});
+
+	it("lets a full hex be typed through a shorthand in a controlled parent", () => {
+		render(<Controlled />);
+		for (const typed of ["#", "#0", "#00", "#00f", "#00ff", "#00ff0", "#00ff00"]) {
+			fireEvent.change(field(), { target: { value: typed } });
+			expect(field().value).toBe(typed);
+		}
+		expect(swatchBg()).toContain("rgb(0, 255, 0)");
 	});
 
 	it("leaves the typed text alone while it is still incomplete", () => {

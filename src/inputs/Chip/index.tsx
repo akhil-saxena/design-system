@@ -49,9 +49,9 @@ const toneStyles: Record<ChipTone, CSSProperties> = {
 		borderColor: "rgba(59,130,246,.25)",
 	},
 	tag: {
-		background: "rgba(245,158,11,.10)",
+		background: "color-mix(in srgb, var(--amber-vivid) 10%, transparent)",
 		color: "var(--amber-d)",
-		borderColor: "rgba(245,158,11,.25)",
+		borderColor: "color-mix(in srgb, var(--amber-vivid) 25%, transparent)",
 	},
 };
 

@@ -11,8 +11,9 @@ import {
 	useState,
 } from "react";
 import { DSPortal } from "../../_internals/DSPortal";
-import { isDarkContext } from "../../_internals/darkContext";
+import { needsDarkWrapper } from "../../_internals/darkContext";
 import { smartAnchorPos } from "../../_internals/floatingPos";
+import { usePortalFocusBridge } from "../../_internals/usePortalFocusBridge";
 import { useClickOutside } from "../../hooks/useClickOutside";
 import { useComposedRefs } from "../../hooks/useComposedRefs";
 import { useDismiss } from "../../hooks/useDismiss";
@@ -93,6 +94,12 @@ export function HoverCard({
 	// positioning need the live node); composing lets a consumer's ref observe
 	// the same element without displacing it.
 	const composedPanelRef = useComposedRefs<HTMLDialogElement>(setPanelRef, ref);
+
+	// Tab from the anchor goes into the card. Without this it went to the next control
+	// on the page, the card closed, and its actions could not be reached by keyboard.
+	// Focus return is left to `dismiss` below, which also has to stop the anchor's
+	// focusin from reopening the card.
+	usePortalFocusBridge(anchorRef, panelEl, open, { restoreFocus: false });
 
 	const openTimerRef = useRef<number | null>(null);
 	const closeTimerRef = useRef<number | null>(null);
@@ -287,7 +294,7 @@ export function HoverCard({
 		}, closeDelay);
 	}
 
-	const isDark = isDarkContext(anchorRef.current);
+	const isDark = needsDarkWrapper(anchorRef.current);
 
 	const cardEl = (
 		<dialog

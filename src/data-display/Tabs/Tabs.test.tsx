@@ -499,3 +499,27 @@ describe("Tabs - overflow measurement is independent of what is rendered", () =>
 		expect(screen.queryByRole("button", { name: /more tabs/i })).not.toBeInTheDocument();
 	});
 });
+
+describe("Tabs - manual activation, repeated arrows", () => {
+	it("keeps moving along the tabs on each ArrowRight", () => {
+		const tabs: TabItem[] = [
+			{ id: "a", label: "A", content: null },
+			{ id: "b", label: "B", content: null },
+			{ id: "c", label: "C", content: null },
+			{ id: "d", label: "D", content: null },
+		];
+		render(
+			<Tabs tabs={tabs} value="a" onChange={() => {}} ariaLabel="T" activationMode="manual" />,
+		);
+		const tablist = screen.getByRole("tablist");
+		const tab = (name: string) => screen.getByRole("tab", { name });
+
+		tab("A").focus();
+		fireEvent.keyDown(tablist, { key: "ArrowRight" });
+		expect(document.activeElement).toBe(tab("B"));
+		fireEvent.keyDown(tablist, { key: "ArrowRight" });
+		expect(document.activeElement).toBe(tab("C"));
+		fireEvent.keyDown(tablist, { key: "ArrowLeft" });
+		expect(document.activeElement).toBe(tab("B"));
+	});
+});

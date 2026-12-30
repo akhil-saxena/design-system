@@ -75,7 +75,8 @@ export function StarRating({
 
 	// Roving tabindex: exactly one star is a tab stop. The selected star owns it;
 	// when nothing is selected (value outside 1–5) the first star does.
-	const rovingStar = value >= 1 && value <= 5 ? value : 1;
+	// Rounded, so a fractional rating (3.5) still leaves one star in the tab order.
+	const rovingStar = Math.min(5, Math.max(1, Math.round(value) || 1));
 
 	/**
 	 * Radiogroup keyboard pattern (WCAG / WAI-ARIA). Left/Down decrease, Right/Up
@@ -109,6 +110,10 @@ export function StarRating({
 		}
 		e.preventDefault();
 		if (next !== value) onChange?.(next);
+		// Focus follows the selection, as in a radio group. Left on the old star, a
+		// following Space re-selected it and undid the arrow key.
+		const stars = e.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>("button");
+		stars?.[next - 1]?.focus();
 	}
 
 	const wiring = useField({ error, errorMessage, hint });

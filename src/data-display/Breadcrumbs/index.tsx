@@ -73,15 +73,15 @@ export const Breadcrumbs = forwardRef<HTMLElement, BreadcrumbsProps>(function Br
 		];
 	}
 
-	const handleSelectHidden = (i: number, hidden: BreadcrumbItem[]) => {
-		const item = hidden[i];
-		if (!item) return;
-		if (item.onClick) {
-			item.onClick({} as React.MouseEvent);
-		} else if (item.href) {
-			window.location.href = item.href;
-		}
-		setOverflowOpen(false);
+	// Enter on a menu item activates the real link or button, so the keyboard and the
+	// mouse take one path. The handler used to be called with an empty object in place
+	// of the event, which threw on the first `e.preventDefault()`, and an href was
+	// followed with a full page load, bypassing the consumer's router.
+	const menuRef = useRef<HTMLUListElement>(null);
+	const handleSelectHidden = (i: number) => {
+		const control = menuRef.current?.querySelectorAll<HTMLElement>("a, button")[i];
+		if (control) control.click();
+		else setOverflowOpen(false);
 	};
 
 	const totalVisible = visible.length;
@@ -125,11 +125,11 @@ export const Breadcrumbs = forwardRef<HTMLElement, BreadcrumbsProps>(function Br
 									activeIndex={activeIndex}
 									onActiveIndexChange={setActiveIndex}
 									itemCount={hidden.length}
-									onSelect={(i) => handleSelectHidden(i, hidden)}
+									onSelect={handleSelectHidden}
 									typeAheadGetText={(i) => hidden[i]?.label ?? ""}
 									matchAnchorWidth={false}
 								>
-									<ul role="menu" className="ds-atom-breadcrumbs-menu">
+									<ul ref={menuRef} role="menu" className="ds-atom-breadcrumbs-menu">
 										{hidden.map((h) => (
 											<li key={h.label} className="ds-atom-breadcrumbs-menuitem">
 												{h.href ? (
@@ -145,8 +145,8 @@ export const Breadcrumbs = forwardRef<HTMLElement, BreadcrumbsProps>(function Br
 												) : (
 													<button
 														type="button"
-														onClick={() => {
-															h.onClick?.({} as React.MouseEvent);
+														onClick={(e) => {
+															h.onClick?.(e);
 															setOverflowOpen(false);
 														}}
 													>

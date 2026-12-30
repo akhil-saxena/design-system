@@ -198,9 +198,9 @@ describe("test:a11y reuses a running Storybook (F-11)", () => {
 		// AND `test:visual:capture` is deliberately NOT rewired — asserted so the
 		// omission is a decision on the record rather than something forgotten.
 		// Reuse is right for a read-only sweep and wrong for a WRITE: that script
-		// overwrites 226 tracked PNGs under tests/visual-baselines/, and capturing
-		// them against a developer's hot-reloaded Storybook would bake a
-		// half-applied edit into committed baselines. A capture starts cold.
+		// overwrites the PNGs under tests/visual-baselines/ (local, git-ignored
+		// output), and capturing them against a developer's hot-reloaded Storybook
+		// would bake a half-applied edit into the baselines. A capture starts cold.
 		expect(pkg.scripts["test:visual:capture"]).toContain("start-server-and-test");
 	});
 });

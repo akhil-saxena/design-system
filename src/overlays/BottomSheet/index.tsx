@@ -208,9 +208,11 @@ export function BottomSheet({
 
 	if (!open) return null;
 
-	// The `dark` prop wins; otherwise detect the surrounding theme. Previously an
-	// unguarded document read that also missed scoped `.dark` containers.
-	const isDark = dark ?? isDarkContext();
+	// A `.dark` wrapper is added only when the caller asks for dark on a light page.
+	// On a dark page the tokens already reach the portal, and a wrapper would
+	// re-declare the default brand's dark tokens over a theme set at the root —
+	// see needsDarkWrapper in _internals/darkContext.
+	const isDark = dark === true && !isDarkContext();
 
 	function handleBackdropClick(e: ReactMouseEvent<HTMLDivElement>) {
 		if (e.target === e.currentTarget && closeOnBackdropClick) {

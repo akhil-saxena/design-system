@@ -324,7 +324,7 @@ describe("TypeToConfirm", () => {
 		expect(screen.getByRole("button", { name: /delete forever/i })).toBeDisabled();
 	});
 
-	it("Enter fires onConfirm only when ok=true", () => {
+	it("Enter in the field confirms only once the guard word matches", () => {
 		const onConfirm = vi.fn();
 		render(
 			<TypeToConfirm
@@ -335,14 +335,52 @@ describe("TypeToConfirm", () => {
 				guardWord="DELETE"
 			/>,
 		);
-		// Before match: Enter should NOT fire onConfirm
-		fireEvent.keyDown(document, { key: "Enter" });
+		const form = screen.getByRole("textbox").closest("form") as HTMLFormElement;
+
+		fireEvent.submit(form);
 		expect(onConfirm).not.toHaveBeenCalled();
 
-		// After exact match: Enter should fire onConfirm
 		fireEvent.change(screen.getByRole("textbox"), { target: { value: "DELETE" } });
-		fireEvent.keyDown(document, { key: "Enter" });
+		fireEvent.submit(form);
 		expect(onConfirm).toHaveBeenCalledTimes(1);
+	});
+
+	it("Enter on Cancel does not confirm, even with the guard word typed", () => {
+		const onConfirm = vi.fn();
+		const onClose = vi.fn();
+		render(
+			<TypeToConfirm open={true} onClose={onClose} onConfirm={onConfirm} title="Delete project?" />,
+		);
+		fireEvent.change(screen.getByRole("textbox"), { target: { value: "DELETE" } });
+
+		const cancel = screen.getByRole("button", { name: /cancel/i });
+		expect(cancel).toHaveAttribute("type", "button");
+		cancel.focus();
+		fireEvent.keyDown(cancel, { key: "Enter" });
+		fireEvent.keyDown(document, { key: "Enter" });
+
+		expect(onConfirm).not.toHaveBeenCalled();
+	});
+
+	it("Escape cancels", () => {
+		const onClose = vi.fn();
+		render(<TypeToConfirm open={true} onClose={onClose} onConfirm={() => {}} title="Delete?" />);
+		fireEvent.keyDown(document, { key: "Escape" });
+		expect(onClose).toHaveBeenCalledTimes(1);
+	});
+
+	it("does not pin a white label on a fill that turns pale in dark mode", () => {
+		render(
+			<ConfirmDialog
+				open={true}
+				onClose={() => {}}
+				onConfirm={() => {}}
+				tone="neutral"
+				title="Ok?"
+			/>,
+		);
+		const confirm = screen.getByRole("button", { name: /confirm/i });
+		expect(confirm.style.color).toBe("var(--cream)");
 	});
 
 	it("guardWord prop overrides default DELETE", () => {

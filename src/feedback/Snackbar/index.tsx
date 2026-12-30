@@ -159,8 +159,16 @@ export function SnackbarProvider({ children, bottomOffset }: SnackbarProviderPro
 		}, SLIDE_OUT_MS);
 	}, []);
 
+	// The id on screen, readable outside a state updater.
+	const currentId = useRef<number | null>(null);
+	currentId.current = entry?.id ?? null;
+
 	const startDismiss = useCallback(
 		(id: number) => {
+			// A stale id belongs to a snackbar that has already been replaced. It must not
+			// touch the current one's timer: clearing it left a snackbar with an action
+			// and no close button on screen for good.
+			if (currentId.current !== id) return;
 			clearTimer();
 			setEntry((prev) => {
 				if (!prev || prev.id !== id || prev.dismissing) return prev;

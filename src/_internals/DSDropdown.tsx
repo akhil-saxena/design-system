@@ -9,7 +9,9 @@ import {
 	useState,
 } from "react";
 import { useClickOutside } from "../hooks/useClickOutside";
+import { useDismiss } from "../hooks/useDismiss";
 import { DSPortal } from "./DSPortal";
+import { needsDarkWrapper } from "./darkContext";
 import { smartAnchorPos } from "./floatingPos";
 
 export type DSDropdownPlacement = "bottom-start" | "bottom-end" | "top-start" | "top-end";
@@ -44,6 +46,14 @@ export interface DSDropdownProps {
  * NOT exported from the barrel. Consumers (Select, MultiSelect, Autocomplete)
  * import directly from this path.
  */
+function isTextField(target: EventTarget | null): boolean {
+	if (!(target instanceof HTMLElement)) return false;
+	if (target instanceof HTMLTextAreaElement || target.isContentEditable) return true;
+	return (
+		target instanceof HTMLInputElement && !["checkbox", "radio", "button"].includes(target.type)
+	);
+}
+
 export function DSDropdown({
 	anchorRef,
 	open,
@@ -106,8 +116,20 @@ export function DSDropdown({
 		};
 	}, [open, computePos]);
 
-	// Outside-click - close (Popover.tsx line 95 pattern).
-	useClickOutside(panelRef, () => onOpenChange(false), open);
+	// Outside-click - close. A press on the anchor is left to the trigger's own toggle,
+	// which would otherwise reopen the dropdown this handler had just closed.
+	useClickOutside(
+		panelRef,
+		(e) => {
+			if (anchorRef.current?.contains(e.target as Node)) return;
+			onOpenChange(false);
+		},
+		open,
+	);
+
+	// Escape closes the dropdown as the innermost layer, so a Select inside a Modal
+	// closes on its own instead of taking the Modal with it.
+	useDismiss(open, () => onOpenChange(false));
 
 	// Keyboard model - listener installed only while open.
 	const typeAheadBufferRef = useRef<string>("");
@@ -115,11 +137,6 @@ export function DSDropdown({
 	useEffect(() => {
 		if (!open) return;
 		function onKey(e: KeyboardEvent) {
-			if (e.key === "Escape") {
-				e.preventDefault();
-				onOpenChange(false);
-				return;
-			}
 			if (e.key === "ArrowDown") {
 				e.preventDefault();
 				onActiveIndexChange((activeIndex + 1) % Math.max(itemCount, 1));
@@ -127,22 +144,31 @@ export function DSDropdown({
 			}
 			if (e.key === "ArrowUp") {
 				e.preventDefault();
-				onActiveIndexChange((activeIndex - 1 + itemCount) % Math.max(itemCount, 1));
+				// With nothing active yet (-1), up means the last item, not the one before it.
+				const previous = activeIndex <= 0 ? itemCount - 1 : activeIndex - 1;
+				onActiveIndexChange(Math.max(previous, 0));
 				return;
 			}
-			if (e.key === "Home") {
+			// In a text field Home and End move the caret. They jump through the list only
+			// when the keyboard is not in one (a Select's button, for instance).
+			const typingInField = isTextField(e.target);
+			if (e.key === "Home" && !typingInField) {
 				e.preventDefault();
 				onActiveIndexChange(0);
 				return;
 			}
-			if (e.key === "End") {
+			if (e.key === "End" && !typingInField) {
 				e.preventDefault();
 				onActiveIndexChange(Math.max(itemCount - 1, 0));
 				return;
 			}
 			if (e.key === "Enter") {
-				e.preventDefault();
-				if (activeIndex >= 0 && activeIndex < itemCount) onSelect(activeIndex);
+				// Claimed only when there is an item to pick. With none active, Enter
+				// belongs to whatever is focused: an "add as new" row, or the form.
+				if (activeIndex >= 0 && activeIndex < itemCount) {
+					e.preventDefault();
+					onSelect(activeIndex);
+				}
 				return;
 			}
 			// Type-ahead: single-char rolling buffer with 500ms reset
@@ -166,13 +192,13 @@ export function DSDropdown({
 		}
 		document.addEventListener("keydown", onKey);
 		return () => document.removeEventListener("keydown", onKey);
-	}, [open, activeIndex, itemCount, onActiveIndexChange, onOpenChange, onSelect, typeAheadGetText]);
+	}, [open, activeIndex, itemCount, onActiveIndexChange, onSelect, typeAheadGetText]);
 
 	if (!open) return null;
 
 	// Inherit dark context from the anchor so portal-mounted panel follows the
 	// same theme as the trigger even when <html> doesn't have .dark (e.g. Docs page).
-	const isDarkCtx = anchorRef.current?.closest(".dark") != null;
+	const isDarkCtx = needsDarkWrapper(anchorRef.current);
 
 	const dropdownEl = (
 		<div

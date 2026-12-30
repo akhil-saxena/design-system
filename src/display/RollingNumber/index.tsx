@@ -31,6 +31,19 @@ export interface RollingNumberProps extends HTMLAttributes<HTMLSpanElement> {
 
 const DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
+/** Present for assistive technology, invisible on screen. Inline so it needs no shared sheet. */
+const SCREEN_READER_ONLY: CSSProperties = {
+	position: "absolute",
+	width: 1,
+	height: 1,
+	margin: -1,
+	padding: 0,
+	overflow: "hidden",
+	clipPath: "inset(50%)",
+	whiteSpace: "nowrap",
+	border: 0,
+};
+
 export function RollingNumber({
 	value,
 	format,
@@ -109,6 +122,10 @@ export function RollingNumber({
 					</span>
 				);
 			})}
+			{/* The animated digits above are all aria-hidden (each cell holds ten of them),
+			    so without this the status region was empty to a screen reader unless the
+			    caller passed ariaLabel. The value is repeated once, as plain text. */}
+			{ariaLabel ? null : <span style={SCREEN_READER_ONLY}>{display}</span>}
 		</span>
 	);
 }

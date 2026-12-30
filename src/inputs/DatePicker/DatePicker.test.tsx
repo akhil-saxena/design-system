@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { DatePicker } from ".";
 describe("DatePicker", () => {
@@ -167,5 +168,33 @@ describe("DatePicker", () => {
 		const toggle = screen.getByRole("button", { name: /Currently PM/i });
 		expect(toggle.textContent).toBe("PM");
 		expect(toggle.getAttribute("aria-pressed")).toBe("true");
+	});
+});
+
+describe("DatePicker — popover Cancel", () => {
+	it("returns to the value the popover opened with", () => {
+		const changes: Date[] = [];
+		function Controlled() {
+			const [value, setValue] = useState<Date | null>(new Date(2026, 4, 3));
+			return (
+				<DatePicker
+					variant="popover"
+					value={value}
+					onChange={(next) => {
+						changes.push(next);
+						setValue(next);
+					}}
+				/>
+			);
+		}
+		const { container } = render(<Controlled />);
+		fireEvent.click(container.querySelector("button") as HTMLButtonElement);
+
+		const twentieth = document.querySelector('[data-date="2026-05-20"]') as HTMLElement;
+		fireEvent.click(twentieth);
+		expect(changes.at(-1)?.getDate()).toBe(20);
+
+		fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+		expect(changes.at(-1)?.getDate()).toBe(3);
 	});
 });

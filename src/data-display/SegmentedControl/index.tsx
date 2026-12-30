@@ -175,7 +175,11 @@ function SegmentedControlInner<T extends string>(
 		>
 			{options.map((opt, i) => {
 				const isActive = opt.value === value;
-				const tabIndex = activeIndex >= 0 ? (isActive ? 0 : -1) : i === fallbackTabIndex ? 0 : -1;
+				// The selected option holds the tab stop unless it is disabled: a disabled
+				// button cannot be focused, which left the whole group out of the tab order.
+				const activeCanHoldFocus = activeIndex >= 0 && !options[activeIndex]?.disabled;
+				const holdsTabStop = activeCanHoldFocus ? isActive : i === fallbackTabIndex;
+				const tabIndex = holdsTabStop ? 0 : -1;
 				// Per-option tone only paints the ACTIVE segment; inactive options keep
 				// default styling. Inline styles win over the default
 				// .ds-atom-segmented-btn[data-active] CSS rule, so the standard

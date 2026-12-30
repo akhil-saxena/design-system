@@ -159,11 +159,25 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
 		onChange(opt.value);
 		setOpen(false);
 		setQuery("");
+		returnFocusToTrigger();
 	}
 
 	function handleOpenChange(next: boolean) {
 		setOpen(next);
-		if (!next) setQuery("");
+		if (!next) {
+			setQuery("");
+			returnFocusToTrigger();
+		}
+	}
+
+	// Opening moves focus to the search field in the portaled panel. When the panel
+	// goes, focus has to come back, or it lands on <body> and the user's place is lost.
+	// Only when it was in the panel: a click elsewhere has already put focus there.
+	function returnFocusToTrigger() {
+		const active = document.activeElement;
+		const focusIsElsewhere =
+			active && active !== document.body && !active.closest(".ds-atom-dropdown");
+		if (!focusIsElsewhere) triggerRef.current?.focus();
 	}
 
 	// Shared label / hint / error scaffold — see inputs/Field. `errorMessage`
@@ -182,7 +196,10 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(function Select
 				// "Select…" is a weak name — pass ariaLabel/ariaLabelledBy for a real
 				// one — but an approximate name beats none, and it keeps the default
 				// configuration free of a critical violation.
-				aria-label={ariaLabelledBy ? undefined : (ariaLabel ?? placeholder)}
+				//
+				// Not when `label` is given: that renders a <label for> this control, and an
+				// aria-label would override it, announcing "Select…" instead of "Country".
+				aria-label={ariaLabelledBy ? undefined : (ariaLabel ?? (label ? undefined : placeholder))}
 				aria-labelledby={ariaLabelledBy}
 				id={wiring.controlId}
 				aria-invalid={wiring.invalid || undefined}

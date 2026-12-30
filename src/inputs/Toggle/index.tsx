@@ -49,7 +49,10 @@ export const Toggle = forwardRef<HTMLInputElement, ToggleProps>(function Toggle(
 	},
 	ref,
 ) {
-	const ariaChecked = checked ?? defaultChecked ?? false;
+	// Stated only when controlled. A native checkbox reports its own state, and an
+	// explicit attribute overrides it: uncontrolled, it stayed at the initial value
+	// after the user toggled, so a switch that was on was announced as off.
+	const ariaChecked = checked;
 	const wiring = useField({ error, errorMessage, hint, id: rest.id });
 
 	const control = (

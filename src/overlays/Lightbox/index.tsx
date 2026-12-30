@@ -196,9 +196,13 @@ export function Lightbox({ open, onClose, items, activeIndex, onIndexChange, ref
 
 	// Keep internal index in sync with the activeIndex prop when uncontrolled
 	// (lets a parent set an initial slide without taking over navigation).
+	//
+	// Also on every open. The component stays mounted while closed, so without `open`
+	// here a gallery reopened on the same thumbnail showed the slide the user had
+	// last arrowed to, because the prop had not changed.
 	useEffect(() => {
-		if (!isControlled && activeIndex != null) setInternalIndex(activeIndex);
-	}, [activeIndex, isControlled]);
+		if (open && !isControlled) setInternalIndex(activeIndex ?? 0);
+	}, [open, activeIndex, isControlled]);
 
 	// The component stays mounted while closed (it renders null), so without this
 	// a reopen would restore the last sentence and announce a slide change that

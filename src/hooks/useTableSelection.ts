@@ -58,26 +58,32 @@ export function useTableSelection<Id extends string | number>(
 		[mode, selectedIds, setSelected],
 	);
 
-	const toggleAll = useCallback(() => {
-		if (mode === "single") return; // no-op in single mode
-		if (selectedIds.length === ids.length) {
-			setSelected([]);
-		} else {
-			setSelected([...ids]);
-		}
-	}, [mode, selectedIds, ids, setSelected]);
-
-	const clear = useCallback(() => setSelected([]), [setSelected]);
-
+	// "All" means every id currently in `ids`, checked by membership. Comparing lengths
+	// went wrong as soon as the rows changed: with two rows selected on page 1, a
+	// two-row page 2 showed select-all as checked while none of its rows were, and
+	// pressing it cleared the selection instead of selecting the page.
 	const isAllSelected = useMemo(
-		() => selectedIds.length === ids.length && ids.length > 0,
-		[selectedIds.length, ids.length],
+		() => ids.length > 0 && ids.every((id) => selectedIds.includes(id)),
+		[ids, selectedIds],
 	);
 
 	const isIndeterminate = useMemo(
-		() => selectedIds.length > 0 && !isAllSelected,
-		[selectedIds.length, isAllSelected],
+		() => !isAllSelected && ids.some((id) => selectedIds.includes(id)),
+		[ids, selectedIds, isAllSelected],
 	);
+
+	// Select or clear the rows in `ids`, leaving any selection outside them (another
+	// page, a filtered-out row) as it was.
+	const toggleAll = useCallback(() => {
+		if (mode === "single") return; // no-op in single mode
+		if (isAllSelected) {
+			setSelected(selectedIds.filter((id) => !ids.includes(id)));
+		} else {
+			setSelected([...selectedIds, ...ids.filter((id) => !selectedIds.includes(id))]);
+		}
+	}, [mode, isAllSelected, selectedIds, ids, setSelected]);
+
+	const clear = useCallback(() => setSelected([]), [setSelected]);
 
 	return { selectedIds, isAllSelected, isIndeterminate, isSelected, toggle, toggleAll, clear };
 }

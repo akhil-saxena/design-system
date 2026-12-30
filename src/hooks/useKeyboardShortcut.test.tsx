@@ -56,3 +56,43 @@ describe("useKeyboardShortcut", () => {
 		expect(handler).toHaveBeenCalledTimes(1);
 	});
 });
+
+describe("useKeyboardShortcut modifier matching", () => {
+	it("does not fire a plain key while Ctrl or Meta is held", () => {
+		const handler = vi.fn();
+		render(<Harness combo="s" handler={handler} />);
+		fireEvent.keyDown(window, { key: "s", ctrlKey: true });
+		fireEvent.keyDown(window, { key: "s", metaKey: true });
+		expect(handler).not.toHaveBeenCalled();
+		fireEvent.keyDown(window, { key: "s" });
+		expect(handler).toHaveBeenCalledTimes(1);
+	});
+
+	it("fires a key that can only be typed with Shift", () => {
+		const handler = vi.fn();
+		render(<Harness combo="?" handler={handler} />);
+		fireEvent.keyDown(window, { key: "?", shiftKey: true });
+		expect(handler).toHaveBeenCalledTimes(1);
+	});
+
+	it("still tells a letter from Shift plus that letter", () => {
+		const plain = vi.fn();
+		const shifted = vi.fn();
+		render(
+			<>
+				<Harness combo="a" handler={plain} />
+				<Harness combo="shift+a" handler={shifted} />
+			</>,
+		);
+		fireEvent.keyDown(window, { key: "A", shiftKey: true });
+		expect(plain).not.toHaveBeenCalled();
+		expect(shifted).toHaveBeenCalledTimes(1);
+	});
+
+	it("matches alt combos by physical key, since Option rewrites the character on macOS", () => {
+		const handler = vi.fn();
+		render(<Harness combo="alt+t" handler={handler} />);
+		fireEvent.keyDown(window, { key: "†", code: "KeyT", altKey: true });
+		expect(handler).toHaveBeenCalledTimes(1);
+	});
+});

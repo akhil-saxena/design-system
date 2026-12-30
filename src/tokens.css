@@ -279,6 +279,9 @@
 	--focus: var(--amber-d);
 	--focus-ring: 0 0 0 3px var(--focus);
 	--focus-ring-offset: 0 0 0 2px var(--page-bg), 0 0 0 5px var(--focus);
+	/* The border of an open, accented control (the DatePicker trigger). A token so a
+	   theme can neutralise it; it was a literal in primitives.css. */
+	--amber-edge: #e8d9ac;
 	/* Softer glow for text fields, where the border colour change carries the
 	   indication and a solid 3px ring would read as an error state. Was
 	   hand-rolled at 0.12 / 0.2 / 0.25 / 0.28 / 0.35 alpha across the sheet. */
@@ -388,6 +391,14 @@
 	   their alpha is keyed to the dark accent rather than the light one. */
 	--focus-ring-soft: 0 0 0 3px rgba(251, 191, 36, 0.3);
 	--error-ring: 0 0 0 3px rgba(240, 164, 160, 0.24);
+	/* Restated, not inherited. A custom property that contains var() is resolved on
+	   the element that declares it, so the :root declarations of these three resolve
+	   --amber-d and --page-bg at :root. Under `:root.dark` that is this block and the
+	   result is right; inside a scoped `.dark` container the light values were
+	   inherited instead, leaving a #b45309 ring at 2.9-3.8:1 on dark surfaces. */
+	--focus: var(--amber-d);
+	--focus-ring: 0 0 0 3px var(--focus);
+	--focus-ring-offset: 0 0 0 2px var(--page-bg), 0 0 0 5px var(--focus);
 
 	/* Illustration surface fills lift to visible translucent white in dark mode */
 	--ds-illust-bg: rgba(255, 255, 255, 0.13);

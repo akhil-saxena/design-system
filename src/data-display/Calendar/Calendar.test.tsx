@@ -388,3 +388,33 @@ describe("Calendar - day view", () => {
 		expect(screen.getByText(/Apr 2, 2026/i)).toBeInTheDocument();
 	});
 });
+
+describe("Calendar - dates", () => {
+	it("day view lists the events of the day in the header after navigating", () => {
+		const events: CalendarEvent[] = [
+			{ id: "a", date: new Date(2026, 3, 1, 9, 0), label: "First of April" },
+			{ id: "b", date: new Date(2026, 3, 2, 9, 0), label: "Second of April" },
+		];
+		render(<Calendar defaultView="day" selectedDate={new Date(2026, 3, 1)} events={events} />);
+		expect(screen.getByText("First of April")).toBeInTheDocument();
+
+		fireEvent.click(screen.getByRole("button", { name: /next/i }));
+
+		expect(screen.getByText(/Apr 2, 2026/i)).toBeInTheDocument();
+		expect(screen.getByText("Second of April")).toBeInTheDocument();
+		expect(screen.queryByText("First of April")).not.toBeInTheDocument();
+	});
+
+	it("puts a date-only string event on that calendar day, in any timezone", () => {
+		const events: CalendarEvent[] = [{ id: "launch", date: "2026-03-10", label: "Launch" }];
+		render(<Calendar selectedDate={new Date(2026, 2, 1)} events={events} />);
+		const cell = screen.getByRole("grid").querySelector('[data-date="2026-03-10"]') as HTMLElement;
+		expect(within(cell).getByText("Launch")).toBeInTheDocument();
+	});
+
+	it("follows a new selectedDate from the parent", () => {
+		const { rerender } = render(<Calendar selectedDate={new Date(2026, 3, 1)} />);
+		rerender(<Calendar selectedDate={new Date(2026, 7, 20)} />);
+		expect(screen.getByRole("grid").querySelector('[data-date="2026-08-20"]')).not.toBeNull();
+	});
+});

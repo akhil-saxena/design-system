@@ -1,5 +1,6 @@
 import {
 	type CSSProperties,
+	type KeyboardEvent as ReactKeyboardEvent,
 	type ReactNode,
 	type Ref,
 	type RefObject,
@@ -10,8 +11,10 @@ import {
 	useState,
 } from "react";
 import { DSPortal } from "../../_internals/DSPortal";
-import { isDarkContext } from "../../_internals/darkContext";
+import { needsDarkWrapper } from "../../_internals/darkContext";
 import { smartAnchorPos } from "../../_internals/floatingPos";
+import { focusablesIn } from "../../_internals/focusable";
+import { usePortalFocusBridge } from "../../_internals/usePortalFocusBridge";
 import { useClickOutside } from "../../hooks/useClickOutside";
 import { useComposedRefs } from "../../hooks/useComposedRefs";
 import { useDismiss } from "../../hooks/useDismiss";
@@ -99,6 +102,10 @@ export function Popover({
 	// the same element without displacing it.
 	const composedPanelRef = useComposedRefs<HTMLDivElement>(setPanelRef, ref);
 
+	// Tab from the anchor goes into the panel, and closing with focus inside returns it
+	// to the anchor instead of dropping it on <body>.
+	usePortalFocusBridge(anchorRef, panel, open);
+
 	const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
 
 	// Position computation: auto-flip + viewport clamp via smartAnchorPos.
@@ -144,8 +151,17 @@ export function Popover({
 		};
 	}, [open, recompute]);
 
-	// Outside-click dismissal (panelRef only - clicks on anchor handled by consumer).
-	useClickOutside(panelRef, () => onOpenChange(false), open);
+	// Outside-click dismissal. A press on the anchor is left to the consumer's own
+	// toggle: closing here on mousedown and letting the click toggle it open again
+	// made a trigger unable to close its own popover.
+	useClickOutside(
+		panelRef,
+		(e) => {
+			if (anchorRef.current?.contains(e.target as Node)) return;
+			onOpenChange(false);
+		},
+		open,
+	);
 
 	// Escape dismissal - listener installed only while open.
 	useDismiss(
@@ -155,7 +171,7 @@ export function Popover({
 
 	if (!open) return null;
 
-	const isDarkCtx = isDarkContext(anchorRef.current);
+	const isDarkCtx = needsDarkWrapper(anchorRef.current);
 
 	const popoverEl = (
 		<div
@@ -202,25 +218,44 @@ export interface ContextMenuProps extends Omit<PopoverProps, "children" | "varia
  * uses `data-tone="danger"`; disabled items short-circuit `onSelect`.
  */
 export function ContextMenu({ items, onOpenChange, ...rest }: ContextMenuProps) {
+	// Arrow keys move between items, as in any menu. Tab still works through the
+	// focus bridge in Popover.
+	function handleKeyDown(e: ReactKeyboardEvent<HTMLDivElement>) {
+		const move = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+		const jump = { Home: 0, End: -1 }[e.key];
+		if (move === undefined && jump === undefined) return;
+
+		const enabled = focusablesIn(e.currentTarget);
+		if (enabled.length === 0) return;
+		e.preventDefault();
+		const current = enabled.indexOf(document.activeElement as HTMLElement);
+		const next =
+			jump !== undefined ? jump : (current + (move as number) + enabled.length) % enabled.length;
+		enabled.at(next)?.focus();
+	}
+
 	return (
 		<Popover {...rest} variant="contextmenu" onOpenChange={onOpenChange}>
-			{items.map((item, idx) => (
-				<button
-					key={`${item.label}-${idx}`}
-					type="button"
-					className="ds-atom-popover-item"
-					data-tone={item.variant === "danger" ? "danger" : undefined}
-					disabled={item.disabled}
-					onClick={() => {
-						if (item.disabled) return;
-						item.onSelect();
-						onOpenChange(false);
-					}}
-				>
-					{item.icon ? <span aria-hidden="true">{item.icon}</span> : null}
-					{item.label}
-				</button>
-			))}
+			<div role="menu" tabIndex={-1} onKeyDown={handleKeyDown}>
+				{items.map((item, idx) => (
+					<button
+						key={`${item.label}-${idx}`}
+						type="button"
+						role="menuitem"
+						className="ds-atom-popover-item"
+						data-tone={item.variant === "danger" ? "danger" : undefined}
+						disabled={item.disabled}
+						onClick={() => {
+							if (item.disabled) return;
+							item.onSelect();
+							onOpenChange(false);
+						}}
+					>
+						{item.icon ? <span aria-hidden="true">{item.icon}</span> : null}
+						{item.label}
+					</button>
+				))}
+			</div>
 		</Popover>
 	);
 }

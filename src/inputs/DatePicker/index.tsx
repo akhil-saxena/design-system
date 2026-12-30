@@ -160,10 +160,16 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(function D
 	// Snapshot the value at open so Cancel can revert. The committed value
 	// only updates the parent on Apply; live edits inside the popover still
 	// call onChange so the calendar reflects the in-progress selection.
+	//
+	// The snapshot is taken once, on the way from closed to open. It used to be
+	// retaken on every `value` change as well, so each pick inside the popover
+	// overwrote it and Cancel had nothing older to return to.
 	const [valueAtOpen, setValueAtOpen] = useState<Date | null>(null);
+	const valueRef = useRef(value);
+	valueRef.current = value;
 	useEffect(() => {
-		if (popoverOpen) setValueAtOpen(value);
-	}, [popoverOpen, value]);
+		if (popoverOpen) setValueAtOpen(valueRef.current);
+	}, [popoverOpen]);
 	const [viewMonth, setViewMonth] = useState<Date>(() =>
 		startOfMonth(value ?? defaultMonth ?? new Date()),
 	);
@@ -212,6 +218,7 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(function D
 		viewMonth,
 		onViewMonthChange: (next) => setViewMonth(startOfMonth(next)),
 		selectedDate: value,
+		isDateDisabled: (d) => !!disabled?.(d) || isPastDisabled(d) || isFutureDisabled(d),
 	});
 
 	function step(n: number) {
@@ -324,6 +331,7 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(function D
 				// biome-ignore lint/a11y/useSemanticElements: <table> is form-tabular semantic; ARIA grid role on a div is the standard pattern for interactive calendars where each cell is a focusable button (matches react-aria + Radix Calendar)
 				role="grid"
 				onKeyDown={dateGrid.onKeyDown}
+				onFocus={dateGrid.onFocus}
 			>
 				{rows.map((week) => (
 					// An ARIA `grid` must contain `row`s, and a `gridcell` must have a
