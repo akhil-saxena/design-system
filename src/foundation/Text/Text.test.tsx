@@ -211,3 +211,34 @@ describe("Text — consumer styling boundary (E5)", () => {
 		expect(getComputedStyle(el).color).toBe("rgb(1, 2, 3)");
 	});
 });
+
+describe("Text — props an inline style used to override", () => {
+	const el = (container: HTMLElement) => container.querySelector(".ds-atom-text") as HTMLElement;
+
+	it("leaves the font family to the sheet when mono, so the mono rule can apply", () => {
+		const { container } = render(<Text mono>ORD-1</Text>);
+		expect(el(container).style.fontFamily).toBe("");
+	});
+
+	it("keeps the body family inline otherwise", () => {
+		const { container } = render(<Text>Body</Text>);
+		expect(el(container).style.fontFamily).toBe("var(--font)");
+	});
+
+	it("lets leading win over the legal variant's own line height", () => {
+		const { container } = render(
+			<Text variant="legal" leading="relaxed">
+				Terms
+			</Text>,
+		);
+		expect(el(container).style.lineHeight).toBe("");
+		expect(el(container).dataset.leading).toBe("relaxed");
+	});
+
+	it("has a rule for every leading value", () => {
+		const css = readFileSync(join(__dirname, "../../primitives.css"), "utf8");
+		for (const leading of ["tight", "snug", "normal", "relaxed"]) {
+			expect(css, leading).toContain(`.ds-atom-text[data-leading="${leading}"]`);
+		}
+	});
+});

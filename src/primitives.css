@@ -7393,6 +7393,11 @@ fieldset.ds-atom-field {
 .ds-atom-text[data-leading="snug"] {
 	line-height: var(--lh-snug);
 }
+.ds-atom-text[data-leading="normal"] {
+	/* Was missing: `leading="normal"` cleared the inline line-height and matched no
+	   rule, so the text fell back to whatever the page happened to set. */
+	line-height: var(--lh-normal);
+}
 .ds-atom-text[data-leading="relaxed"] {
 	line-height: var(--lh-relaxed);
 }
