@@ -191,8 +191,11 @@ fieldset.ds-atom-field {
 	padding: 0;
 	min-width: 0;
 }
+/* A rendered <legend> is not a flex item, so the field's `gap` never reaches it
+   and the group label sat flush against the first option. The margin is that gap. */
 .ds-atom-field > legend.ds-atom-field-label {
 	padding: 0;
+	margin-bottom: var(--space-1);
 }
 .ds-atom-field-label {
 	font-family: var(--font-body);
@@ -748,19 +751,52 @@ fieldset.ds-atom-field {
 /* ─── DS atom: Radio ─────────────────────────────────────────────────────
    Native input visually hidden + sibling-selector CSS for :checked /
    :disabled (D-130 / D-131 / D-133). Source: handoff .ds-radio rule. */
+/* Middle alignment keeps the row still when the dot appears: an inline-flex label
+   takes its baseline from the ring, and that moved with the ring's contents. */
+.ds-atom-radio-label {
+	vertical-align: middle;
+}
+.ds-atom-radio-box {
+	position: relative;
+	box-sizing: border-box;
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	border: 2px solid var(--ink-4);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	background: transparent;
+	transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+/* The ring is 18px; its pointer target reaches 24px (WCAG 2.5.8) for a radio
+   rendered without label text. */
+.ds-atom-radio-box::before {
+	content: "";
+	position: absolute;
+	inset: -5px;
+	border-radius: 50%;
+}
+/* The dot grows in rather than switching on, so a selection reads as a movement
+   from one option to the next. */
 .ds-atom-radio-dot {
 	width: 8px;
 	height: 8px;
 	border-radius: 50%;
 	background: var(--amber);
-	display: none;
+	transform: scale(0);
+	transition: transform 0.15s ease-out;
 }
 .ds-atom-radio-input:checked + .ds-atom-radio-box {
-	transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
 	border-color: var(--amber);
 }
 .ds-atom-radio-input:checked + .ds-atom-radio-box .ds-atom-radio-dot {
-	display: inline-block;
+	transform: scale(1);
+}
+/* A group with an error outlines its unselected rings in red. */
+.ds-atom-radio-input[data-error="true"]:not(:checked) + .ds-atom-radio-box {
+	border-color: var(--red) !important;
 }
 .ds-atom-radio-input:focus-visible + .ds-atom-radio-box {
 	box-shadow: var(--focus-ring);
