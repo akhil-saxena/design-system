@@ -7435,9 +7435,26 @@ fieldset.ds-atom-field {
 	transition: background-color 0.15s, border-color 0.15s, transform 0.08s;
 	user-select: none;
 	-webkit-tap-highlight-color: transparent;
+	box-sizing: border-box;
+	background: #fff;
+	color: var(--ink-2);
+	border: 1.5px solid var(--wire);
+}
+/* The dark look: in a dark theme, and wherever `dark` forces it. The label is a
+   fixed light ink, since the fill is dark in both cases. */
+.dark .ds-atom-oauthbtn,
+.ds-atom-oauthbtn[data-dark="true"] {
+	background: rgba(255, 255, 255, 0.06);
+	color: #f0ede8;
+	border-color: rgba(255, 255, 255, 0.2);
 }
 .ds-atom-oauthbtn:active:not(:disabled) {
 	transform: scale(0.97);
+}
+/* Waiting on the provider: not the dimmed look of a button that cannot be used. */
+.ds-atom-oauthbtn[data-loading="true"]:disabled {
+	opacity: 0.8;
+	cursor: progress;
 }
 .ds-atom-oauthbtn:disabled {
 	opacity: 0.4;
@@ -7450,11 +7467,12 @@ fieldset.ds-atom-field {
 }
 .ds-atom-oauthbtn:hover:not(:disabled) {
 	background: var(--cream-2);
-	border-color: rgba(0, 0, 0, 0.12);
+	border-color: var(--ink-4);
 }
+.dark .ds-atom-oauthbtn:hover:not(:disabled),
 .ds-atom-oauthbtn[data-dark="true"]:hover:not(:disabled) {
-	background: rgba(255, 255, 255, 0.08);
-	border-color: rgba(255, 255, 255, 0.18);
+	background: rgba(255, 255, 255, 0.1);
+	border-color: rgba(255, 255, 255, 0.34);
 }
 
 /* ─── DS atom: Link ─────────────────────────────────────────────────────

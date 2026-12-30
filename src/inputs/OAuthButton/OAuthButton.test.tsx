@@ -73,4 +73,21 @@ describe("OAuthButton", () => {
 		const { container } = render(<OAuthButton provider="apple" />);
 		expect(container.querySelector("svg")).not.toBeNull();
 	});
+
+	it("leaves its colours to the sheet, so hover and the theme can apply", () => {
+		const { container } = render(<OAuthButton provider="google" />);
+		expect(container.querySelector("button")?.getAttribute("style")).toBeNull();
+	});
+
+	it("loading disables the button and swaps the logo for a spinner", () => {
+		const onClick = vi.fn();
+		const { container } = render(<OAuthButton provider="github" loading onClick={onClick} />);
+		const button = container.querySelector("button") as HTMLButtonElement;
+		expect(button).toBeDisabled();
+		expect(button).toHaveAttribute("aria-busy", "true");
+		expect(button.querySelector(".ds-atom-btn-spinner")).not.toBeNull();
+		expect(button.querySelector("svg")).toBeNull();
+		fireEvent.click(button);
+		expect(onClick).not.toHaveBeenCalled();
+	});
 });
