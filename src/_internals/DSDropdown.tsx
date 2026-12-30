@@ -28,6 +28,14 @@ export interface DSDropdownProps {
 	matchAnchorWidth?: boolean;
 	maxHeight?: number;
 	typeAheadGetText?: (idx: number) => string;
+	/**
+	 * Keep keyboard focus on the anchor while the pointer is used in the panel.
+	 * For a combobox whose anchor is the text field: a press on an option, or on
+	 * the panel's scrollbar, would otherwise blur the field, and a field that
+	 * closes its panel on blur would close it before the click arrived. A press on
+	 * a real control inside the panel (a button, a field) still takes focus.
+	 */
+	keepAnchorFocus?: boolean;
 	children: ReactNode;
 	className?: string;
 	style?: CSSProperties;
@@ -66,6 +74,7 @@ export function DSDropdown({
 	matchAnchorWidth = true,
 	maxHeight = 280,
 	typeAheadGetText,
+	keepAnchorFocus = false,
 	children,
 	className,
 	style,
@@ -227,6 +236,15 @@ export function DSDropdown({
 			ref={setPanelRef}
 			className={["ds-atom-dropdown", className].filter(Boolean).join(" ")}
 			data-placement={placement}
+			onMouseDown={
+				keepAnchorFocus
+					? (e) => {
+							if (!(e.target as HTMLElement).closest("button, input, textarea, select, a[href]")) {
+								e.preventDefault();
+							}
+						}
+					: undefined
+			}
 			style={{
 				position: "fixed",
 				top: pos?.top ?? -9999,

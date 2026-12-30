@@ -3345,17 +3345,18 @@ fieldset.ds-atom-field {
 	outline: none;
 	box-sizing: border-box;
 }
+/* Before the focus rule, so focus still shows in dark mode (see .ds-atom-select). */
+.dark .ds-atom-autocomplete {
+	background: rgba(255, 255, 255, 0.06);
+	color: var(--ink);
+	border-color: var(--wire);
+}
 .ds-atom-autocomplete:focus {
 	border-color: var(--focus-field);
 	box-shadow: var(--focus-ring-soft);
 }
 .ds-atom-autocomplete::placeholder {
 	color: var(--ink-3);
-}
-.dark .ds-atom-autocomplete {
-	background: rgba(255, 255, 255, 0.06);
-	color: var(--ink);
-	border-color: rgba(255, 255, 255, 0.12);
 }
 .dark .ds-atom-autocomplete::placeholder {
 	color: var(--ink-3);
@@ -3383,6 +3384,9 @@ fieldset.ds-atom-field {
 	font-size: 13px;
 	color: var(--ink);
 }
+.ds-atom-autocomplete-option {
+	scroll-margin: 4px 0;
+}
 .ds-atom-autocomplete-option.is-active {
 	background: var(--cream);
 }
@@ -3405,8 +3409,13 @@ fieldset.ds-atom-field {
 	font-size: 13px;
 	color: var(--ink);
 }
-.ds-atom-autocomplete-create:hover {
+.ds-atom-autocomplete-create:hover,
+.ds-atom-autocomplete-create:focus-visible {
 	background: var(--cream);
+}
+.ds-atom-autocomplete-create:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: -2px;
 }
 .dark .ds-atom-autocomplete-create:hover {
 	background: rgba(255, 255, 255, 0.08);
