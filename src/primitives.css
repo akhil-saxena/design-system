@@ -369,6 +369,23 @@ fieldset.ds-atom-field {
 	transition: border-color 0.15s, box-shadow 0.15s;
 	box-sizing: border-box;
 }
+/* The wrapper is the visible field, so it has to carry the states the bare input
+   shows by itself. It carried neither: a disabled input with an icon or a prefix
+   looked exactly like an enabled one, because only the chrome-less inner input was
+   :disabled and the border and fill belong to the wrapper. */
+.ds-atom-input-wrap:has(input:disabled) {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+.ds-atom-input-wrap:has(input:disabled) .ds-atom-input-inner {
+	cursor: not-allowed;
+}
+/* Read-only: still focusable and selectable, so it keeps the focus ring, but it sits
+   on the panel tint so it does not look like a field waiting to be typed in. */
+.ds-atom-input[readonly],
+.ds-atom-input-wrap:has(input[readonly]) {
+	background: var(--cream-2);
+}
 /* The inner control inside a decorated wrapper is chrome-less: the wrapper draws
    the border and focus ring, the input just holds the text. */
 .ds-atom-input-wrap .ds-atom-input-inner {

@@ -1,4 +1,12 @@
-import { type CSSProperties, type InputHTMLAttributes, type ReactNode, forwardRef } from "react";
+import {
+	type CSSProperties,
+	type InputHTMLAttributes,
+	type MouseEvent as ReactMouseEvent,
+	type ReactNode,
+	forwardRef,
+	useRef,
+} from "react";
+import { useComposedRefs } from "../../hooks/useComposedRefs";
 import { Field, useField } from "../Field";
 import { Kbd } from "../Kbd";
 
@@ -60,6 +68,21 @@ export const TextInput = forwardRef<HTMLInputElement, TextInputProps>(function T
 	});
 	const { controlId: inputId, describedBy, invalid } = wiring;
 
+	// The decorated field is a wrapper around a chrome-less input, so most of what
+	// looks like the field is not the input: the icon, the prefix, the padding. A
+	// press there did nothing. It now puts the caret in the input, as a press
+	// anywhere on a native field does. preventDefault keeps the press from taking
+	// focus away again.
+	const innerRef = useRef<HTMLInputElement>(null);
+	const composedRef = useComposedRefs<HTMLInputElement>(innerRef, ref);
+	function focusInputFromWrapper(e: ReactMouseEvent<HTMLDivElement>) {
+		const input = innerRef.current;
+		if (!input || input.disabled || e.target === input) return;
+		if ((e.target as HTMLElement).closest("button, a, [role='button']")) return;
+		e.preventDefault();
+		input.focus();
+	}
+
 	const inputProps = {
 		...rest,
 		id: inputId,
@@ -88,12 +111,13 @@ export const TextInput = forwardRef<HTMLInputElement, TextInputProps>(function T
 				className={`ds-atom-input-wrap${className ? ` ${className}` : ""}`}
 				data-error={invalid ? "true" : undefined}
 				style={style}
+				onMouseDown={focusInputFromWrapper}
 			>
 				{icon ? (
 					<span style={{ display: "inline-flex", color: "var(--ink-3)" }}>{icon}</span>
 				) : null}
 				{prefix ? <span style={affixStyle}>{prefix}</span> : null}
-				<input ref={ref} className="ds-atom-input-inner" {...inputProps} />
+				<input ref={composedRef} className="ds-atom-input-inner" {...inputProps} />
 				{suffix ? <span style={affixStyle}>{suffix}</span> : null}
 				{/* A plain string is wrapped in the Kbd primitive; an element is rendered
 				    as-is so a caller can pass their own <Kbd size="md"> without nesting
