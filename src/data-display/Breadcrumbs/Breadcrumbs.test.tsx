@@ -184,4 +184,28 @@ describe("Breadcrumbs", () => {
 		const btn = screen.getByRole("button", { name: "Show 4 hidden breadcrumbs" });
 		expect(btn).toBeInTheDocument();
 	});
+
+	it("renders a crumb with onClick and no href as a working button", () => {
+		const onClick = vi.fn();
+		render(<Breadcrumbs items={[{ label: "Home", onClick }, { label: "Here" }]} />);
+		const home = screen.getByRole("button", { name: "Home" });
+		expect(home).toHaveAttribute("type", "button");
+		fireEvent.click(home);
+		expect(onClick).toHaveBeenCalledTimes(1);
+		// The current page stays text, whether or not it has a handler.
+		expect(screen.getByText("Here").tagName).toBe("SPAN");
+	});
+
+	it("gives the overflow menu valid item roles and marks the active row", () => {
+		render(<Breadcrumbs items={SEVEN_ITEMS} maxVisible={4} />);
+		fireEvent.click(screen.getByRole("button", { name: /Show \d+ hidden breadcrumbs?/ }));
+		const menu = screen.getByRole("menu");
+		const items = screen.getAllByRole("menuitem");
+		expect(items).toHaveLength(4);
+		for (const li of menu.children) expect(li).toHaveAttribute("role", "presentation");
+		expect(menu.children[0]).toHaveClass("is-active");
+		fireEvent.keyDown(document, { key: "ArrowDown" });
+		expect(menu.children[0]).not.toHaveClass("is-active");
+		expect(menu.children[1]).toHaveClass("is-active");
+	});
 });

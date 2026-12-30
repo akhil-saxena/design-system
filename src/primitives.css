@@ -4244,6 +4244,17 @@ fieldset.ds-atom-field {
 	color: var(--ink-2);
 	text-decoration: none;
 	transition: color 100ms ease;
+	/* A crumb can be a <button> (an onClick with no href); it takes the same face. */
+	appearance: none;
+	background: none;
+	border: 0;
+	padding: 0;
+	font: inherit;
+	cursor: pointer;
+}
+/* The current page as a link (it has an href) still reads as the current page. */
+a.ds-atom-breadcrumbs-current {
+	text-decoration: none;
 }
 .ds-atom-breadcrumbs-link:hover {
 	color: var(--ink);
@@ -4258,6 +4269,26 @@ fieldset.ds-atom-field {
 	color: var(--ink-3, var(--ink-2));
 	flex-shrink: 0;
 }
+/* A long crumb ends in an ellipsis and keeps the trail on one line where it can.
+   The current page gets more room than the ancestors. */
+.ds-atom-breadcrumbs-link,
+.ds-atom-breadcrumbs-text,
+.ds-atom-breadcrumbs-current {
+	display: inline-block;
+	max-width: 24ch;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	vertical-align: bottom;
+}
+.ds-atom-breadcrumbs-current {
+	max-width: 40ch;
+}
+.ds-atom-breadcrumbs-link:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+	border-radius: 2px;
+}
 .ds-atom-breadcrumbs-more {
 	appearance: none;
 	background: transparent;
@@ -4268,8 +4299,16 @@ fieldset.ds-atom-field {
 	color: var(--ink-2);
 	display: inline-flex;
 	align-items: center;
+	position: relative;
 }
-.ds-atom-breadcrumbs-more:hover {
+/* An 18px-tall control with a 24px pointer target (WCAG 2.5.8). */
+.ds-atom-breadcrumbs-more::after {
+	content: "";
+	position: absolute;
+	inset: -3px 0;
+}
+.ds-atom-breadcrumbs-more:hover,
+.ds-atom-breadcrumbs-more[aria-expanded="true"] {
 	background: var(--surf-2);
 	color: var(--ink);
 }
@@ -4298,9 +4337,18 @@ fieldset.ds-atom-field {
 	font-family: inherit;
 	font-size: inherit;
 }
+/* The row the arrow keys are on. Nothing marked it, so the keyboard moved an
+   invisible highlight through the menu. Hover sets the same row. */
+.ds-atom-breadcrumbs-menuitem.is-active a,
+.ds-atom-breadcrumbs-menuitem.is-active button,
 .ds-atom-breadcrumbs-menuitem a:hover,
 .ds-atom-breadcrumbs-menuitem button:hover {
 	background: var(--surf-2);
+}
+.ds-atom-breadcrumbs-menuitem a:focus-visible,
+.ds-atom-breadcrumbs-menuitem button:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: -2px;
 }
 /* Dark mode */
 .dark .ds-atom-breadcrumbs-link {
