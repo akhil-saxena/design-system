@@ -293,6 +293,11 @@ fieldset.ds-atom-field {
 }
 .ds-atom-iconbtn[data-loading="true"] {
 	pointer-events: none;
+	/* Loading sets `disabled`, so without this the :disabled rule above dimmed it to
+	   0.4: a busy button looked switched off and its spinner was hard to see. 0.8
+	   matches Button. Declared after :disabled at the same specificity, so it wins. */
+	opacity: 0.8;
+	cursor: progress;
 }
 .ds-atom-iconbtn[data-variant="secondary"] {
 	background: var(--panel);

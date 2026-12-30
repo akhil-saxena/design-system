@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -82,5 +84,23 @@ describe("IconButton", () => {
 		const ref = createRef<HTMLButtonElement>();
 		render(<IconButton ref={ref} label="Close" icon={<Glyph />} />);
 		expect(ref.current).toBeInstanceOf(HTMLButtonElement);
+	});
+});
+
+describe("IconButton — loading and naming", () => {
+	it("gives loading its own opacity, so a busy button does not look disabled", () => {
+		const css = readFileSync(join(__dirname, "../../primitives.css"), "utf8");
+		const rule = css.slice(css.indexOf('.ds-atom-iconbtn[data-loading="true"]'));
+		expect(rule.slice(0, rule.indexOf("}"))).toContain("opacity: 0.8");
+		expect(css.indexOf('.ds-atom-iconbtn[data-loading="true"]')).toBeGreaterThan(
+			css.indexOf(".ds-atom-iconbtn:disabled"),
+		);
+	});
+
+	it("warns when the label is empty", () => {
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+		render(<IconButton label=" " icon={<span />} />);
+		expect(warn).toHaveBeenCalledWith(expect.stringContaining("no accessible name"));
+		warn.mockRestore();
 	});
 });
