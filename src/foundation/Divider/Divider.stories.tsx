@@ -10,17 +10,19 @@ const meta: Meta<typeof Divider> = {
 		docs: {
 			description: {
 				component:
-					'Hairline rule that separates content, with an optional centered label (the "OR" between OAuth and email forms). It runs horizontally or vertically, takes a spacing preset, and has dashed and amber accents. Screen readers hear it as a separator.',
+					'Hairline rule that separates content, with an optional centered label (the "OR" between OAuth and email forms). It runs horizontally or vertically, takes a spacing preset, and has a dashed and a brand accent. Screen readers hear it as a separator.',
 			},
 		},
 	},
 	args: { spacing: "md" },
 	argTypes: {
 		spacing: { control: "select", options: [undefined, "none", "sm", "md", "lg", "xl"] },
-		accent: { control: "select", options: [undefined, "dashed", "amber"] },
+		accent: { control: "select", options: [undefined, "dashed", "brand"] },
 		vertical: { control: "boolean" },
 		label: { control: "text" },
-		color: { control: "color" },
+		// No colour picker: a literal colour is right in one theme and brand and wrong in
+		// the others. The prop stays as an escape hatch and is documented, not offered.
+		color: { control: false },
 		className: { control: false, description: "Extra class names for the root element." },
 		style: { control: false, description: "Inline styles for the root element." },
 	},
@@ -85,15 +87,15 @@ export const Labeled: Story = {
 
 export const Accents: Story = {
 	parameters: describe(
-		"`dashed` for a softer break, `amber` for a 2px tinted rule. Both also apply to a labelled divider.",
+		"`dashed` for a softer break, `brand` for a 2px rule in the brand's accent: amber in the default brand, ink in monochrome. Both also apply to a labelled divider.",
 	),
 	render: () => (
 		<div style={{ ...column, gap: 24 }}>
 			<Divider />
 			<Divider accent="dashed" />
-			<Divider accent="amber" />
+			<Divider accent="brand" />
 			<Divider accent="dashed" label="OR" />
-			<Divider accent="amber" label="OR" />
+			<Divider accent="brand" label="OR" />
 		</div>
 	),
 };
@@ -108,8 +110,8 @@ export const Vertical: Story = {
 			<Divider vertical spacing="md" />
 			<span>Dashed</span>
 			<Divider vertical spacing="md" accent="dashed" />
-			<span>Amber</span>
-			<Divider vertical spacing="md" accent="amber" />
+			<span>Brand</span>
+			<Divider vertical spacing="md" accent="brand" />
 			<span>End</span>
 		</div>
 	),
@@ -128,20 +130,6 @@ export const Spacing: Story = {
 				</div>
 			))}
 			<span>end</span>
-		</div>
-	),
-};
-
-export const CustomColor: Story = {
-	parameters: describe(
-		"`color` sets the line colour in every variant. Prefer a token over a literal.",
-	),
-	render: () => (
-		<div style={{ ...column, gap: 24 }}>
-			<Divider color="var(--ink-3)" />
-			<Divider color="var(--ink-3)" accent="dashed" />
-			<Divider color="var(--red)" accent="amber" />
-			<Divider color="var(--ink-3)" label="OR" />
 		</div>
 	),
 };

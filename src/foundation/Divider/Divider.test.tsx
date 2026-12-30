@@ -74,4 +74,12 @@ describe("Divider", () => {
 		render(<Divider ref={ref} />);
 		expect(ref.current).toBeInstanceOf(HTMLDivElement);
 	});
+
+	it("draws the brand accent, and still accepts its old name", () => {
+		const { container, rerender } = render(<Divider accent="brand" />);
+		const style = () => (container.querySelector(".ds-atom-divider") as HTMLElement).dataset.style;
+		expect(style()).toBe("brand");
+		rerender(<Divider accent="amber" />);
+		expect(style()).toBe("brand");
+	});
 });

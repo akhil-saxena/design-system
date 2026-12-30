@@ -1,18 +1,30 @@
 import { type CSSProperties, type HTMLAttributes, type ReactNode, forwardRef } from "react";
 
 export type DividerSpacing = "none" | "sm" | "md" | "lg" | "xl";
-export type DividerAccent = "dashed" | "amber";
+/**
+ * `dashed` draws a dashed hairline; `brand` draws a 2px rule tinted with the brand's
+ * accent, whatever that is: amber in the default brand, ink in monochrome.
+ *
+ * `"amber"` is the old name for `"brand"`. It named one brand's colour, so under any
+ * other brand it promised something it did not deliver.
+ *
+ * @deprecated `"amber"` — use `"brand"`. It still works and renders identically.
+ */
+export type DividerAccent = "dashed" | "brand" | "amber";
 
 export interface DividerProps extends HTMLAttributes<HTMLDivElement> {
 	/** Optional centered label between two hairlines (e.g. "OR"). Horizontal only. */
 	label?: ReactNode;
 	/** When true, renders vertically and stretches to the parent's height. @default false */
 	vertical?: boolean;
-	/** Override the line colour (defaults to `var(--wire)`, or the amber wash for `accent="amber"`). */
+	/**
+	 * Escape hatch: a raw line colour. Prefer `accent`, which follows the theme and the
+	 * brand; a literal colour here is right in one of them and wrong in the rest.
+	 */
 	color?: string;
 	/** Margin preset around the rule. Without it the divider adds no margin of its own. */
 	spacing?: DividerSpacing;
-	/** Accent style — `dashed` draws a dashed hairline, `amber` a 2px amber-tinted one. */
+	/** Accent style — `dashed` for a softer break, `brand` for a 2px brand-tinted rule. */
 	accent?: DividerAccent;
 }
 
@@ -30,7 +42,7 @@ export interface DividerProps extends HTMLAttributes<HTMLDivElement> {
  * @example
  * <Divider />
  * <Divider label="OR" spacing="md" />
- * <Divider accent="amber" spacing="lg" />
+ * <Divider accent="brand" spacing="lg" />
  */
 export const Divider = forwardRef<HTMLDivElement, DividerProps>(function Divider(
 	{ label, vertical = false, color, spacing, accent, className, style, ...rest },
@@ -50,7 +62,7 @@ export const Divider = forwardRef<HTMLDivElement, DividerProps>(function Divider
 			className={`ds-atom-divider${className ? ` ${className}` : ""}`}
 			data-orient={orient}
 			data-spacing={spacing}
-			data-style={accent}
+			data-style={accent === "amber" ? "brand" : accent}
 			data-labeled={isLabeled ? "true" : undefined}
 			style={{ ...colorVar, ...style }}
 			{...rest}

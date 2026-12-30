@@ -7619,18 +7619,18 @@ fieldset.ds-atom-field {
 	border-left: 1px dashed var(--ds-divider-line);
 }
 
-/* Amber: a 2px tinted rule. */
-.ds-atom-divider[data-style="amber"] {
-	--ds-divider-line: var(
-		--ds-divider-color,
-		color-mix(in srgb, var(--amber-vivid) 30%, transparent)
-	);
+/* Brand: a 2px rule tinted with the brand accent. --amber is the brand's accent
+   token (amber by default, ink in monochrome), not --amber-vivid, which monochrome
+   maps to a mid grey: at 30% that was indistinguishable from the plain rule, so the
+   option did nothing under that brand. */
+.ds-atom-divider[data-style="brand"] {
+	--ds-divider-line: var(--ds-divider-color, color-mix(in srgb, var(--amber) 30%, transparent));
 }
-.ds-atom-divider[data-style="amber"][data-orient="horizontal"]:not([data-labeled]),
-.ds-atom-divider[data-style="amber"] > .ds-atom-divider-line {
+.ds-atom-divider[data-style="brand"][data-orient="horizontal"]:not([data-labeled]),
+.ds-atom-divider[data-style="brand"] > .ds-atom-divider-line {
 	height: 2px;
 }
-.ds-atom-divider[data-style="amber"][data-orient="vertical"] {
+.ds-atom-divider[data-style="brand"][data-orient="vertical"] {
 	width: 2px;
 }
 
