@@ -70,6 +70,20 @@ const variantStyles: Partial<Record<LinkVariant, CSSProperties>> = {
 };
 
 /**
+ * Attributes the rendered element needs for safety, which a caller's own props override.
+ *
+ * - A `<button>` with no `type` is a submit button. `Link as="button"` inside a form
+ *   submitted it on click, which is never what a link-styled action means.
+ * - `target="_blank"` without `rel` lets the opened page reach back through
+ *   `window.opener`.
+ */
+function elementDefaults(tag: ElementType, props: { target?: string; rel?: string }) {
+	if (tag === "button") return { type: "button" as const };
+	if (props.target === "_blank" && !props.rel) return { rel: "noopener noreferrer" };
+	return null;
+}
+
+/**
  * Text-style hyperlink primitive. Five variants cover the common surfaces:
  * default (neutral), inline (body-text amber), footer (small cross-link),
  * action (bold with arrow), quiet (muted, hover-only underline).
@@ -88,6 +102,7 @@ export const Link = forwardRef<HTMLAnchorElement, LinkProps>(function Link(
 ) {
 	const Tag = (as ?? "a") as ElementType;
 	const variantInline = variantStyles[variant];
+	const safeDefaults = elementDefaults(Tag, rest);
 	return (
 		<Tag
 			ref={ref}
@@ -99,6 +114,7 @@ export const Link = forwardRef<HTMLAnchorElement, LinkProps>(function Link(
 				...(color ? { color } : null),
 				...style,
 			}}
+			{...safeDefaults}
 			{...rest}
 		>
 			{children}
