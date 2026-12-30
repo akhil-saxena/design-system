@@ -854,23 +854,6 @@ fieldset.ds-atom-field {
 	display: inline-block;
 	box-sizing: border-box;
 }
-/* Continuous ends. A capsule drawn with `border-radius` is a true semicircle
-   joined to a straight edge: the curvature jumps from zero to full at the join,
-   and the eye reads that point as a kink, a straight line that stops and a curve
-   that starts. A superellipse corner that begins further in (14px along a 10px
-   rise) eases out of the straight edge instead, which is what Apple's continuous
-   corners and Figma's corner smoothing do. Browsers without `corner-shape` keep
-   the plain capsule above. */
-/* biome-ignore lint/correctness/noUnknownProperty: corner-shape is newer than Biome's property list */
-/* biome-ignore lint/correctness/noUnknownFunction: superellipse() belongs to corner-shape */
-@supports (corner-shape: superellipse(1.3)) {
-	.ds-atom-toggle-track {
-		border-radius: 14px / 10px;
-		/* biome-ignore lint/correctness/noUnknownProperty: corner-shape is newer than Biome's property list */
-		/* biome-ignore lint/correctness/noUnknownFunction: superellipse() belongs to corner-shape */
-		corner-shape: superellipse(1.3);
-	}
-}
 /* The thumb is placed with `left`, not a transform, and its shadow is even on all
    sides. A transformed thumb is rasterised on its own layer and snapped to the
    pixel grid separately from the track, so whenever the track landed on a
