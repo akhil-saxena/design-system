@@ -131,12 +131,34 @@ export function DSDropdown({
 	// closes on its own instead of taking the Modal with it.
 	useDismiss(open, () => onOpenChange(false));
 
+	// Keep the active option in view. The panel scrolls (maxHeight), and nothing
+	// moved it: a long list opened at the top with the selected option out of sight,
+	// and the arrow keys walked the highlight off the bottom of the panel.
+	//
+	// Only for a move the keyboard made, or the open itself. Hovering also changes
+	// the active index, and scrolling then would slide the list under the pointer.
+	const revealActiveRef = useRef(false);
+	useLayoutEffect(() => {
+		if (!open) {
+			revealActiveRef.current = true;
+			return;
+		}
+		if (!pos || !panel || !revealActiveRef.current) return;
+		revealActiveRef.current = false;
+		// `activeIndex` is read so the effect runs again when it changes.
+		if (activeIndex < 0) return;
+		const active = panel.querySelector<HTMLElement>(".is-active");
+		// jsdom has no scrollIntoView.
+		if (typeof active?.scrollIntoView === "function") active.scrollIntoView({ block: "nearest" });
+	}, [open, pos, panel, activeIndex]);
+
 	// Keyboard model - listener installed only while open.
 	const typeAheadBufferRef = useRef<string>("");
 	const typeAheadTimerRef = useRef<number | null>(null);
 	useEffect(() => {
 		if (!open) return;
 		function onKey(e: KeyboardEvent) {
+			revealActiveRef.current = true;
 			if (e.key === "ArrowDown") {
 				e.preventDefault();
 				onActiveIndexChange((activeIndex + 1) % Math.max(itemCount, 1));
