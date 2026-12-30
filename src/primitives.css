@@ -8115,6 +8115,15 @@ button.ds-atom-statuspill::after {
 	color: inherit;
 	transition: background-color 0.15s, border-color 0.15s;
 }
+/* Hover and keyboard focus. The dropzone had neither: it looked the same resting,
+   hovered and focused. The border is set inline, hence !important. */
+.ds-atom-fileinput:hover:not(:disabled, [data-state="dragover"]) {
+	border-color: var(--ink-4) !important;
+}
+.ds-atom-fileinput:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+}
 
 /* Keyboard-hint strip: reveals while the editor has focus. Declared here rather
    than inline so the reduced-motion guard applies. `.ds-atom-richtext-hints`

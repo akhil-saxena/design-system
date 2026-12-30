@@ -36,6 +36,7 @@ import {
 	Trash as L_Trash,
 	Trash2 as L_Trash2,
 	Underline as L_Underline,
+	Upload as L_Upload,
 	X as L_X,
 	XCircle as L_XCircle,
 } from "lucide-react";
@@ -58,6 +59,7 @@ export const Search = wrap(L_Search);
 export const Star = wrap(L_Star);
 export const Trash = wrap(L_Trash);
 export const Trash2 = wrap(L_Trash2);
+export const Upload = wrap(L_Upload);
 export const X = wrap(L_X);
 export const XCircle = wrap(L_XCircle);
 
