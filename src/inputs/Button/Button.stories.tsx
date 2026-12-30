@@ -33,9 +33,10 @@ const meta: Meta<typeof Button> = {
 		},
 		disabled: { control: "boolean", description: "When true, disables the button." },
 		icon: { control: false, description: "Optional icon rendered before the label." },
-		children: { control: false },
-		className: { control: false },
-		style: { control: false },
+		children: { control: "text", description: "The button label." },
+		as: { control: false },
+		className: { control: false, description: "Extra class names for the button element." },
+		style: { control: false, description: "Inline styles for the button element." },
 	},
 };
 
@@ -66,7 +67,7 @@ export const Variants: Story = {
 		docs: {
 			description: {
 				story:
-					"All four variants side-by-side. `primary` is the brand amber CTA; `secondary` is the outlined cream alternative; `ghost` carries text-only weight; `danger` flags destructive actions.",
+					"All four variants side-by-side. `primary` is the filled call to action in the brand accent; `secondary` is the outlined alternative; `ghost` carries text-only weight; `danger` flags destructive actions.",
 			},
 		},
 	},
@@ -92,7 +93,20 @@ export const Sizes: Story = {
 };
 
 export const Disabled: Story = {
-	args: { disabled: true },
+	render: () => (
+		<div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+			<Button disabled>Primary</Button>
+			<Button disabled variant="secondary">
+				Secondary
+			</Button>
+			<Button disabled variant="ghost">
+				Ghost
+			</Button>
+			<Button disabled variant="danger">
+				Danger
+			</Button>
+		</div>
+	),
 	parameters: {
 		docs: {
 			description: {
@@ -103,12 +117,25 @@ export const Disabled: Story = {
 };
 
 export const Loading: Story = {
-	args: { loading: true },
+	render: () => (
+		<div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+			<Button loading>Saving</Button>
+			<Button loading icon={<Plus size={13} />}>
+				Add item
+			</Button>
+			<Button loading variant="secondary">
+				Loading
+			</Button>
+			<Button loading variant="danger" size="sm">
+				Deleting
+			</Button>
+		</div>
+	),
 	parameters: {
 		docs: {
 			description: {
 				story:
-					"Loading state replaces icon with a spinner and disables interaction; preserves button width to avoid layout shift.",
+					"Loading shows a spinner, sets `aria-busy` and blocks interaction. The label stays, so the button keeps its accessible name. The spinner takes the icon's place: a button with an icon keeps its size exactly, and one without grows only by the spinner's width.",
 			},
 		},
 	},
@@ -167,7 +194,7 @@ export const DarkMode: Story = {
 		docs: {
 			description: {
 				story:
-					"Same gallery rendered with `theme: dark`. Confirms dark-mode token wiring (no cream-on-cream regressions, amber CTA still legible).",
+					"Same gallery rendered with `theme: dark`. Confirms the dark-mode token wiring: surfaces separate from the page and the primary label stays legible.",
 			},
 		},
 	},

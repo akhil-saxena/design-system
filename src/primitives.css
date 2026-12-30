@@ -1101,6 +1101,11 @@ fieldset.ds-atom-field {
 
 .ds-atom-btn-spinner {
 	display: inline-block;
+	/* border-box, so the ring is 14px overall. As a content box its 2px border made
+	   it 18px, taller than the label's line, and every button grew 3px in height the
+	   moment it started loading, nudging whatever sat beside or below it. */
+	box-sizing: border-box;
+	flex-shrink: 0;
 	width: 14px;
 	height: 14px;
 	border: 2px solid currentColor;
