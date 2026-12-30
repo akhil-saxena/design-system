@@ -7089,10 +7089,23 @@ fieldset.ds-atom-field {
 .ds-atom-statuspill[data-interactive="false"] {
 	cursor: default;
 }
-.ds-atom-statuspill:hover {
+/* An interactive pill is a button 21px tall. The painted size is the design, so the
+   pointer target is extended instead, as it is for the other small controls in the
+   "Minimum hit area" block: 2px above and below reaches the 24px WCAG 2.5.8 asks for. */
+button.ds-atom-statuspill {
+	position: relative;
+}
+button.ds-atom-statuspill::after {
+	content: "";
+	position: absolute;
+	inset: -2px 0;
+}
+/* Only a pill that can be activated responds to hover. A read-only status label
+   used to brighten under the pointer too, which promised a click it did not have. */
+.ds-atom-statuspill:not([data-interactive="false"]):hover {
 	filter: brightness(0.97);
 }
-.dark .ds-atom-statuspill:hover {
+.dark .ds-atom-statuspill:not([data-interactive="false"]):hover {
 	filter: brightness(1.08);
 }
 .ds-atom-statuspill-chev {

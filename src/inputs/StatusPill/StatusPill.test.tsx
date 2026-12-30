@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fireEvent, render } from "@testing-library/react";
 import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -213,5 +215,19 @@ describe("StatusPill generic tone path (G-5)", () => {
 		const both = <StatusPill stage="offer" tone="success" label="Offer" />;
 		expect(bare).toBeTruthy();
 		expect(both).toBeTruthy();
+	});
+});
+
+describe("StatusPill — pointer behaviour in the sheet", () => {
+	const css = readFileSync(join(__dirname, "../../primitives.css"), "utf8");
+
+	it("extends an interactive pill's hit area to 24px", () => {
+		const rule = css.slice(css.indexOf("button.ds-atom-statuspill::after"));
+		expect(rule.slice(0, rule.indexOf("}"))).toContain("inset: -2px 0");
+	});
+
+	it("does not give a read-only pill a hover response", () => {
+		expect(css).not.toMatch(/\.ds-atom-statuspill:hover\s*\{/);
+		expect(css).toContain('.ds-atom-statuspill:not([data-interactive="false"]):hover');
 	});
 });

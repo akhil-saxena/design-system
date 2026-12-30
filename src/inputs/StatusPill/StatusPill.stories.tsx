@@ -39,9 +39,9 @@ const meta: Meta<typeof StatusPill> = {
 			control: "text",
 			description: "Generic path: the pill's content. Replaces `children` on that path.",
 		},
-		children: { control: false },
-		className: { control: false },
-		style: { control: false },
+		children: { control: "text", description: "The stage name shown in the pill." },
+		className: { control: false, description: "Extra class names for the pill element." },
+		style: { control: false, description: "Inline styles for the pill element." },
 	},
 };
 
@@ -161,3 +161,26 @@ export const StatusLadder: Story = {
 		</div>
 	),
 };
+
+// Story notes for the docs page, kept in one place so they read as a set.
+const NOTES: Array<[{ parameters?: Record<string, unknown> }, string]> = [
+	[
+		Default,
+		"A stage pill. By default it is a button, because changing a stage is what a kanban pill is for.",
+	],
+	[AllStages, "The six job-application stages."],
+	[WithChevron, "`withChevron` adds a caret, signalling that the pill opens a menu."],
+	[
+		NonInteractive,
+		"`interactive={false}` renders a plain label: no button, no hover response, nothing in the tab order.",
+	],
+	[DarkMode, "The stages on a dark surface."],
+	[
+		StatusLadder,
+		"The generic path, for any status. `tone` picks one of three emphasis steps, and each step has its own marker shape, so the statuses stay apart in greyscale and for colour-blind readers. Keep to one triad per surface: `muted`, `secondary`, `primary`, or `success`, `accent`, `danger`.",
+	],
+];
+for (const [story, note] of NOTES) {
+	const docs = (story.parameters?.docs ?? {}) as Record<string, unknown>;
+	story.parameters = { ...story.parameters, docs: { ...docs, description: { story: note } } };
+}
