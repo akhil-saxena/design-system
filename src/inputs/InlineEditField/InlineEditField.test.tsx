@@ -149,3 +149,65 @@ describe("InlineEditField", () => {
 		expect(ta.style.fontFamily).toContain("Newsreader");
 	});
 });
+
+describe("InlineEditField — saving", () => {
+	const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+	it("does not save when nothing was edited", () => {
+		const onSave = vi.fn();
+		const { getByRole } = render(<InlineEditField ariaLabel="Name" value="Ada" onSave={onSave} />);
+		fireEvent.click(getByRole("button"));
+		fireEvent.blur(getByRole("textbox"));
+		expect(onSave).not.toHaveBeenCalled();
+	});
+
+	it("does not re-run a failed save when the field is left unchanged", async () => {
+		const onSave = vi.fn().mockRejectedValue(new Error("Name taken"));
+		const { getByRole, findByText } = render(
+			<InlineEditField ariaLabel="Name" value="Ada" onSave={onSave} />,
+		);
+		fireEvent.click(getByRole("button"));
+		fireEvent.change(getByRole("textbox"), { target: { value: "Grace" } });
+		fireEvent.blur(getByRole("textbox"));
+		await findByText("Name taken");
+		expect(onSave).toHaveBeenCalledTimes(1);
+
+		fireEvent.blur(getByRole("textbox"));
+		await flush();
+		expect(onSave).toHaveBeenCalledTimes(1);
+	});
+
+	it("tries again once the failed text has been changed", async () => {
+		const onSave = vi.fn().mockRejectedValue(new Error("Name taken"));
+		const { getByRole, findByText } = render(
+			<InlineEditField ariaLabel="Name" value="Ada" onSave={onSave} />,
+		);
+		fireEvent.click(getByRole("button"));
+		fireEvent.change(getByRole("textbox"), { target: { value: "Grace" } });
+		fireEvent.blur(getByRole("textbox"));
+		await findByText("Name taken");
+
+		fireEvent.change(getByRole("textbox"), { target: { value: "Grace H" } });
+		fireEvent.blur(getByRole("textbox"));
+		await flush();
+		expect(onSave).toHaveBeenCalledTimes(2);
+		expect(onSave).toHaveBeenLastCalledWith("Grace H");
+	});
+
+	it("does not pull focus back from a control the user has moved to", async () => {
+		const onSave = vi.fn().mockRejectedValue(new Error("Name taken"));
+		const { getByRole, getByLabelText, findByText, getByTestId } = render(
+			<>
+				<InlineEditField ariaLabel="Name" value="Ada" onSave={onSave} />
+				<input data-testid="elsewhere" />
+			</>,
+		);
+		fireEvent.click(getByRole("button"));
+		const field = getByLabelText("Name") as HTMLInputElement;
+		fireEvent.change(field, { target: { value: "Grace" } });
+		getByTestId("elsewhere").focus();
+		fireEvent.blur(field);
+		await findByText("Name taken");
+		expect(document.activeElement).toBe(getByTestId("elsewhere"));
+	});
+});

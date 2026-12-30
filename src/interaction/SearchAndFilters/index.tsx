@@ -1,4 +1,4 @@
-import { type CSSProperties, type Ref, useRef, useState } from "react";
+import { type CSSProperties, type Ref, useEffect, useRef, useState } from "react";
 import { DSDropdown } from "../../_internals/DSDropdown";
 import { Button } from "../../inputs/Button";
 import { Chip } from "../../inputs/Chip";
@@ -78,6 +78,11 @@ export function SearchAndFilters({
 	const [open, setOpen] = useState(false);
 	const [activeIndex, setActiveIndex] = useState(-1);
 	const [inputValue, setInputValue] = useState(value ?? "");
+	// `value` is documented as controlled, so a parent that changes it (clearing the
+	// search, say) has to be followed. It used to seed the field once and be ignored.
+	useEffect(() => {
+		if (value !== undefined) setInputValue(value);
+	}, [value]);
 
 	const hasSuggestions = (suggestions?.length ?? 0) > 0;
 	const hasFilters = (activeFilters?.length ?? 0) > 0;
@@ -100,6 +105,8 @@ export function SearchAndFilters({
 		}
 		setOpen(false);
 		setInputValue("");
+		// The field is now empty, so the parent's query has to be too.
+		onSearch?.("");
 	}
 
 	return (
@@ -117,6 +124,9 @@ export function SearchAndFilters({
 					value={inputValue}
 					onChange={handleInputChange}
 					onFocus={handleFocus}
+					role="combobox"
+					aria-expanded={hasSuggestions && open}
+					aria-autocomplete="list"
 					aria-haspopup="listbox"
 				/>
 				{hasFilters && (

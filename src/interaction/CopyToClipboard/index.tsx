@@ -1,4 +1,12 @@
-import { type HTMLAttributes, forwardRef, useCallback, useEffect, useRef, useState } from "react";
+import {
+	type HTMLAttributes,
+	type MouseEvent as ReactMouseEvent,
+	forwardRef,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 import { Check, Copy } from "../../icons";
 export interface CopyToClipboardProps
 	extends Omit<HTMLAttributes<HTMLButtonElement>, "onCopy" | "onError"> {
@@ -27,7 +35,7 @@ export interface CopyToClipboardProps
  */
 export const CopyToClipboard = forwardRef<HTMLButtonElement, CopyToClipboardProps>(
 	function CopyToClipboard(
-		{ value, label, copiedLabel, onCopy, onError, className, style, ...rest },
+		{ value, label, copiedLabel, onCopy, onError, onClick, className, style, ...rest },
 		ref,
 	) {
 		const [copied, setCopied] = useState(false);
@@ -56,43 +64,52 @@ export const CopyToClipboard = forwardRef<HTMLButtonElement, CopyToClipboardProp
 			[onError],
 		);
 
-		const handleClick = useCallback(async () => {
-			// Show feedback immediately (optimistic) - clipboard write happens in background.
-			setCopied(true);
-			onCopy?.();
-			if (timerRef.current !== null) globalThis.clearTimeout(timerRef.current);
-			timerRef.current = globalThis.setTimeout(() => {
-				setCopied(false);
-				timerRef.current = null;
-			}, 2000);
+		const handleClick = useCallback(
+			async (event: ReactMouseEvent<HTMLButtonElement>) => {
+				// A consumer's onClick runs as well as the copy. It used to be spread over
+				// this handler and replace it, so passing one silently disabled copying.
+				onClick?.(event);
+				const button = event.currentTarget;
 
-			// Try modern Clipboard API first.
-			try {
-				await navigator.clipboard.writeText(value);
-				return;
-			} catch {
-				// Fall through to execCommand fallback.
-			}
+				// Show feedback immediately (optimistic) - clipboard write happens in background.
+				setCopied(true);
+				if (timerRef.current !== null) globalThis.clearTimeout(timerRef.current);
+				timerRef.current = globalThis.setTimeout(() => {
+					setCopied(false);
+					timerRef.current = null;
+				}, 2000);
 
-			// execCommand fallback for iframe contexts (Storybook docs, etc.).
-			try {
-				const ta = document.createElement("textarea");
-				ta.value = value;
-				ta.style.cssText = "position:fixed;opacity:0;pointer-events:none;top:0;left:0;";
-				document.body.appendChild(ta);
-				ta.focus();
-				ta.select();
-				const execCommand = document.execCommand.bind(document) as (cmd: string) => boolean;
-				const ok = execCommand("copy");
-				ta.remove();
-				if (!ok) {
-					revertOptimistic(new Error("Copy command unavailable"));
+				// Try modern Clipboard API first.
+				try {
+					await navigator.clipboard.writeText(value);
+					onCopy?.();
+					return;
+				} catch {
+					// Fall through to execCommand fallback.
 				}
-			} catch (fallbackErr) {
-				const error = fallbackErr instanceof Error ? fallbackErr : new Error(String(fallbackErr));
-				revertOptimistic(error);
-			}
-		}, [value, onCopy, revertOptimistic]);
+
+				// execCommand fallback for iframe contexts (Storybook docs, etc.).
+				try {
+					const ta = document.createElement("textarea");
+					ta.value = value;
+					ta.style.cssText = "position:fixed;opacity:0;pointer-events:none;top:0;left:0;";
+					document.body.appendChild(ta);
+					ta.focus();
+					ta.select();
+					const execCommand = document.execCommand.bind(document) as (cmd: string) => boolean;
+					const ok = execCommand("copy");
+					ta.remove();
+					// The temporary textarea took focus; give it back to the button.
+					button?.focus();
+					if (ok) onCopy?.();
+					else revertOptimistic(new Error("Copy command unavailable"));
+				} catch (fallbackErr) {
+					const error = fallbackErr instanceof Error ? fallbackErr : new Error(String(fallbackErr));
+					revertOptimistic(error);
+				}
+			},
+			[value, onCopy, onClick, revertOptimistic],
+		);
 
 		return (
 			<button

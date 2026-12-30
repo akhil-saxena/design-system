@@ -69,3 +69,29 @@ describe("CopyToClipboard", () => {
 		expect(btn.querySelector(".ds-atom-copy-icon-check")).toBeNull();
 	});
 });
+
+describe("CopyToClipboard — callbacks", () => {
+	it("still copies when the consumer passes its own onClick", async () => {
+		const writeText = mockClipboard(async () => {});
+		const onClick = vi.fn();
+		render(<CopyToClipboard value="abc" onClick={onClick} />);
+		fireEvent.click(screen.getByRole("button"));
+		await waitFor(() => expect(writeText).toHaveBeenCalledWith("abc"));
+		expect(onClick).toHaveBeenCalledTimes(1);
+	});
+
+	it("calls onCopy only after a successful write", async () => {
+		mockClipboard(async () => {
+			throw new Error("denied");
+		});
+		const original = document.execCommand;
+		document.execCommand = vi.fn(() => false);
+		const onCopy = vi.fn();
+		const onError = vi.fn();
+		render(<CopyToClipboard value="abc" onCopy={onCopy} onError={onError} />);
+		fireEvent.click(screen.getByRole("button"));
+		await waitFor(() => expect(onError).toHaveBeenCalledTimes(1));
+		expect(onCopy).not.toHaveBeenCalled();
+		document.execCommand = original;
+	});
+});

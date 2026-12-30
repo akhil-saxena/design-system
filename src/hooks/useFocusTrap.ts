@@ -1,9 +1,5 @@
 import { useEffect } from "react";
-
-const FOCUSABLE_SELECTOR =
-	"a[href]:not([disabled]), button:not([disabled]), textarea:not([disabled]), " +
-	"input:not([disabled]):not([type='hidden']), select:not([disabled]), " +
-	"[tabindex]:not([tabindex='-1'])";
+import { focusablesIn } from "../_internals/focusable";
 
 /**
  * Active traps, innermost last. Two overlays portaled to `body` are DOM siblings, so
@@ -38,10 +34,7 @@ export function useFocusTrap<T extends HTMLElement>(container: T | null, active:
 		const id = Symbol("ds-focus-trap");
 		trapStack.push(id);
 
-		const focusables = () =>
-			Array.from(c.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-				(el) => !el.hasAttribute("inert"),
-			);
+		const focusables = () => focusablesIn(c);
 
 		const initial = focusables()[0];
 		if (initial) {

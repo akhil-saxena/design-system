@@ -102,3 +102,38 @@ describe("SearchAndFilters", () => {
 		expect(screen.queryByRole("button", { name: /clear all/i })).toBeNull();
 	});
 });
+
+describe("SearchAndFilters — controlled value and keys", () => {
+	const input = () => screen.getByRole("combobox") as HTMLInputElement;
+
+	it("follows a value changed by the parent", () => {
+		const { rerender } = render(<SearchAndFilters value="stripe" />);
+		expect(input().value).toBe("stripe");
+		rerender(<SearchAndFilters value="" />);
+		expect(input().value).toBe("");
+	});
+
+	it("tells the parent the query is empty after a suggestion is picked", () => {
+		const onSearch = vi.fn();
+		render(<SearchAndFilters suggestions={SUGGESTIONS} onSearch={onSearch} />);
+		fireEvent.change(input(), { target: { value: "str" } });
+		fireEvent.keyDown(document, { key: "ArrowDown" });
+		fireEvent.keyDown(document, { key: "Enter" });
+		expect(onSearch).toHaveBeenLastCalledWith("");
+		expect(input().value).toBe("");
+	});
+
+	it("leaves Home and End to the text field while suggestions are open", () => {
+		render(<SearchAndFilters suggestions={SUGGESTIONS} />);
+		fireEvent.change(input(), { target: { value: "str" } });
+		expect(input()).toHaveAttribute("aria-expanded", "true");
+		expect(fireEvent.keyDown(input(), { key: "Home" })).toBe(true);
+		expect(fireEvent.keyDown(input(), { key: "End" })).toBe(true);
+	});
+
+	it("leaves Enter alone when no suggestion is active", () => {
+		render(<SearchAndFilters suggestions={SUGGESTIONS} />);
+		fireEvent.change(input(), { target: { value: "str" } });
+		expect(fireEvent.keyDown(input(), { key: "Enter" })).toBe(true);
+	});
+});

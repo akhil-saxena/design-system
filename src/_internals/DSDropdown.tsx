@@ -46,6 +46,14 @@ export interface DSDropdownProps {
  * NOT exported from the barrel. Consumers (Select, MultiSelect, Autocomplete)
  * import directly from this path.
  */
+function isTextField(target: EventTarget | null): boolean {
+	if (!(target instanceof HTMLElement)) return false;
+	if (target instanceof HTMLTextAreaElement || target.isContentEditable) return true;
+	return (
+		target instanceof HTMLInputElement && !["checkbox", "radio", "button"].includes(target.type)
+	);
+}
+
 export function DSDropdown({
 	anchorRef,
 	open,
@@ -136,22 +144,31 @@ export function DSDropdown({
 			}
 			if (e.key === "ArrowUp") {
 				e.preventDefault();
-				onActiveIndexChange((activeIndex - 1 + itemCount) % Math.max(itemCount, 1));
+				// With nothing active yet (-1), up means the last item, not the one before it.
+				const previous = activeIndex <= 0 ? itemCount - 1 : activeIndex - 1;
+				onActiveIndexChange(Math.max(previous, 0));
 				return;
 			}
-			if (e.key === "Home") {
+			// In a text field Home and End move the caret. They jump through the list only
+			// when the keyboard is not in one (a Select's button, for instance).
+			const typingInField = isTextField(e.target);
+			if (e.key === "Home" && !typingInField) {
 				e.preventDefault();
 				onActiveIndexChange(0);
 				return;
 			}
-			if (e.key === "End") {
+			if (e.key === "End" && !typingInField) {
 				e.preventDefault();
 				onActiveIndexChange(Math.max(itemCount - 1, 0));
 				return;
 			}
 			if (e.key === "Enter") {
-				e.preventDefault();
-				if (activeIndex >= 0 && activeIndex < itemCount) onSelect(activeIndex);
+				// Claimed only when there is an item to pick. With none active, Enter
+				// belongs to whatever is focused: an "add as new" row, or the form.
+				if (activeIndex >= 0 && activeIndex < itemCount) {
+					e.preventDefault();
+					onSelect(activeIndex);
+				}
 				return;
 			}
 			// Type-ahead: single-char rolling buffer with 500ms reset
