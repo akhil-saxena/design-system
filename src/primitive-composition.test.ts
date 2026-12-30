@@ -154,7 +154,6 @@ describe("primitive composition", () => {
 		"ds-atom-fileinput--disabled",
 		"ds-atom-fileinput--dragover",
 		"ds-atom-fileinput-button",
-		"ds-atom-inlineeditfield",
 		"ds-atom-inlineeditfield-input",
 		"ds-atom-inlineeditfield-wrap",
 		"ds-atom-snackbar-progress",

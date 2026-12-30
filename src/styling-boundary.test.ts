@@ -169,7 +169,6 @@ describe("styling boundary: inline styles must not fight primitives.css", () => 
 		"inputs/ColorPicker/index.tsx": "internal swatch grid, sliders and field rows",
 		"inputs/FileInput/index.tsx":
 			"the visually-hidden native input, plus internal file-row wrappers",
-		"inputs/InlineAddRow/index.tsx": "triggerStyle and activeStyle roots — same shape as E3",
 		"inputs/Kbd/index.tsx": "root baseStyle — same shape as E3, migrate to .ds-atom-kbd",
 		"inputs/Radio/index.tsx": "labelStyle root (the group layout and the ring moved to the sheet)",
 		"inputs/TextInput/index.tsx": "the leading-icon wrapper span",
@@ -231,8 +230,6 @@ describe("styling boundary: inline styles must not fight primitives.css", () => 
 			"baseStyle plus five toneStyles entries; these already outranked `.dark .ds-atom-chip`, which is why restoring the class hook in E4 moved no pixel",
 		"inputs/ColorPicker/index.tsx": "internal hex-field and channel-label spans",
 		"inputs/FileInput/index.tsx": "internal file-name, size and error spans",
-		"inputs/InlineAddRow/index.tsx": "triggerStyle and hintStyle roots",
-		"inputs/InlineEditField/index.tsx": "the empty-value placeholder span",
 		"inputs/Radio/index.tsx": "labelStyle root",
 		"inputs/TextInput/index.tsx": "affixStyle plus the leading-icon span",
 		"inputs/Textarea/index.tsx": "root base style plus the character-counter span",

@@ -7158,6 +7158,94 @@ fieldset.ds-atom-field {
 
 /* The inline-add field is chrome-less: the row itself carries the affordance, so
    the composed TextInput drops its border/background and keeps only the text. */
+/* InlineAddRow. The row and the open field were styled inline, which left no
+   hover, no keyboard focus and no way to restyle either. */
+.ds-atom-inline-add {
+	width: 100%;
+}
+.ds-atom-inline-add-trigger {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	width: 100%;
+	height: 40px;
+	box-sizing: border-box;
+	padding: 0 10px;
+	border: 1px dashed var(--rule-s);
+	border-radius: var(--radius-sm);
+	background: none;
+	font-family: var(--font);
+	font-size: 12px;
+	color: var(--ink-3);
+	text-align: left;
+	cursor: text;
+	transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+}
+.ds-atom-inline-add-trigger:hover:not(:disabled) {
+	border-color: var(--ink-4);
+	color: var(--ink-2);
+}
+.ds-atom-inline-add-trigger:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+}
+.ds-atom-inline-add-trigger:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+/* The open field is focused for as long as it exists, so it takes the field focus
+   treatment (ink border, soft ring) and not the accent it used to. */
+.ds-atom-inline-add-field {
+	display: flex;
+	align-items: center;
+	height: 40px;
+	box-sizing: border-box;
+	padding-left: 10px;
+	border: 1px solid var(--focus-field);
+	border-radius: var(--radius-sm);
+	background: var(--panel);
+	box-shadow: var(--focus-ring-soft);
+	overflow: hidden;
+}
+.ds-atom-inline-add-hint {
+	font-family: var(--mono);
+	font-size: 9px;
+	color: var(--ink-3);
+	padding: 0 10px;
+	flex-shrink: 0;
+	letter-spacing: 0.04em;
+	white-space: nowrap;
+}
+/* InlineEditField at rest: text that can be clicked to edit. It had no rule at
+   all, so nothing showed it was editable, and with no value and no placeholder it
+   was a focusable element zero pixels wide. */
+.ds-atom-inlineeditfield {
+	display: inline-block;
+	min-width: 2ch;
+	min-height: 1lh;
+	margin: -1px -4px;
+	padding: 1px 4px;
+	border-radius: 4px;
+	cursor: text;
+	transition: background-color 0.15s;
+}
+.ds-atom-inlineeditfield:hover:not([aria-disabled="true"]) {
+	background: var(--cream-2);
+}
+.dark .ds-atom-inlineeditfield:hover:not([aria-disabled="true"]) {
+	background: rgba(255, 255, 255, 0.08);
+}
+.ds-atom-inlineeditfield:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 1px;
+}
+.ds-atom-inlineeditfield[aria-disabled="true"] {
+	cursor: default;
+}
+.ds-atom-inlineeditfield-placeholder {
+	color: var(--ink-3);
+	font-style: italic;
+}
 .ds-atom-inline-add-input {
 	border: none;
 	background: transparent;
@@ -7168,6 +7256,19 @@ fieldset.ds-atom-field {
 .ds-atom-inline-add-input:focus {
 	box-shadow: none;
 	border-color: transparent;
+}
+/* The same reset at a specificity the dark text-field rules cannot outrank. In
+   dark mode `.dark .ds-atom-input:focus` won, and the open row showed a second
+   border and ring inside its own. */
+.ds-atom-inline-add-field .ds-atom-inline-add-input,
+.ds-atom-inline-add-field .ds-atom-inline-add-input:focus,
+.dark .ds-atom-inline-add-field .ds-atom-inline-add-input,
+.dark .ds-atom-inline-add-field .ds-atom-inline-add-input:focus {
+	border: none;
+	box-shadow: none;
+	background: transparent;
+	flex: 1;
+	min-width: 0;
 }
 
 /* ─── DS atom: ColorInput ────────────────────────────────────────────────
