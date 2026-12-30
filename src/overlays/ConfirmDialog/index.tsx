@@ -136,16 +136,25 @@ const tones: Record<CanonicalTone, { color: string; bg: string; icon: ReactNode 
 
 // ─── Tone → button mapping ────────────────────────────────────────────────────
 
+// The label colour must flip with the fill. A fixed `#fff` on `--ink` or `--amber-d`
+// was readable in light and near-invisible in dark, where both tokens turn pale
+// (1.17:1 and 1.67:1). `--cream` is the page surface, so it is always the opposite
+// of those fills. Danger takes Button's own crimson, which is fixed for this reason:
+// `--red` is tuned as a text colour and gave a white label 2.0:1 in dark.
 const toneButtonStyle: Record<CanonicalTone, { variant: ButtonVariant; style?: CSSProperties }> = {
-	danger: { variant: "danger", style: { background: "var(--red)", borderColor: "var(--red)" } },
+	danger: { variant: "danger", style: undefined },
 	warning: { variant: "primary", style: undefined },
 	success: {
 		variant: "primary",
-		style: { background: "var(--amber-d)", borderColor: "var(--amber-d)", color: "#fff" },
+		style: {
+			background: "var(--amber-d)",
+			borderColor: "var(--amber-d)",
+			color: "var(--cream)",
+		},
 	},
 	neutral: {
 		variant: "secondary",
-		style: { background: "var(--ink)", borderColor: "var(--ink)", color: "#fff" },
+		style: { background: "var(--ink)", borderColor: "var(--ink)", color: "var(--cream)" },
 	},
 };
 
@@ -389,17 +398,16 @@ export function TypeToConfirm({
 	useFocusTrap(panel, open);
 	// Background must not scroll behind a modal surface.
 	useScrollLock(open);
+	// Escape cancels, and only as the topmost layer — see useDismiss.
+	useDismiss(open, onClose);
 
-	// Document-level keyboard handler (T-018-02-02: cleanup removes listener on unmount)
-	useEffect(() => {
-		if (!open) return;
-		// Escape is handled by useDismiss above; this listener owns only Enter.
-		function onKey(e: KeyboardEvent) {
-			if (e.key === "Enter" && ok) onConfirm(); // T-018-02-03: Enter only fires when ok===true
-		}
-		document.addEventListener("keydown", onKey);
-		return () => document.removeEventListener("keydown", onKey);
-	}, [open, onConfirm, ok]);
+	// Enter confirms through the form, not through a document listener. A global
+	// Enter handler ran onConfirm() whatever was focused, so typing the guard word
+	// and then pressing Enter on Cancel still ran the destructive action.
+	function handleSubmit(e: ReactFormEvent<HTMLFormElement>) {
+		e.preventDefault();
+		if (ok) onConfirm();
+	}
 
 	// Reset input value when dialog closes
 	useEffect(() => {
@@ -447,32 +455,34 @@ export function TypeToConfirm({
 						Type <Kbd size="sm">{guardWord}</Kbd> to confirm
 					</div>
 
-					{/* Type-to-confirm input */}
-					<TextInput
-						value={v}
-						onChange={(e) => setV(e.target.value)}
-						placeholder={`Type ${guardWord}`}
-						style={{ width: "100%", marginBottom: 14 }}
-					/>
+					<form onSubmit={handleSubmit}>
+						{/* Type-to-confirm input */}
+						<TextInput
+							value={v}
+							onChange={(e) => setV(e.target.value)}
+							placeholder={`Type ${guardWord}`}
+							style={{ width: "100%", marginBottom: 14 }}
+						/>
 
-					{/* Footer */}
-					<div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
-						<Button variant="ghost" onClick={onClose}>
-							{cancelLabel}
-						</Button>
-						<Button
-							variant="danger"
-							disabled={!ok}
-							style={
-								!ok
-									? { background: "var(--ink-5)", opacity: 0.6, borderColor: "transparent" }
-									: { background: "var(--red)", borderColor: "transparent" }
-							}
-							onClick={onConfirm}
-						>
-							{confirmLabel}
-						</Button>
-					</div>
+						{/* Footer */}
+						<div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+							<Button type="button" variant="ghost" onClick={onClose}>
+								{cancelLabel}
+							</Button>
+							<Button
+								type="submit"
+								variant="danger"
+								disabled={!ok}
+								style={
+									ok
+										? undefined
+										: { background: "var(--ink-5)", opacity: 0.6, borderColor: "transparent" }
+								}
+							>
+								{confirmLabel}
+							</Button>
+						</div>
+					</form>
 				</div>
 			</div>
 		</DSPortal>

@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Select, type SelectOption } from ".";
+import { Modal } from "../../overlays/Modal";
 const STATUS_OPTIONS: SelectOption[] = [
 	{ value: "wishlist", label: "Wishlist", dotColor: "#9ca3af" },
 	{ value: "applied", label: "Applied", dotColor: "var(--amber)" },
@@ -100,5 +101,41 @@ describe("Select", () => {
 		expect(trigger.getAttribute("aria-expanded")).toBe("true");
 		fireEvent.keyDown(document, { key: "Escape" });
 		expect(trigger.getAttribute("aria-expanded")).toBe("false");
+	});
+});
+
+describe("Select — closing", () => {
+	// userEvent-style press: a real click is a mousedown followed by a click, and the
+	// outside-click handler listens on mousedown.
+	const press = (el: Element) => {
+		fireEvent.mouseDown(el);
+		fireEvent.click(el);
+	};
+
+	it("closes when its own trigger is pressed while open", () => {
+		render(<Harness />);
+		const trigger = screen.getByRole("combobox");
+		press(trigger);
+		expect(trigger).toHaveAttribute("aria-expanded", "true");
+		press(trigger);
+		expect(trigger).toHaveAttribute("aria-expanded", "false");
+	});
+
+	it("Escape closes the dropdown without closing the Modal around it", () => {
+		const onClose = vi.fn();
+		render(
+			<Modal open={true} onClose={onClose} title="Edit">
+				<Harness />
+			</Modal>,
+		);
+		const trigger = screen.getByRole("combobox");
+		press(trigger);
+		fireEvent.keyDown(document, { key: "Escape" });
+
+		expect(trigger).toHaveAttribute("aria-expanded", "false");
+		expect(onClose).not.toHaveBeenCalled();
+
+		fireEvent.keyDown(document, { key: "Escape" });
+		expect(onClose).toHaveBeenCalledTimes(1);
 	});
 });

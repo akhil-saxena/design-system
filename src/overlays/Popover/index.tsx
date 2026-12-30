@@ -144,8 +144,17 @@ export function Popover({
 		};
 	}, [open, recompute]);
 
-	// Outside-click dismissal (panelRef only - clicks on anchor handled by consumer).
-	useClickOutside(panelRef, () => onOpenChange(false), open);
+	// Outside-click dismissal. A press on the anchor is left to the consumer's own
+	// toggle: closing here on mousedown and letting the click toggle it open again
+	// made a trigger unable to close its own popover.
+	useClickOutside(
+		panelRef,
+		(e) => {
+			if (anchorRef.current?.contains(e.target as Node)) return;
+			onOpenChange(false);
+		},
+		open,
+	);
 
 	// Escape dismissal - listener installed only while open.
 	useDismiss(

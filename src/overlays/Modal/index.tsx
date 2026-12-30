@@ -148,13 +148,14 @@ export function Modal({
 	// Background must not scroll behind a modal surface.
 	useScrollLock(open);
 
+	// Keyed on `panel`, not just `open`: in the default portaled mode the children do
+	// not exist in the commit where `open` turns true, so the ref was still null and
+	// the request was dropped. The ref is read inside the timeout for the same reason.
 	useEffect(() => {
-		if (!open) return;
-		if (initialFocus?.current) {
-			const id = window.setTimeout(() => initialFocus.current?.focus(), 0);
-			return () => window.clearTimeout(id);
-		}
-	}, [open, initialFocus]);
+		if (!open || !panel || !initialFocus) return;
+		const id = window.setTimeout(() => initialFocus.current?.focus(), 0);
+		return () => window.clearTimeout(id);
+	}, [open, panel, initialFocus]);
 
 	// Escape closes only the *topmost* layer — see useDismiss. Each overlay
 	// previously installed its own document listener, so one press closed every

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useRef } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { Modal } from ".";
@@ -323,3 +324,18 @@ describe("Modal — inline (F-15-1)", () => {
 
 // ConfirmDialog tests have moved to src/overlays/ConfirmDialog/ConfirmDialog.test.tsx
 // (ConfirmDialog was extracted from Modal in phase 018-01)
+
+describe("Modal — initialFocus", () => {
+	it("focuses the requested element in the default portaled mode", async () => {
+		function Example() {
+			const inputRef = useRef<HTMLInputElement>(null);
+			return (
+				<Modal open={true} onClose={() => {}} title="Rename" initialFocus={inputRef}>
+					<input ref={inputRef} aria-label="Name" />
+				</Modal>
+			);
+		}
+		render(<Example />);
+		await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Name")));
+	});
+});

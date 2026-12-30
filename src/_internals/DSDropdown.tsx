@@ -9,6 +9,7 @@ import {
 	useState,
 } from "react";
 import { useClickOutside } from "../hooks/useClickOutside";
+import { useDismiss } from "../hooks/useDismiss";
 import { DSPortal } from "./DSPortal";
 import { smartAnchorPos } from "./floatingPos";
 
@@ -106,8 +107,20 @@ export function DSDropdown({
 		};
 	}, [open, computePos]);
 
-	// Outside-click - close (Popover.tsx line 95 pattern).
-	useClickOutside(panelRef, () => onOpenChange(false), open);
+	// Outside-click - close. A press on the anchor is left to the trigger's own toggle,
+	// which would otherwise reopen the dropdown this handler had just closed.
+	useClickOutside(
+		panelRef,
+		(e) => {
+			if (anchorRef.current?.contains(e.target as Node)) return;
+			onOpenChange(false);
+		},
+		open,
+	);
+
+	// Escape closes the dropdown as the innermost layer, so a Select inside a Modal
+	// closes on its own instead of taking the Modal with it.
+	useDismiss(open, () => onOpenChange(false));
 
 	// Keyboard model - listener installed only while open.
 	const typeAheadBufferRef = useRef<string>("");
@@ -115,11 +128,6 @@ export function DSDropdown({
 	useEffect(() => {
 		if (!open) return;
 		function onKey(e: KeyboardEvent) {
-			if (e.key === "Escape") {
-				e.preventDefault();
-				onOpenChange(false);
-				return;
-			}
 			if (e.key === "ArrowDown") {
 				e.preventDefault();
 				onActiveIndexChange((activeIndex + 1) % Math.max(itemCount, 1));
@@ -166,7 +174,7 @@ export function DSDropdown({
 		}
 		document.addEventListener("keydown", onKey);
 		return () => document.removeEventListener("keydown", onKey);
-	}, [open, activeIndex, itemCount, onActiveIndexChange, onOpenChange, onSelect, typeAheadGetText]);
+	}, [open, activeIndex, itemCount, onActiveIndexChange, onSelect, typeAheadGetText]);
 
 	if (!open) return null;
 

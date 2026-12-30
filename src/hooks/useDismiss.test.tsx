@@ -93,3 +93,38 @@ describe("useDismiss", () => {
 		});
 	});
 });
+
+describe("useDismiss with a callback that changes identity", () => {
+	afterEach(() => {
+		expect(__dismissStackSize(), "layer stack leaked between tests").toBe(0);
+	});
+
+	it("keeps the inner layer on top when the outer one re-renders with a new callback", () => {
+		const closeOuter = vi.fn();
+		const closeInner = vi.fn();
+		const outer = renderHook(() => useDismiss(true, () => closeOuter()));
+		const inner = renderHook(() => useDismiss(true, () => closeInner()));
+
+		// The outer layer re-renders, as a Sheet does when a dialog opens inside it.
+		outer.rerender();
+		pressEscape();
+
+		expect(closeInner).toHaveBeenCalledTimes(1);
+		expect(closeOuter).not.toHaveBeenCalled();
+		inner.unmount();
+		outer.unmount();
+	});
+
+	it("calls the latest callback", () => {
+		const first = vi.fn();
+		const second = vi.fn();
+		const { rerender, unmount } = renderHook(({ cb }) => useDismiss(true, cb), {
+			initialProps: { cb: first },
+		});
+		rerender({ cb: second });
+		pressEscape();
+		expect(first).not.toHaveBeenCalled();
+		expect(second).toHaveBeenCalledTimes(1);
+		unmount();
+	});
+});
