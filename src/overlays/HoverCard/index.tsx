@@ -40,6 +40,8 @@ export interface HoverCardProps {
 	 * @default 150
 	 */
 	closeDelay?: number;
+	/** Name for screen readers. */
+	ariaLabel?: string;
 	/** Additional className applied to the panel root element. */
 	className?: string;
 	/**
@@ -77,6 +79,7 @@ export function HoverCard({
 	offset = 8,
 	openDelay = 300,
 	closeDelay = 150,
+	ariaLabel,
 	className,
 	ref,
 }: HoverCardProps) {
@@ -121,8 +124,8 @@ export function HoverCard({
 	}, []);
 
 	// Compute position via smartAnchorPos after panel mounts - gives us real panel rect.
-	useLayoutEffect(() => {
-		if (!open || !panelEl || !anchorRef.current) return;
+	const place = useCallback(() => {
+		if (!panelEl || !anchorRef.current) return;
 		const a = anchorRef.current.getBoundingClientRect();
 		const p = panelEl.getBoundingClientRect();
 		const side = placement.startsWith("top") ? "top" : "bottom";
@@ -135,7 +138,20 @@ export function HoverCard({
 			offset,
 		);
 		setPosition({ top, left });
-	}, [open, panelEl, anchorRef, placement, offset]);
+	}, [panelEl, anchorRef, placement, offset]);
+
+	// Also on scroll and resize: the card is fixed to the window, so without this a
+	// pinned card stayed behind while its anchor scrolled away.
+	useLayoutEffect(() => {
+		if (!open) return;
+		place();
+		window.addEventListener("scroll", place, true);
+		window.addEventListener("resize", place);
+		return () => {
+			window.removeEventListener("scroll", place, true);
+			window.removeEventListener("resize", place);
+		};
+	}, [open, place]);
 
 	useEffect(() => {
 		const anchor = anchorRef.current;
@@ -301,6 +317,7 @@ export function HoverCard({
 			ref={composedPanelRef}
 			open
 			className={["ds-atom-hovercard", className].filter(Boolean).join(" ")}
+			aria-label={ariaLabel}
 			data-placement={placement}
 			data-pinned={pinned ? "true" : "false"}
 			style={style}
