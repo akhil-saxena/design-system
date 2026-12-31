@@ -6959,14 +6959,20 @@ fieldset.ds-atom-field {
 	flex-wrap: wrap;
 	gap: 6px;
 }
+.ds-atom-suggestions {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
 .ds-atom-searchfilters-option {
 	padding: 8px 12px;
 	font-size: 13px;
 	cursor: pointer;
 	color: var(--ink);
 }
+/* One step off the panel, which is --cream-2 itself. */
 .ds-atom-searchfilters-option[data-active="true"] {
-	background: var(--cream-2);
+	background: var(--cream-3);
 }
 .dark .ds-atom-searchfilters-input {
 	background: var(--cream-2);

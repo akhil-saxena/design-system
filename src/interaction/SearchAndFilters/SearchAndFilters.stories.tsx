@@ -101,10 +101,12 @@ function SearchDemo() {
 	);
 }
 
+/** Type to see suggestions. Arrow keys move through them, Enter picks one. */
 export const Default: Story = {
 	render: () => <SearchDemo />,
 };
 
+/** Filters in use appear as chips you can remove one by one or all at once. */
 export const WithFilters: Story = {
 	name: "Pre-populated filters",
 	render: () => {
@@ -126,6 +128,7 @@ export const WithFilters: Story = {
 	},
 };
 
+/** On a dark page. */
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
 	decorators: [

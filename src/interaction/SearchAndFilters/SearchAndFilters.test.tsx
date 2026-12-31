@@ -136,4 +136,15 @@ describe("SearchAndFilters — controlled value and keys", () => {
 		fireEvent.change(input(), { target: { value: "str" } });
 		expect(fireEvent.keyDown(input(), { key: "Enter" })).toBe(true);
 	});
+
+	it("opens when suggestions arrive after the keystroke, and points at the active one", async () => {
+		const { rerender } = render(<SearchAndFilters suggestions={[]} />);
+		const input = screen.getByRole("combobox");
+		fireEvent.change(input, { target: { value: "a" } });
+		rerender(<SearchAndFilters suggestions={[{ id: "1", label: "Apple" }]} />);
+		const option = await screen.findByRole("option", { name: "Apple" });
+		expect(input).not.toHaveAttribute("aria-activedescendant");
+		fireEvent.keyDown(document, { key: "ArrowDown" });
+		expect(input).toHaveAttribute("aria-activedescendant", option.id);
+	});
 });
