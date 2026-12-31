@@ -73,6 +73,16 @@ export function InlineEdit({
 	const [errorMsg, setErrorMsg] = useState<string | null>(null);
 	const inputRef = useRef<HTMLInputElement>(null);
 	const textareaRef = useRef<HTMLTextAreaElement>(null);
+	const triggerRef = useRef<HTMLSpanElement>(null);
+	// Saving or cancelling from the keyboard removes the focused field. Focus goes back
+	// to the text; leaving by clicking or tabbing elsewhere keeps the new place.
+	const returnFocus = useRef(false);
+
+	useEffect(() => {
+		if (state !== "idle" || !returnFocus.current) return;
+		returnFocus.current = false;
+		triggerRef.current?.focus();
+	}, [state]);
 
 	// Sync draft with external value changes when in idle state
 	useEffect(() => {
@@ -114,11 +124,14 @@ export function InlineEdit({
 	function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) {
 		if (e.key === "Escape") {
 			e.preventDefault();
+			returnFocus.current = true;
 			handleCancel();
-		} else if (e.key === "Enter") {
+			// Enter also confirms a word in an input method; that one is not a save.
+		} else if (e.key === "Enter" && !e.nativeEvent.isComposing) {
 			// For textarea, Shift+Enter inserts a newline; plain Enter commits
 			if (!multiline || !e.shiftKey) {
 				e.preventDefault();
+				returnFocus.current = true;
 				handleCommit();
 			}
 		}
@@ -127,6 +140,7 @@ export function InlineEdit({
 	function handleBlur() {
 		// Blur always cancels (reverts to original value)
 		if (state === "editing" || state === "error") {
+			returnFocus.current = false;
 			handleCancel();
 		}
 	}
@@ -169,7 +183,9 @@ export function InlineEdit({
 	// introduce block-level layout and cause a size shift when toggling between idle and editing
 	// states. Keyboard and ARIA wiring is fully in place (tabIndex, onKeyDown, aria-disabled).
 	return (
+		// biome-ignore lint/a11y/useValidAriaProps: aria-description is ARIA 1.3, which this rule does not know yet
 		<span
+			ref={triggerRef}
 			className={["ds-atom-inlineedit", className].filter(Boolean).join(" ")}
 			data-state="idle"
 			onClick={disabled ? undefined : () => setState("editing")}
@@ -183,6 +199,8 @@ export function InlineEdit({
 			// biome-ignore lint/a11y/useSemanticElements: span role=button is required here to keep inline flow; a native <button> causes layout shift between idle/editing states
 			role="button"
 			aria-label={ariaLabel ?? "Click to edit"}
+			// The label replaces the text for a screen reader, so the value is read as well.
+			aria-description={value || placeholder}
 			aria-disabled={disabled}
 			style={style}
 		>

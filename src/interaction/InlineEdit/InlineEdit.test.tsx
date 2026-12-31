@@ -198,4 +198,20 @@ describe("InlineEdit accessible name (F-15-8)", () => {
 		expect(span.style.height).toBe("");
 		expect(span.style.minHeight).toBe("");
 	});
+
+	it("returns focus to the text after Escape and after a save", async () => {
+		render(<InlineEdit value="Title" onSave={() => {}} ariaLabel="Site title" />);
+		const trigger = () => screen.getByRole("button", { name: "Site title" });
+		fireEvent.click(trigger());
+		fireEvent.keyDown(screen.getByRole("textbox"), { key: "Escape" });
+		expect(trigger()).toHaveFocus();
+		fireEvent.click(trigger());
+		fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
+		await waitFor(() => expect(trigger()).toHaveFocus());
+	});
+
+	it("reads the value as well as the label", () => {
+		render(<InlineEdit value="Title" onSave={() => {}} ariaLabel="Site title" />);
+		expect(screen.getByRole("button")).toHaveAttribute("aria-description", "Title");
+	});
 });
