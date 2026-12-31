@@ -1927,6 +1927,7 @@ fieldset.ds-atom-field {
 }
 .ds-atom-bottomsheet[data-height="full"] {
 	height: 100vh;
+	height: 100dvh;
 	padding-top: env(safe-area-inset-top, 0);
 	border-radius: 0;
 }
@@ -1936,7 +1937,7 @@ fieldset.ds-atom-field {
 .ds-atom-bottomsheet-handle {
 	width: 32px;
 	height: 4px;
-	background: var(--ink-5);
+	background: var(--ink-4);
 	border-radius: 2px;
 	margin: var(--space-2) auto;
 	flex-shrink: 0;
@@ -1980,6 +1981,23 @@ fieldset.ds-atom-field {
 	display: flex;
 	justify-content: flex-end;
 	gap: var(--space-2);
+}
+/* Shown only while it has keyboard or screen reader focus. */
+.ds-atom-bottomsheet-close {
+	position: absolute;
+	top: var(--space-2);
+	right: var(--space-3);
+	padding: 6px 12px;
+	border: 1px solid var(--wire);
+	border-radius: var(--radius-sm);
+	background: var(--panel);
+	color: var(--ink);
+	font: 600 12px var(--font);
+	cursor: pointer;
+}
+.ds-atom-bottomsheet-close:focus {
+	outline: none;
+	box-shadow: var(--focus-ring);
 }
 @keyframes sheetInBottom {
 	from {

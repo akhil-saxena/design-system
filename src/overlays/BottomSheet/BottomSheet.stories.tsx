@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 import { BottomSheet } from ".";
 import { Button } from "../../inputs/Button";
 import { Checkbox } from "../../inputs/Checkbox";
@@ -136,7 +136,7 @@ const meta: Meta<typeof BottomSheet> = {
 	},
 	argTypes: {
 		open: {
-			control: "boolean",
+			control: false,
 			description: "Controls whether the sheet is visible.",
 			table: { type: { summary: "boolean" } },
 		},
@@ -179,8 +179,16 @@ const meta: Meta<typeof BottomSheet> = {
 				"Lift the footer above the mobile soft keyboard via window.visualViewport. On by default; no-op on desktop / where visualViewport is absent.",
 			table: { type: { summary: "boolean" }, defaultValue: { summary: "true" } },
 		},
-		className: { control: false, table: { type: { summary: "string" } } },
-		style: { control: false, table: { type: { summary: "React.CSSProperties" } } },
+		className: {
+			control: false,
+			description: "Extra class on the panel.",
+			table: { type: { summary: "string" } },
+		},
+		style: {
+			control: false,
+			description: "Inline styles for the panel.",
+			table: { type: { summary: "React.CSSProperties" } },
+		},
 	},
 };
 export default meta;
@@ -191,12 +199,12 @@ function Preview({ children }: Readonly<{ children: React.ReactNode }>) {
 	return <div style={{ display: "inline-flex", gap: 8, flexWrap: "wrap" }}>{children}</div>;
 }
 
-function HalfDemo() {
+function HalfDemo(args: Partial<ComponentProps<typeof BottomSheet>>) {
 	const [open, setOpen] = useState(false);
 	return (
 		<Preview>
 			<Button onClick={() => setOpen(true)}>Open half sheet</Button>
-			<BottomSheet open={open} onClose={() => setOpen(false)} title="Item actions">
+			<BottomSheet title="Item actions" {...args} open={open} onClose={() => setOpen(false)}>
 				<ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
 					<li style={{ padding: "12px 0", borderBottom: "1px solid var(--rule)" }}>Edit item</li>
 					<li style={{ padding: "12px 0", borderBottom: "1px solid var(--rule)" }}>Open record</li>
@@ -209,9 +217,10 @@ function HalfDemo() {
 		</Preview>
 	);
 }
+/** As tall as its content, up to 60% of the window. */
 export const Half: Story = {
 	parameters: { docs: { source: { code: SRC.Half } } },
-	render: () => <HalfDemo />,
+	render: (args) => <HalfDemo {...args} />,
 };
 
 function FullDemo() {
@@ -229,8 +238,9 @@ function FullDemo() {
 		</Preview>
 	);
 }
+/** Fills the window. */
 export const Full: Story = {
-	parameters: { docs: { source: { code: SRC.Full } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.Full } } },
 	render: () => <FullDemo />,
 };
 
@@ -245,8 +255,9 @@ function WithTitleDemo() {
 		</Preview>
 	);
 }
+/** With a heading. */
 export const WithTitle: Story = {
-	parameters: { docs: { source: { code: SRC.WithTitle } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.WithTitle } } },
 	render: () => <WithTitleDemo />,
 };
 
@@ -275,8 +286,9 @@ function WithFooterDemo() {
 		</Preview>
 	);
 }
+/** Actions stay at the bottom while the content scrolls. */
 export const WithFooter: Story = {
-	parameters: { docs: { source: { code: SRC.WithFooter } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.WithFooter } } },
 	render: () => <WithFooterDemo />,
 };
 
@@ -374,8 +386,9 @@ function MobileFiltersDemo() {
 		</Preview>
 	);
 }
+/** A filter form on a phone. */
 export const MobileFilters: Story = {
-	parameters: { docs: { source: { code: SRC.MobileFilters } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.MobileFilters } } },
 	render: () => <MobileFiltersDemo />,
 };
 
@@ -396,8 +409,9 @@ function SwipeToCloseDemo() {
 		</Preview>
 	);
 }
+/** Drag the handle down to close. A short drag springs back. */
 export const SwipeToClose: Story = {
-	parameters: { docs: { source: { code: SRC.SwipeToClose } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.SwipeToClose } } },
 	render: () => <SwipeToCloseDemo />,
 };
 
@@ -433,8 +447,9 @@ function KeyboardAwareDemo() {
 		</Preview>
 	);
 }
+/** The footer stays above the on-screen keyboard. */
 export const KeyboardAware: Story = {
-	parameters: { docs: { source: { code: SRC.KeyboardAware } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.KeyboardAware } } },
 	render: () => <KeyboardAwareDemo />,
 };
 
@@ -454,9 +469,10 @@ function DarkHalfDemo() {
 	);
 }
 
+/** On a dark page. */
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
-	parameters: { docs: { source: { code: SRC.DarkMode } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.DarkMode } } },
 	decorators: [
 		(Story) => (
 			<div
