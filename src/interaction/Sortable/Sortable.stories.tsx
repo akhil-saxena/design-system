@@ -90,6 +90,7 @@ function SingleListDemo() {
 	);
 }
 
+/** Drag to reorder. With the keyboard: Space picks up, arrows move, Space drops. On a touch screen, press and hold first. */
 export const SingleList: StoryObj<typeof Sortable> = {
 	render: () => <SingleListDemo />,
 };
@@ -207,6 +208,7 @@ function CrossListDemo() {
 	);
 }
 
+/** Items can move from one list to the other. */
 export const CrossList: StoryObj<typeof Sortable> = {
 	render: () => <CrossListDemo />,
 };
@@ -248,6 +250,7 @@ function ReducedMotionDemo() {
 	);
 }
 
+/** No sliding, for people who asked their device for less motion. */
 export const ReducedMotion: StoryObj<typeof Sortable> = {
 	render: () => <ReducedMotionDemo />,
 };
@@ -287,6 +290,7 @@ function DarkDemo() {
 	);
 }
 
+/** On a dark page. */
 export const Dark: StoryObj<typeof Sortable> = {
 	globals: { theme: "dark" },
 	render: () => <DarkDemo />,

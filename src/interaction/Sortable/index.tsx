@@ -7,8 +7,9 @@ import {
 	type DragStartEvent,
 	KeyboardSensor,
 	type KeyboardSensorProps,
-	PointerSensor,
+	MouseSensor,
 	type ScreenReaderInstructions,
+	TouchSensor,
 	type UniqueIdentifier,
 	closestCenter,
 	useDroppable,
@@ -226,6 +227,13 @@ const noop = () => {};
  */
 const POINTER_ACTIVATION = { distance: 4 } as const;
 
+/**
+ * Touch is separate from the mouse because a finger also scrolls. With one pointer
+ * sensor for both, the browser took the gesture as a scroll and cancelled every drag.
+ * Press and hold picks an item up; a swipe that starts sooner still scrolls the page.
+ */
+const TOUCH_ACTIVATION = { delay: 200, tolerance: 8 } as const;
+
 class FocusScopedKeyboardSensor extends KeyboardSensor {
 	constructor(props: KeyboardSensorProps) {
 		// Wrapped BEFORE `super` so dnd-kit's own drop (Space) and cancel (Escape)
@@ -329,7 +337,8 @@ export function SortableDndContext({
 	const [activeId, setActiveId] = useState<UniqueIdentifier | null>(null);
 
 	const sensors = useSensors(
-		useSensor(PointerSensor, { activationConstraint: POINTER_ACTIVATION }),
+		useSensor(MouseSensor, { activationConstraint: POINTER_ACTIVATION }),
+		useSensor(TouchSensor, { activationConstraint: TOUCH_ACTIVATION }),
 		useSensor(FocusScopedKeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
 	);
 
@@ -365,6 +374,7 @@ export function SortableDndContext({
 				onDragStart={handleDragStart}
 				onDragOver={handleDragOver}
 				onDragEnd={handleDragEnd}
+				onDragCancel={() => setActiveId(null)}
 			>
 				{children}
 				<DragOverlay dropAnimation={reducedMotion ? null : undefined}>
@@ -407,7 +417,8 @@ export function Sortable({
 	const [activeId, setActiveId] = useState<UniqueIdentifier | null>(null);
 
 	const sensors = useSensors(
-		useSensor(PointerSensor, { activationConstraint: POINTER_ACTIVATION }),
+		useSensor(MouseSensor, { activationConstraint: POINTER_ACTIVATION }),
+		useSensor(TouchSensor, { activationConstraint: TOUCH_ACTIVATION }),
 		useSensor(FocusScopedKeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
 	);
 
@@ -482,6 +493,7 @@ export function Sortable({
 			onDragStart={handleDragStart}
 			onDragOver={handleDragOver}
 			onDragEnd={handleDragEnd}
+			onDragCancel={() => setActiveId(null)}
 		>
 			{listContent}
 			<DragOverlay dropAnimation={reducedMotion ? null : undefined}>

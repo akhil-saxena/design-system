@@ -6982,12 +6982,16 @@ fieldset.ds-atom-field {
 
 /* ─── DS atom: Sortable (DS-80) ────────────────────────────────────── */
 .ds-atom-sortable {
+	list-style: none;
+	margin: 0;
+	padding: 0;
 	display: flex;
 	flex-direction: column;
 	gap: 4px;
 }
 .ds-atom-sortable-item {
 	user-select: none;
+	-webkit-touch-callout: none;
 	cursor: grab;
 	border-radius: 6px;
 	transition: box-shadow 0.15s ease;
