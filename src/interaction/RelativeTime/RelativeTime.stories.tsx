@@ -25,9 +25,12 @@ const meta: Meta<typeof RelativeTime> = {
 		},
 	},
 	argTypes: {
-		className: { control: false },
-		style: { control: false },
-		updateInterval: { control: { type: "number" } },
+		className: { control: false, description: "Extra class on the root element." },
+		style: { control: false, description: "Inline styles for the root element." },
+		updateInterval: {
+			control: { type: "number" },
+			description: "How often the text refreshes, in milliseconds. 0 turns refreshing off.",
+		},
 	},
 };
 
@@ -98,6 +101,7 @@ export const WithPrefix: Story = {
 	},
 };
 
+/** On a dark page. */
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
 	parameters: {
