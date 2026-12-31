@@ -1760,7 +1760,6 @@ fieldset.ds-atom-field {
 	position: fixed;
 	top: 0;
 	bottom: 0;
-	height: 100vh;
 	width: 400px;
 	background: var(--panel);
 	box-shadow: var(--shadow-3);
