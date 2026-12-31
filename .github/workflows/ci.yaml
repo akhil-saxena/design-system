@@ -38,9 +38,12 @@ jobs:
       - run: npm run build
       - run: npm test
 
+  # The browser jobs name an Ubuntu version because Playwright 1.59 does not support 26.04,
+  # which is what ubuntu-latest now means. Upgrading Playwright changes the browser, so the
+  # screenshot baselines would need recording again.
   a11y:
     name: Accessibility (${{ matrix.brand }})
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -64,7 +67,7 @@ jobs:
   # baselines were recorded on macOS. Everything that measures behaviour runs here.
   browser:
     name: Browser specs (${{ matrix.shard }}/2)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
