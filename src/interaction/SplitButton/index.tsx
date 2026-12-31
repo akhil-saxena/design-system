@@ -1,4 +1,5 @@
-import { type ReactNode, forwardRef, useRef, useState } from "react";
+import { type ReactNode, forwardRef, useEffect, useRef, useState } from "react";
+import { moveFocusWithArrows } from "../../_internals/menuKeys";
 import { ChevronDown } from "../../icons";
 import type { ButtonVariant } from "../../inputs/Button";
 import { Popover } from "../../overlays/Popover";
@@ -65,6 +66,17 @@ export const SplitButton = forwardRef<HTMLDivElement, SplitButtonProps>(function
 	const [currentIdx, setCurrentIdx] = useState<number>(0);
 	const [open, setOpen] = useState(false);
 	const chevronRef = useRef<HTMLButtonElement | null>(null);
+	// Opened from the keyboard, the menu takes focus on its current item. Opened with a
+	// pointer, focus stays where it is.
+	const focusMenu = useRef(false);
+	const [currentItem, setCurrentItem] = useState<HTMLButtonElement | null>(null);
+	useEffect(() => {
+		if (!currentItem || !focusMenu.current) return;
+		focusMenu.current = false;
+		// The popover is hidden until it has been placed, and hidden things cannot focus.
+		const id = requestAnimationFrame(() => currentItem.focus());
+		return () => cancelAnimationFrame(id);
+	}, [currentItem]);
 	const current = actions[currentIdx] ?? actions[0];
 
 	// Effective variant for the primary face:
@@ -119,12 +131,28 @@ export const SplitButton = forwardRef<HTMLDivElement, SplitButtonProps>(function
 				aria-label="More actions"
 				aria-haspopup="menu"
 				aria-expanded={open}
-				onClick={() => setOpen((o) => !o)}
+				onClick={(e) => {
+					// `detail` is 0 when Enter or Space made the click.
+					focusMenu.current = !open && e.detail === 0;
+					setOpen((o) => !o);
+				}}
+				onKeyDown={(e) => {
+					if (e.key !== "ArrowDown" || open) return;
+					e.preventDefault();
+					focusMenu.current = true;
+					setOpen(true);
+				}}
 			>
 				<ChevronDown size={14} />
 			</button>
 			<Popover anchorRef={chevronRef} open={open} onOpenChange={setOpen} placement="bottom-end">
-				<div role="menu" className="ds-atom-split-menu">
+				<div
+					role="menu"
+					tabIndex={-1}
+					aria-label="More actions"
+					className="ds-atom-split-menu"
+					onKeyDown={moveFocusWithArrows}
+				>
 					{actions.map((a, i) => {
 						// v0.5.4 - only set data-action-variant when the action has an
 						// EXPLICIT per-action override that differs from the SplitButton-
@@ -136,7 +164,9 @@ export const SplitButton = forwardRef<HTMLDivElement, SplitButtonProps>(function
 							a.variant && a.variant !== variant ? a.variant : undefined;
 						return (
 							<button
-								key={a.label}
+								// biome-ignore lint/suspicious/noArrayIndexKey: labels may repeat, and the actions are positional
+								key={i}
+								ref={i === currentIdx ? setCurrentItem : undefined}
 								type="button"
 								role="menuitem"
 								className={`ds-atom-split-menuitem${i === currentIdx ? " is-current" : ""}`}

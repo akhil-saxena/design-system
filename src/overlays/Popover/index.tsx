@@ -1,6 +1,5 @@
 import {
 	type CSSProperties,
-	type KeyboardEvent as ReactKeyboardEvent,
 	type ReactNode,
 	type Ref,
 	type RefObject,
@@ -13,7 +12,7 @@ import {
 import { DSPortal } from "../../_internals/DSPortal";
 import { needsDarkWrapper } from "../../_internals/darkContext";
 import { smartAnchorPos } from "../../_internals/floatingPos";
-import { focusablesIn } from "../../_internals/focusable";
+import { moveFocusWithArrows } from "../../_internals/menuKeys";
 import { usePortalFocusBridge } from "../../_internals/usePortalFocusBridge";
 import { useClickOutside } from "../../hooks/useClickOutside";
 import { useComposedRefs } from "../../hooks/useComposedRefs";
@@ -218,25 +217,9 @@ export interface ContextMenuProps extends Omit<PopoverProps, "children" | "varia
  * uses `data-tone="danger"`; disabled items short-circuit `onSelect`.
  */
 export function ContextMenu({ items, onOpenChange, ...rest }: ContextMenuProps) {
-	// Arrow keys move between items, as in any menu. Tab still works through the
-	// focus bridge in Popover.
-	function handleKeyDown(e: ReactKeyboardEvent<HTMLDivElement>) {
-		const move = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-		const jump = { Home: 0, End: -1 }[e.key];
-		if (move === undefined && jump === undefined) return;
-
-		const enabled = focusablesIn(e.currentTarget);
-		if (enabled.length === 0) return;
-		e.preventDefault();
-		const current = enabled.indexOf(document.activeElement as HTMLElement);
-		const next =
-			jump !== undefined ? jump : (current + (move as number) + enabled.length) % enabled.length;
-		enabled.at(next)?.focus();
-	}
-
 	return (
 		<Popover {...rest} variant="contextmenu" onOpenChange={onOpenChange}>
-			<div role="menu" tabIndex={-1} onKeyDown={handleKeyDown}>
+			<div role="menu" tabIndex={-1} onKeyDown={moveFocusWithArrows}>
 				{items.map((item, idx) => (
 					<button
 						key={`${item.label}-${idx}`}

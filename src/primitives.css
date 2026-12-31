@@ -3249,7 +3249,6 @@ fieldset.ds-atom-field {
 	display: inline-flex;
 	align-items: stretch;
 	border-radius: 8px;
-	overflow: hidden;
 	border: 1px solid var(--wire);
 	/* v0.5.5 - defend against parent flex containers with align-items: stretch
 	   forcing the inline-flex container to fill cross-axis. fit-content keeps
@@ -3284,6 +3283,21 @@ fieldset.ds-atom-field {
 	height: 44px;
 	font-size: 14px;
 }
+/* The corners sit on the halves, not on a clipping wrapper, which cut the ring off. */
+.ds-atom-split-primary {
+	border-radius: 7px 0 0 7px;
+}
+.ds-atom-split-primary:focus-visible,
+.ds-atom-split-chevron:focus-visible {
+	position: relative;
+	z-index: 1;
+	outline: none;
+	box-shadow: var(--focus-ring);
+}
+.ds-atom-split-menuitem:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: -2px;
+}
 /* v0.5.4 - chevron button is icon-only (14px ChevronDown); tighter
    horizontal padding override so it renders square-ish (~30px wide)
    instead of inheriting the primary face's 12px gutter (~38px wide).
@@ -3310,6 +3324,12 @@ fieldset.ds-atom-field {
 .ds-atom-split-primary[data-variant="primary"]:hover,
 .ds-atom-split-chevron[data-variant="primary"]:hover {
 	background: var(--amber-d);
+	color: #fff;
+}
+/* --amber-d is dark in light mode and light in dark mode. */
+.dark .ds-atom-split-primary[data-variant="primary"]:hover,
+.dark .ds-atom-split-chevron[data-variant="primary"]:hover {
+	color: var(--ink-inverse);
 }
 .ds-atom-split[data-variant="primary"] {
 	border-color: var(--amber-d);
