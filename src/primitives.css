@@ -2386,6 +2386,7 @@ fieldset.ds-atom-field {
 	display: flex;
 	flex-direction: column;
 	gap: var(--space-2);
+	max-width: calc(100vw - 2 * var(--space-4));
 	pointer-events: none;
 }
 .ds-atom-toast {
@@ -2398,10 +2399,10 @@ fieldset.ds-atom-field {
 	padding: 10px 14px;
 	border-radius: var(--radius-md);
 	border: 1px solid var(--rule);
-	background: var(--surf-1);
+	/* Opaque, tint included: a toast floats over arbitrary content, and a see-through
+	   one let the page's text run through its message. */
+	background: var(--panel);
 	box-shadow: var(--shadow-2);
-	-webkit-backdrop-filter: blur(20px);
-	backdrop-filter: blur(20px);
 	font-family: var(--font);
 	font-size: 13px;
 	color: var(--ink);
@@ -2447,14 +2448,14 @@ fieldset.ds-atom-field {
 }
 /* Tone-keyed bg + border + icon-color (sibling-CSS, mirrors Card data-variant). */
 .ds-atom-toast[data-tone="success"] {
-	background: rgba(74, 222, 128, 0.1);
+	background: color-mix(in srgb, rgb(74, 222, 128) 12%, var(--panel));
 	border-color: var(--green);
 }
 .ds-atom-toast[data-tone="success"] .ds-atom-toast-icon {
 	color: var(--green);
 }
 .ds-atom-toast[data-tone="error"] {
-	background: rgba(239, 68, 68, 0.1);
+	background: color-mix(in srgb, rgb(239, 68, 68) 10%, var(--panel));
 	border-color: var(--red);
 }
 .ds-atom-toast[data-tone="error"] .ds-atom-toast-icon {
@@ -2472,7 +2473,7 @@ fieldset.ds-atom-field {
 	color: #292524;
 }
 .ds-atom-toast[data-tone="info"] {
-	background: rgba(94, 184, 251, 0.1);
+	background: color-mix(in srgb, rgb(94, 184, 251) 12%, var(--panel));
 	border-color: var(--blue);
 }
 .ds-atom-toast[data-tone="info"] .ds-atom-toast-icon {
@@ -2624,17 +2625,17 @@ fieldset.ds-atom-field {
 }
 /* Dark mode: lift saturation 0.10 → 0.16 so tone bgs read on cream-2 surfaces. */
 .dark .ds-atom-toast[data-tone="success"] {
-	background: rgba(74, 222, 128, 0.16);
+	background: color-mix(in srgb, rgb(74, 222, 128) 16%, var(--panel));
 }
 .dark .ds-atom-toast[data-tone="error"] {
-	background: rgba(239, 68, 68, 0.16);
+	background: color-mix(in srgb, rgb(239, 68, 68) 16%, var(--panel));
 }
 .dark .ds-atom-toast[data-tone="info"] {
-	background: rgba(94, 184, 251, 0.16);
+	background: color-mix(in srgb, rgb(94, 184, 251) 16%, var(--panel));
 }
 /* Warning: swap amber-l for low-alpha amber so dark --ink text is readable. */
 .dark .ds-atom-toast[data-tone="warning"] {
-	background: color-mix(in srgb, var(--amber-vivid) 15%, transparent);
+	background: color-mix(in srgb, var(--amber-vivid) 15%, var(--panel));
 	border-color: var(--amber-d);
 }
 .dark .ds-atom-toast[data-tone="warning"] .ds-atom-toast-msg {

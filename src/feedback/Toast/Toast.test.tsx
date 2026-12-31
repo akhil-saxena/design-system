@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useEffect, useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider, useToast } from ".";
@@ -344,5 +344,45 @@ describe("Toast", () => {
 			vi.advanceTimersByTime(250);
 		});
 		expect(screen.queryByText("closeme")).toBeNull();
+	});
+
+	it("waits while hovered, then carries on with the time that was left", () => {
+		render(
+			<ToastProvider>
+				<FireOnMount tone="success" message="Hold" />
+			</ToastProvider>,
+		);
+		const toast = screen.getByRole("status");
+		act(() => void vi.advanceTimersByTime(2000));
+		fireEvent.mouseEnter(toast);
+		act(() => void vi.advanceTimersByTime(10_000));
+		expect(screen.getByText("Hold")).toBeInTheDocument();
+		fireEvent.mouseLeave(toast);
+		act(() => void vi.advanceTimersByTime(900));
+		expect(screen.getByRole("status")).not.toHaveAttribute("data-dismissing");
+		act(() => void vi.advanceTimersByTime(400));
+		expect(screen.queryByText("Hold")).toBeNull();
+	});
+
+	it("waits while its close button holds focus", () => {
+		render(
+			<ToastProvider>
+				<FireOnMount tone="success" message="Hold" />
+			</ToastProvider>,
+		);
+		act(() => screen.getByRole("button").focus());
+		act(() => void vi.advanceTimersByTime(10_000));
+		expect(screen.getByText("Hold")).toBeInTheDocument();
+	});
+
+	it("max sets how many can be live", () => {
+		render(
+			<ToastProvider max={4}>
+				{["a", "b", "c", "d"].map((m) => (
+					<FireOnMount key={m} tone="info" message={m} {...INF} />
+				))}
+			</ToastProvider>,
+		);
+		expect(regionState().live).toBe(4);
 	});
 });
