@@ -111,7 +111,10 @@ test.describe("the Theme toolbar is authoritative", () => {
 			`/iframe.html?id=${STORY}&viewMode=story&globals=theme:light;backgrounds.value:!hex(1c1917)`,
 		);
 		await page.waitForSelector("#storybook-root", { state: "attached", timeout: 30_000 });
-		await page.waitForTimeout(800);
+		// Waits for the paint: a fixed delay read the colour before the addon had painted on a busy machine.
+		await expect(page.locator("body")).toHaveCSS("background-color", DARK_BG_RGB, {
+			timeout: 15_000,
+		});
 		const r = await read(page);
 
 		// PRECONDITION FIRST. Without these three the assertion below is worthless:

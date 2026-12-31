@@ -244,6 +244,10 @@ test("every control's boundary clears 3:1 in monochrome light", async ({ page, c
 				const m = c.match(/-?[\d.]+/g);
 				if (!m) return [0, 0, 0, 0];
 				const [r, g, b, a] = m.map(Number);
+				// `color-mix()` computes to `color(srgb r g b / a)`, with channels in 0-1.
+				if (c.startsWith("color(srgb")) {
+					return [(r ?? 0) * 255, (g ?? 0) * 255, (b ?? 0) * 255, a === undefined ? 1 : a];
+				}
 				return [r ?? 0, g ?? 0, b ?? 0, a === undefined ? 1 : a];
 			};
 			const over = (
