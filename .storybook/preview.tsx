@@ -51,11 +51,10 @@ const docsTheme = create({
 	textInverseColor: "var(--ink-inverse)",
 	barBg: "var(--cream)",
 	barTextColor: "var(--ink-2)",
-	inputBg: "var(--cream)",
 	inputBorder: "var(--wire)",
 	inputTextColor: "var(--ink)",
 	colorPrimary: "var(--amber)",
-	/* --- These three CANNOT take a var(), and it is measured rather than assumed:
+	/* --- These four CANNOT take a var(), and it is measured rather than assumed:
 	   Storybook pipes each through polished's parseToRgb to derive shades, which
 	   throws "Couldn't parse the color string" on a custom property and blanks the
 	   whole docs page. Each was tested individually; the other ten render fine.
@@ -67,6 +66,8 @@ const docsTheme = create({
 	appBorderColor: "#8a8a8f",
 	textColor: "#3f3f46",
 	colorSecondary: "#8a8a8f",
+	/* Read by the slider control, so a var() here broke every docs page with a slider. */
+	inputBg: "#ffffff",
 	fontCode: "ui-monospace, 'Cascadia Code', monospace",
 });
 

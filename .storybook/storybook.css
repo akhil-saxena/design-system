@@ -259,3 +259,22 @@ pre[class*="language-"] code {
 :root.dark .token.number {
 	color: var(--ink) !important;
 }
+
+/* The controls' background, which the docs theme can only hold as a literal. */
+.docblock-argstable :is(input:not([type="range"]), textarea, select) {
+	background-color: var(--cream) !important;
+}
+
+/* On a phone the props table is wider than the page, so it scrolls by itself. */
+@media (max-width: 640px) {
+	.docblock-argstable {
+		/* So its absolutely placed labels are clipped with it. */
+		position: relative;
+		display: block;
+		overflow-x: auto;
+	}
+	.sbdocs-content :is(p, li) code {
+		overflow-wrap: anywhere;
+		white-space: normal;
+	}
+}
