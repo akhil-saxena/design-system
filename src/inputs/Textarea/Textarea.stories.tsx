@@ -62,7 +62,7 @@ export const Default: Story = {
 	parameters: { docs: { source: { code: SRC.Default } } },
 	decorators: [
 		(S) => (
-			<div style={{ width: W }}>
+			<div style={{ width: W, maxWidth: "calc(100vw - 64px)" }}>
 				<S />
 			</div>
 		),
@@ -73,7 +73,7 @@ export const WithValue: Story = {
 	parameters: { docs: { source: { code: SRC.WithValue } } },
 	decorators: [
 		(S) => (
-			<div style={{ width: W }}>
+			<div style={{ width: W, maxWidth: "calc(100vw - 64px)" }}>
 				<S />
 			</div>
 		),
@@ -84,7 +84,7 @@ export const WithCounter: Story = {
 	parameters: { docs: { source: { code: SRC.WithCounter } } },
 	decorators: [
 		(S) => (
-			<div style={{ width: W }}>
+			<div style={{ width: W, maxWidth: "calc(100vw - 64px)" }}>
 				<S />
 			</div>
 		),
@@ -95,7 +95,7 @@ export const ErrorState: Story = {
 	parameters: { docs: { source: { code: SRC.ErrorState } } },
 	decorators: [
 		(S) => (
-			<div style={{ width: W }}>
+			<div style={{ width: W, maxWidth: "calc(100vw - 64px)" }}>
 				<S />
 			</div>
 		),
@@ -106,7 +106,7 @@ export const Disabled: Story = {
 	parameters: { docs: { source: { code: SRC.Disabled } } },
 	decorators: [
 		(S) => (
-			<div style={{ width: W }}>
+			<div style={{ width: W, maxWidth: "calc(100vw - 64px)" }}>
 				<S />
 			</div>
 		),
@@ -116,7 +116,7 @@ export const Disabled: Story = {
 // The same column the other stories sit in. Centred with no width, a labelled field
 // shrink-wraps to its label and looks like a different, narrower component.
 const inColumn = (S: () => React.ReactNode) => (
-	<div style={{ width: W }}>
+	<div style={{ width: W, maxWidth: "calc(100vw - 64px)" }}>
 		<S />
 	</div>
 );
@@ -160,14 +160,22 @@ export const DarkMode: Story = {
 	parameters: { docs: { source: { code: SRC.DarkMode } } },
 	decorators: [
 		(Story) => (
-			<div style={{ background: "var(--cream-2)", padding: 16, borderRadius: 8, width: W + 32 }}>
+			<div
+				style={{
+					background: "var(--cream-2)",
+					padding: 16,
+					borderRadius: 8,
+					width: W + 32,
+					maxWidth: "calc(100vw - 64px)",
+				}}
+			>
 				<Story />
 			</div>
 		),
 	],
 	// `render` bypasses the meta-level args, so each field needs its own name.
 	render: () => (
-		<div style={{ display: "flex", flexDirection: "column", gap: 8, width: W }}>
+		<div style={{ display: "flex", flexDirection: "column", gap: 8, width: W, maxWidth: "100%" }}>
 			<Textarea label="Default" placeholder="Default" rows={3} />
 			<Textarea label="With value" defaultValue="With value content here." rows={3} />
 			<Textarea label="Error state" defaultValue="Error state" error rows={3} />

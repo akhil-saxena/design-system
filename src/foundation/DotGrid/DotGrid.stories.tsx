@@ -36,6 +36,7 @@ const describe = (story: string) => ({ docs: { description: { story } } });
 const panel: CSSProperties = {
 	position: "relative",
 	width: 480,
+	maxWidth: "100%",
 	height: 240,
 	borderRadius: 12,
 	overflow: "hidden",

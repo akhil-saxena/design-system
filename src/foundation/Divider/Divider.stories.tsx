@@ -34,7 +34,7 @@ type Story = StoryObj<typeof Divider>;
 
 const describe = (story: string) => ({ docs: { description: { story } } });
 
-const column = { display: "flex", flexDirection: "column", width: 360 } as const;
+const column = { display: "flex", flexDirection: "column", width: 360, maxWidth: "100%" } as const;
 const row = { display: "flex", alignItems: "center", height: 40 } as const;
 
 // One frame for every combination of controls. The preview used to be as tall as
@@ -46,6 +46,7 @@ const stage = {
 	flexDirection: "column",
 	justifyContent: "center",
 	width: 420,
+	maxWidth: "100%",
 	height: 160,
 	color: "var(--ink-2)",
 	fontSize: 14,

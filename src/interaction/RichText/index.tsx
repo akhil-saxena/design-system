@@ -306,7 +306,7 @@ export interface RichTextProps {
 	 */
 	inline?: boolean;
 	/** Show a keyboard-shortcut hint strip (⌘B ⌘I ⌘U ⌘⇧H ⌘K ⌘↵ Esc) that is revealed
-	 * while the editor has focus. Suppressed in `readOnly` mode, and filtered by
+	 * while the editor has focus. Hidden on touch devices and in `readOnly` mode, and filtered by
 	 * `allow` so it never advertises a shortcut the editor cannot honour.
 	 * @default false
 	 */

@@ -11,6 +11,17 @@ Format: `## X.Y.Z — Release summary` with subsections per change type.
 Typecheck, lint and 1,994 tests were green before any of this. Every item below was
 found by reading the components, and each now has a test that fails without the fix.
 
+### Fixed — on phones
+
+- **Keyboard shortcuts were shown on touch devices.** The hints in `TextInput`,
+  `CommandPalette`, `RichText` and `InlineAddRow` are now hidden when the pointer is
+  coarse. `Kbd` has a new `hint` prop that does the same for your own hints; a plain
+  `Kbd` still always shows.
+- **`Calendar` was wider than a phone.** The header wraps, and the week view scrolls
+  inside the calendar.
+- **`AppBar` pushed its actions off a phone screen.** The nav scrolls inside the bar
+  and the search field narrows.
+
 ### Fixed — overlays and keyboard
 
 - **`TypeToConfirm` ran the destructive action from the Cancel button.** A document-level

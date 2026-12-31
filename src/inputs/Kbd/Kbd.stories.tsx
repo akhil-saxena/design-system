@@ -31,6 +31,10 @@ const meta: Meta<typeof Kbd> = {
 			description:
 				"The key or keys. Use the symbol the platform prints: \u2318, \u21e7, \u2325, Esc.",
 		},
+		hint: {
+			control: "boolean",
+			description: "Hides the key on touch devices. Use it for shortcut hints.",
+		},
 		className: { control: false, description: "Extra class names for the kbd element." },
 		style: { control: false, description: "Inline styles for the kbd element." },
 	},
