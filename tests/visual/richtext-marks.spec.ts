@@ -115,7 +115,7 @@ async function selectAll(page: import("@playwright/test").Page) {
 	// document instead. Five attempts, then fail loudly.
 	for (let attempt = 0; attempt < 5; attempt += 1) {
 		await page.locator(".ProseMirror").click();
-		await page.keyboard.press("Meta+a");
+		await page.keyboard.press("ControlOrMeta+a");
 		if ((await selectionWidth()) > 0) return;
 		await page.waitForTimeout(150);
 	}
@@ -189,9 +189,15 @@ const KEYMAP = {
 
 /**
  * The combinations Chromium handles natively on a contenteditable, pressed with
- * the ⌘ a macOS operator actually uses.
+ * the modifier the platform uses: ⌘ on macOS, Ctrl on Linux (CI). On Linux the
+ * keymap is bound to Ctrl as well, so the two input paths arrive together there
+ * and only a macOS run tells them apart.
  */
-const NATIVE = { bold: "Meta+b", italic: "Meta+i", underline: "Meta+u" } as const;
+const NATIVE = {
+	bold: "ControlOrMeta+b",
+	italic: "ControlOrMeta+i",
+	underline: "ControlOrMeta+u",
+} as const;
 
 test.describe("G-3: the unrestricted editor — every path is reachable", () => {
 	test("⌘B applies bold, through Chromium's native contenteditable path", async ({ page }) => {
@@ -230,12 +236,13 @@ test.describe("G-3: the unrestricted editor — every path is reachable", () => 
 		await openEditor(page, STORY.unrestricted);
 		await selectAll(page);
 		const before = await editorHtml(page);
-		await page.keyboard.press("Meta+k");
+		await page.keyboard.press("ControlOrMeta+k");
 		expect(await editorHtml(page), "⌘K").toBe(before);
 		expect(await editorHtml(page), "⌘K makes no link").not.toContain("<a ");
 	});
 
 	test("Ctrl+K is macOS kill-line, and still not a link", async ({ page }) => {
+		test.skip(process.platform !== "darwin", "kill-line is a macOS binding");
 		// Recorded because it surprised this spec's first draft, which asserted "no
 		// change" for both modifiers and went red. Ctrl+K is the system
 		// kill-to-end-of-line binding on macOS: it emptied the paragraph. So the
@@ -345,7 +352,7 @@ test.describe("G-4: the stored shape, in a browser", () => {
 		await expect(stored).toContainText("Reduced **p95 latency** by 40%");
 		// Bold the first word too and watch the stored string gain a second run.
 		await selectLeadingWord(page, "Reduced");
-		await page.keyboard.press("Meta+b");
+		await page.keyboard.press(NATIVE.bold);
 		await expect(stored).toContainText("**Reduced**");
 		// And no markup string anywhere in the stored value — the whole point.
 		expect(await stored.textContent()).not.toContain("<");
