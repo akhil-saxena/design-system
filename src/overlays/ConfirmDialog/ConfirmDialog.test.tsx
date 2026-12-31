@@ -417,4 +417,13 @@ describe("ConfirmDialog — tone vocabulary", () => {
 		);
 		expect(aliasHtml).toBe(withCanonical.innerHTML);
 	});
+
+	it("TypeToConfirm names its field and describes the dialog", () => {
+		render(
+			<TypeToConfirm open onClose={vi.fn()} onConfirm={vi.fn()} title="Delete?" body="Gone." />,
+		);
+		expect(screen.getByRole("textbox", { name: "Type DELETE to confirm" })).toBeInTheDocument();
+		const id = screen.getByRole("alertdialog").getAttribute("aria-describedby");
+		expect(document.getElementById(id ?? "")?.textContent).toBe("Gone.");
+	});
 });

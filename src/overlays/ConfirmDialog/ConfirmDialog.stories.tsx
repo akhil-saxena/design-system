@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 import { ConfirmDialog, TypeToConfirm } from ".";
 import { Button } from "../../inputs/Button";
 
@@ -113,13 +113,28 @@ const meta: Meta<typeof ConfirmDialog> = {
 			},
 		},
 	},
+	argTypes: {
+		open: { control: false, description: "Shows the dialog. The button in the story sets it." },
+		onClose: { control: false, description: "Called on Cancel and Escape." },
+		onConfirm: { control: false, description: "Called when the action is confirmed." },
+		tone: {
+			control: "select",
+			options: ["danger", "warning", "success", "neutral"],
+			description: "Sets the icon and the colour of the confirm button.",
+		},
+		title: { control: "text", description: "The question being asked." },
+		body: { control: "text", description: "What will happen." },
+		confirmLabel: { control: "text", description: "Text of the confirm button." },
+		cancelLabel: { control: "text", description: "Text of the cancel button." },
+		inline: { control: false, description: "Renders in place instead of at the end of the page." },
+	},
 };
 export default meta;
 type Story = StoryObj<typeof ConfirmDialog>;
 
 // ─── Demo functions ───────────────────────────────────────────────────────────
 
-function DangerDemo() {
+function DangerDemo(args: Partial<ComponentProps<typeof ConfirmDialog>>) {
 	const [open, setOpen] = useState(false);
 	return (
 		<>
@@ -127,13 +142,14 @@ function DangerDemo() {
 				Delete item
 			</Button>
 			<ConfirmDialog
-				open={open}
-				onClose={() => setOpen(false)}
-				onConfirm={() => setOpen(false)}
 				tone="danger"
 				title="Delete item?"
 				body="This will permanently remove the item and cannot be undone."
 				confirmLabel="Yes, delete"
+				{...args}
+				open={open}
+				onClose={() => setOpen(false)}
+				onConfirm={() => setOpen(false)}
 			/>
 		</>
 	);
@@ -221,26 +237,31 @@ function TypeToConfirmDemo() {
 
 // ─── Story exports ────────────────────────────────────────────────────────────
 
+/** For something that cannot be undone. Focus starts on Cancel. */
 export const Danger: Story = {
 	parameters: { docs: { source: { code: SRC.Danger } } },
-	render: () => <DangerDemo />,
+	render: (args) => <DangerDemo {...args} />,
 };
 
+/** For something risky that can be undone. */
 export const Warn: Story = {
-	parameters: { docs: { source: { code: SRC.Warn } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.Warn } } },
 	render: () => <WarnDemo />,
 };
 
+/** For a positive step, such as publishing. */
 export const Success: Story = {
-	parameters: { docs: { source: { code: SRC.Success } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.Success } } },
 	render: () => <SuccessDemo />,
 };
 
+/** For a plain question. */
 export const Neutral: Story = {
-	parameters: { docs: { source: { code: SRC.Neutral } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.Neutral } } },
 	render: () => <NeutralDemo />,
 };
 
+/** On a dark page. */
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
 	// Renamed: the panel is no longer hardcoded light. It still renders light HERE,
@@ -249,7 +270,7 @@ export const DarkMode: Story = {
 	// (`.dark` on <html>) it is now a dark surface. DarkModeInline below is the
 	// version that renders inside the dark scope and shows the fix.
 	name: "Dark Mode (portaled — escapes the scoped dark)",
-	parameters: { docs: { source: { code: SRC.DarkMode } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.DarkMode } } },
 	decorators: [
 		(Story) => (
 			<div
@@ -299,7 +320,7 @@ export const DarkMode: Story = {
  */
 export const InlinePanel: Story = {
 	name: "Inline (the panel, in the cascade)",
-	parameters: { docs: { source: { code: SRC.Danger } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.Danger } } },
 	render: () => (
 		<div style={{ padding: 32, background: "var(--cream)", borderRadius: 8 }}>
 			<ConfirmDialog
@@ -316,8 +337,9 @@ export const InlinePanel: Story = {
 	),
 };
 
+/** The button stays off until the word is typed exactly. */
 export const TypeToConfirmStory: Story = {
 	name: "TypeToConfirm",
-	parameters: { docs: { source: { code: SRC.TypeToConfirm } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.TypeToConfirm } } },
 	render: () => <TypeToConfirmDemo />,
 };

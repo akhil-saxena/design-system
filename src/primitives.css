@@ -1718,6 +1718,11 @@ fieldset.ds-atom-field {
    no theme meaning, and the control-geometry family is Phase 06.1's. */
 .ds-atom-confirm-panel {
 	width: 360px;
+	max-width: calc(100% - var(--space-4));
+	max-height: calc(100vh - var(--space-8));
+	overflow-y: auto;
+	overflow-wrap: anywhere;
+	box-sizing: border-box;
 	background: color-mix(in srgb, var(--panel) 97%, transparent);
 	-webkit-backdrop-filter: blur(14px);
 	backdrop-filter: blur(14px);
