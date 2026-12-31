@@ -57,6 +57,10 @@ found by reading the components, and each now has a test that fails without the 
   Also new: `emptyText`, `getRowLabel`, and `sortValue` on a column.
 - **A table column's `width` left out its padding**, so columns rendered 24px wider than
   asked. **Behaviour change:** `width` is now the whole column.
+- **`InfiniteList` could request the same page twice** when `onLoadMore` was an inline
+  function, and `rootMargin` did nothing inside a scrolling panel.
+- **`Pagination` used an ellipsis to hide a single page.** Its position label now sits
+  beside the buttons.
 - **`DataGrid` swallowed Space** for select-all, its toolbar and pagination buttons.
 - **Releasing a column resize sorted that column.**
 - **`Tabs` in manual mode** could not arrow past the tab next to the selected one.

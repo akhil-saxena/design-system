@@ -120,4 +120,22 @@ describe("Pagination", () => {
 		// Last page should still be visible
 		expect(screen.getByRole("button", { name: "Page 12" })).toBeInTheDocument();
 	});
+
+	it("never uses an ellipsis to hide a single page", () => {
+		for (let total = 8; total <= 14; total++) {
+			for (let current = 1; current <= total; current++) {
+				const { container, unmount } = render(
+					<Pagination totalPages={total} currentPage={current} onPageChange={() => {}} />,
+				);
+				const shown = [...container.querySelectorAll(".ds-atom-pagination-btn")].map((b) =>
+					Number(b.textContent),
+				);
+				expect(shown).toContain(current);
+				for (let i = 1; i < shown.length; i++) {
+					expect((shown[i] as number) - (shown[i - 1] as number)).not.toBe(2);
+				}
+				unmount();
+			}
+		}
+	});
 });

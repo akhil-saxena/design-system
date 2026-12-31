@@ -8,8 +8,17 @@ const meta: Meta<typeof Pagination> = {
 	tags: ["autodocs"],
 	parameters: {
 		layout: "centered",
+		docs: {
+			description: {
+				component:
+					"Moves between pages of a list. `full` shows numbered buttons and the current position; `compact` shows only the position between two arrows, for narrow spaces. Past seven pages the middle collapses to an ellipsis. It is controlled: pass `currentPage` and update it in `onPageChange`.",
+			},
+		},
 	},
 	argTypes: {
+		totalPages: { control: "number" },
+		currentPage: { control: "number" },
+		onPageChange: { control: false },
 		className: { control: false },
 		style: { control: false },
 	},
@@ -103,14 +112,14 @@ export const LastPage: Story = {
 };
 
 /**
- * 5 pages or fewer — all page buttons shown, no ellipsis.
+ * Seven pages or fewer: all page buttons shown, no ellipsis.
  */
 export const FewPages: Story = {
 	render: () => <PaginationDemo totalPages={5} initialPage={2} />,
 };
 
 /**
- * Both variants on a dark background to verify dark-mode token coverage.
+ * Both variants on a dark surface.
  */
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
@@ -130,10 +139,10 @@ export const DarkMode: Story = {
 			<div>
 				<p
 					style={{
-						color: "#a8a29e",
+						color: "var(--ink-3)",
 						fontSize: 12,
 						marginBottom: 12,
-						fontFamily: "sans-serif",
+						fontFamily: "var(--font)",
 					}}
 				>
 					Full variant
@@ -143,10 +152,10 @@ export const DarkMode: Story = {
 			<div>
 				<p
 					style={{
-						color: "#a8a29e",
+						color: "var(--ink-3)",
 						fontSize: 12,
 						marginBottom: 12,
-						fontFamily: "sans-serif",
+						fontFamily: "var(--font)",
 					}}
 				>
 					Compact variant

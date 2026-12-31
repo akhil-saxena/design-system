@@ -6993,8 +6993,9 @@ fieldset.ds-atom-field {
    Page navigation: prev/next icon buttons + numbered page buttons + ellipsis. */
 .ds-atom-pagination {
 	display: flex;
-	flex-direction: column;
-	gap: 4px;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 12px;
 }
 .ds-atom-pagination-list {
 	display: flex;
@@ -7078,9 +7079,9 @@ fieldset.ds-atom-field {
 }
 .ds-atom-pagination-label {
 	font-family: var(--mono);
-	font-size: 10px;
-	color: var(--ink-4);
-	margin-left: 6px;
+	font-size: 11px;
+	color: var(--ink-3);
+	white-space: nowrap;
 }
 .ds-atom-pagination-count {
 	font-family: var(--mono);
