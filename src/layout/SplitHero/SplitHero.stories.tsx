@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { SplitHero } from ".";
 import { DotGrid } from "../../foundation/DotGrid";
 import { Eyebrow } from "../../foundation/Eyebrow";
@@ -21,15 +21,29 @@ const meta: Meta<typeof SplitHero> = {
 		},
 	},
 	argTypes: {
-		ratio: { control: "text" },
-		stackBelow: { control: "number" },
-		hideAsideBelow: { control: "number" },
-		asideBackground: { control: "color" },
-		mainBackground: { control: "color" },
-		aside: { control: false },
-		main: { control: false },
-		className: { control: false },
-		style: { control: false },
+		ratio: { control: "text", description: "Widths of the two columns, side panel first." },
+		stackBelow: {
+			control: "number",
+			description: "At this window width, in pixels, the two parts stack.",
+		},
+		hideAsideBelow: {
+			control: "number",
+			description: "At this window width, in pixels, the side panel is hidden.",
+		},
+		asideBackground: {
+			control: "select",
+			options: ["var(--ink)", "var(--cream)", "var(--cream-2)", "var(--surf-1)"],
+			description: "Background of the side panel.",
+		},
+		mainBackground: {
+			control: "select",
+			options: ["var(--ink)", "var(--cream)", "var(--cream-2)", "var(--surf-1)"],
+			description: "Background of the main part.",
+		},
+		aside: { control: false, description: "The side panel, usually a brand message." },
+		main: { control: false, description: "The main part, usually a form." },
+		className: { control: false, description: "Extra class on the root element." },
+		style: { control: false, description: "Inline styles for the root element." },
 	},
 };
 
@@ -52,11 +66,13 @@ const Aside = () => (
 	>
 		<DotGrid />
 		<div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 12 }}>
-			<Eyebrow tone="accent">WELCOME BACK</Eyebrow>
+			<Eyebrow style={{ color: "color-mix(in srgb, var(--amber-vivid) 70%, var(--cream))" }}>
+				WELCOME BACK
+			</Eyebrow>
 			<Heading level={1} size="3xl" weight="black" color="var(--cream)">
 				Sign in to your trail.
 			</Heading>
-			<Text tone="muted" maxWidth={360}>
+			<Text maxWidth={360} color="color-mix(in srgb, var(--cream) 78%, transparent)">
 				Pick up your job search exactly where you left off.
 			</Text>
 		</div>
@@ -78,10 +94,12 @@ const Main = () => (
 	</div>
 );
 
+/** Two equal halves: a brand panel and a form. */
 export const Default: Story = {
 	args: { aside: <Aside />, main: <Main /> },
 };
 
+/** A narrower brand panel. */
 export const NarrowAside: Story = {
 	args: { aside: <Aside />, main: <Main />, ratio: "0.85fr 1fr" },
 };

@@ -97,4 +97,9 @@ describe("Coachmark", () => {
 		expect((dots[0] as HTMLElement | undefined)?.dataset.active).toBe("false");
 		expect((dots[2] as HTMLElement | undefined)?.dataset.active).toBe("false");
 	});
+
+	it("the step dots say which step this is", () => {
+		render(<Coachmark anchorRef={makeAnchorRef()} title="Hi" step={2} total={3} />);
+		expect(screen.getByRole("img", { name: "Step 2 of 3" })).toBeInTheDocument();
+	});
 });

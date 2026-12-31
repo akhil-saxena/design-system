@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { AlertBanner } from ".";
 import { Button } from "../../inputs/Button";
@@ -88,16 +88,20 @@ const meta: Meta<typeof AlertBanner> = {
 			description: "Optional secondary body text beneath the title.",
 		},
 		children: { control: false, description: "Overrides description for advanced layouts." },
-		dismissible: { control: "boolean", description: "Whether to show the dismiss X button." },
+		dismissible: {
+			control: "boolean",
+			description: "Shows or hides the close button. It is shown on its own when onDismiss is set.",
+		},
 		onDismiss: { control: false, description: "Callback when the dismiss button is clicked." },
-		className: { control: false },
-		style: { control: false },
+		className: { control: false, description: "Extra class on the root element." },
+		style: { control: false, description: "Inline styles for the root element." },
 	},
 };
 
 export default meta;
 type Story = StoryObj<typeof AlertBanner>;
 
+/** An information banner with a title and one line of detail. */
 export const Default: Story = {
 	args: {
 		tone: "info",
@@ -107,6 +111,7 @@ export const Default: Story = {
 	parameters: { docs: { source: { code: SRC.Default } } },
 };
 
+/** The four tones: information, success, warning and error. */
 export const Tones: Story = {
 	parameters: { docs: { source: { code: SRC.Tones } } },
 	render: () => (
@@ -139,6 +144,7 @@ export const Tones: Story = {
 	),
 };
 
+/** A warning with a line of detail under its title. */
 export const WithDescription: Story = {
 	args: {
 		tone: "warning",
@@ -148,6 +154,7 @@ export const WithDescription: Story = {
 	parameters: { docs: { source: { code: SRC.WithDescription } } },
 };
 
+/** Your own content in place of the description, here with a button. */
 export const ChildrenSlot: Story = {
 	parameters: { docs: { source: { code: SRC.ChildrenSlot } } },
 	render: () => (
@@ -162,6 +169,7 @@ export const ChildrenSlot: Story = {
 	),
 };
 
+/** A banner with a close button. Your code decides what closing does. */
 export const Dismissible: Story = {
 	parameters: { docs: { source: { code: SRC.Dismissible } } },
 	render: () => {
@@ -188,6 +196,7 @@ export const Dismissible: Story = {
 	},
 };
 
+/** No close button, for something that must stay until it is resolved. */
 export const NonDismissible: Story = {
 	args: {
 		tone: "warning",
@@ -198,6 +207,7 @@ export const NonDismissible: Story = {
 	parameters: { docs: { source: { code: SRC.NonDismissible } } },
 };
 
+/** The four tones on a dark page. */
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
 	parameters: { docs: { source: { code: SRC.DarkMode } } },

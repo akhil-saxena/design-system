@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { InfiniteList } from ".";
 let observerCallback: ((entries: { isIntersecting: boolean }[]) => void) | null = null;
+let observerOptions: IntersectionObserverInit | undefined;
 let observeMock: ReturnType<typeof vi.fn>;
 let disconnectMock: ReturnType<typeof vi.fn>;
 
@@ -13,8 +14,12 @@ beforeEach(() => {
 	// to arrows during formatting, so we use a class to keep `new IntersectionObserver()`
 	// working correctly across linting passes.
 	class MockIntersectionObserver {
-		constructor(cb: (entries: { isIntersecting: boolean }[]) => void) {
+		constructor(
+			cb: (entries: { isIntersecting: boolean }[]) => void,
+			options?: IntersectionObserverInit,
+		) {
 			observerCallback = cb;
+			observerOptions = options;
 		}
 		observe = observeMock;
 		disconnect = disconnectMock;
@@ -177,5 +182,53 @@ describe("InfiniteList", () => {
 			/>,
 		);
 		expect(screen.getByText("Custom loading")).toBeInTheDocument();
+	});
+
+	it("keeps one observer when an inline onLoadMore changes, and calls the latest", () => {
+		const first = vi.fn();
+		const latest = vi.fn();
+		const props = { items: ["a"], renderItem: (x: string) => x, hasMore: true, loading: false };
+		const { rerender } = render(<InfiniteList {...props} onLoadMore={first} />);
+		rerender(<InfiniteList {...props} onLoadMore={latest} />);
+		expect(observeMock).toHaveBeenCalledTimes(1);
+		observerCallback?.([{ isIntersecting: true }]);
+		expect(first).not.toHaveBeenCalled();
+		expect(latest).toHaveBeenCalledTimes(1);
+	});
+
+	it("observes again when items arrive, so a short list keeps filling", () => {
+		const props = { renderItem: (x: string) => x, hasMore: true, loading: false };
+		const { rerender } = render(<InfiniteList {...props} items={["a"]} onLoadMore={vi.fn()} />);
+		rerender(<InfiniteList {...props} items={["a", "b"]} onLoadMore={vi.fn()} />);
+		expect(observeMock).toHaveBeenCalledTimes(2);
+	});
+
+	it("measures from the scrolling ancestor when there is one", () => {
+		render(
+			<div data-testid="panel" style={{ overflowY: "auto" }}>
+				<InfiniteList
+					items={["a"]}
+					renderItem={(x) => x}
+					hasMore
+					loading={false}
+					onLoadMore={vi.fn()}
+				/>
+			</div>,
+		);
+		expect(observerOptions?.root).toBe(screen.getByTestId("panel"));
+	});
+
+	it("does not claim the end of the list during a load", () => {
+		const { container } = render(
+			<InfiniteList
+				items={[]}
+				renderItem={() => null}
+				hasMore={false}
+				loading
+				onLoadMore={vi.fn()}
+			/>,
+		);
+		expect(screen.queryByText("End of list")).toBeNull();
+		expect(container.querySelector(".ds-atom-infinitelist-loading")).not.toBeNull();
 	});
 });

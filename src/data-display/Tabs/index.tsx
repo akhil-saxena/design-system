@@ -314,6 +314,13 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
 	// "More" button becomes the single roving tab stop so the tablist stays
 	// keyboard-reachable.
 	const activeInOverflow = hasOverflow && activeIndex >= visibleCount;
+	// The selected tab holds the tab stop. When there is none that can take focus (an
+	// unknown `value`, or a disabled tab), the first enabled tab does; otherwise the
+	// keyboard could not reach the tabs at all.
+	const tabStopIndex =
+		activeInOverflow || (activeIndex >= 0 && !tabs[activeIndex]?.disabled)
+			? activeIndex
+			: tabs.findIndex((t) => !t.disabled);
 
 	const moveFocus = useCallback(
 		(delta: 1 | -1 | "home" | "end", activate: boolean) => {
@@ -338,13 +345,13 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
 			}
 			if (stops.length === 0) return;
 
-			// Current position: the active tab's slot, or the "More" stop when the
-			// active tab is hidden in the overflow menu.
-			let cur: number;
-			if (activeInOverflow) {
-				cur = stops.length - 1;
-			} else {
-				cur = stops.findIndex((s) => s.tabId === value);
+			// Current position: the stop that has focus. In manual activation focus moves
+			// without changing `value`, so counting from the selected tab meant a second
+			// ArrowRight started from the same place and never got past its neighbour.
+			// Falls back to the active tab's slot, or "More" when that tab is in the menu.
+			let cur = stops.findIndex((s) => s.el && s.el === document.activeElement);
+			if (cur === -1) {
+				cur = activeInOverflow ? stops.length - 1 : stops.findIndex((s) => s.tabId === value);
 			}
 
 			let next: number;
@@ -438,7 +445,7 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
 					aria-label={ariaLabel}
 					className="ds-atom-tabs-tablist"
 				>
-					{tabs.slice(0, visibleCount).map((t) => {
+					{tabs.slice(0, visibleCount).map((t, i) => {
 						const isActive = t.id === value;
 						return (
 							<button
@@ -448,7 +455,7 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
 								id={tabId(t.id)}
 								aria-selected={isActive}
 								aria-controls={panelId(t.id)}
-								tabIndex={isActive ? 0 : -1}
+								tabIndex={i === tabStopIndex ? 0 : -1}
 								disabled={t.disabled}
 								onClick={() => {
 									if (!t.disabled) onChange(t.id);
@@ -472,7 +479,13 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
 						ref={moreBtnRef}
 						type="button"
 						className="ds-atom-tabs-more"
-						aria-label={`More tabs (${hiddenTabs.length} hidden)`}
+						aria-label={
+							activeInOverflow
+								? `More tabs (${hiddenTabs.length} hidden, ${tabs[activeIndex]?.label} selected)`
+								: `More tabs (${hiddenTabs.length} hidden)`
+						}
+						// Marks where the selected tab is when it is in the menu.
+						data-active={activeInOverflow || undefined}
 						aria-expanded={overflowOpen}
 						aria-haspopup="menu"
 						// Roving stop: tabbable only when the active tab is hidden in the
@@ -504,7 +517,7 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
 					typeAheadGetText={(i) => hiddenTabs[i]?.label ?? ""}
 					matchAnchorWidth={false}
 				>
-					<ul role="menu" className="ds-atom-tabs-overflow-menu">
+					<div role="menu" className="ds-atom-tabs-overflow-menu">
 						{hiddenTabs.map((t, i) => (
 							// biome-ignore lint/a11y/useFocusableInteractive: the WAI-ARIA menu pattern delegates focus to the child <button>; the menuitem wrapper div is intentionally not focusable - keyboard activation goes through the button
 							// biome-ignore lint/a11y/useSemanticElements: div[role=menuitem] inside ul[role=menu] is the canonical pattern when a focusable child (<button>) exists inside the menuitem
@@ -529,7 +542,7 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
 								</button>
 							</div>
 						))}
-					</ul>
+					</div>
 				</DSDropdown>
 			)}
 
@@ -554,14 +567,17 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
 			    That is the price of a crawlable panel and it is what the finding asks
 			    for. No lazy/eager prop was added — that would be a new API decision no
 			    finding asked for. */}
-			{tabs.map((t) => {
+			{tabs.map((t, i) => {
 				const isActive = t.id === value;
+				// A tab in the More menu has no element here to be labelled by.
+				const isRendered = i < visibleCount;
 				return (
 					<div
 						key={t.id}
 						role="tabpanel"
 						id={panelId(t.id)}
-						aria-labelledby={tabId(t.id)}
+						aria-labelledby={isRendered ? tabId(t.id) : undefined}
+						aria-label={isRendered ? undefined : t.label}
 						// biome-ignore lint/a11y/noNoninteractiveTabindex: WAI-ARIA tabpanel requires tabIndex=0 so keyboard users can Tab into panel content (w3.org/WAI/ARIA/apg/patterns/tabs/)
 						tabIndex={0}
 						hidden={!isActive}

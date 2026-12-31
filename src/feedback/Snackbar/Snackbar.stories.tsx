@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { SnackbarProvider, useSnackbar } from ".";
 import { Button } from "../../inputs/Button";
 
@@ -97,6 +97,7 @@ function DefaultTriggers() {
 	);
 }
 
+/** Each button shows one message. A new message replaces the last. */
 export const Default: Story = {
 	parameters: { docs: { source: { code: SRC.Default } } },
 	render: () => <DefaultTriggers />,
@@ -138,6 +139,7 @@ function ProgressTriggers() {
 	);
 }
 
+/** A thin bar counts down the time left to undo. It stops while you hover. */
 export const Progress: Story = {
 	parameters: { docs: { source: { code: SRC.Progress } } },
 	render: () => <ProgressTriggers />,

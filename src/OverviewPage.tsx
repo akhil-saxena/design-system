@@ -1,5 +1,5 @@
-import { addons } from "@storybook/preview-api";
 import { useEffect, useRef, useState } from "react";
+import { addons } from "storybook/preview-api";
 
 // ─── Theme (wired to Storybook's `theme` global → `.dark` class on <html>) ─────
 
@@ -367,6 +367,10 @@ const CSS = `
 /* setup */
 .dsov .steps{display:grid;gap:16px;max-width:880px;}
 .dsov .step{display:grid;grid-template-columns:32px 1fr;gap:18px;align-items:start;}
+/* A grid track is min-width:auto, so 1fr could not shrink below the min-content width of
+   an unbreakable code string -- .code already asks for overflow-x:auto and never got the
+   chance. Measured at 390px: .step was 493px and the page scrolled sideways 123px. */
+.dsov .step-body{min-width:0;}
 .dsov .step-mark{width:32px;height:32px;border-radius:999px;border:1px solid var(--ov-amber-line);
   color:var(--ov-amber-d);background:var(--ov-amber-soft);font-family:var(--ov-mono);font-size:12.5px;font-weight:700;
   display:flex;align-items:center;justify-content:center;}
@@ -432,8 +436,17 @@ const CSS = `
   .dsov .ch-count{margin-top:0;align-self:center;}
 }
 @media (max-width:560px){
-  .dsov .edition,.dsov .crumb,.dsov .wm .mut{display:none;}
-  .dsov .led{padding:2px 16px;}
+  .dsov .edition,.dsov .crumb,.dsov .wm .mut,.dsov .shead .meta{display:none;}
+	/* Two fixed columns, not wrapped flex: :first-child / :last-child can only reach the
+	   first and last of the WHOLE list, so a wrapped row kept its 16px indent and its
+	   divider. Measured at 390px: row one's number sat at x=20, row two's at x=36, and the
+	   rule after Chapters dangled mid-air. With a grid, first-of-row is :nth-child(odd),
+	   which CSS can actually express. NO BACKTICKS HERE: this block is inside a template
+	   literal, and one backtick ends it. */
+  .dsov .ledger{display:grid;grid-template-columns:repeat(2,1fr);gap:16px 0;}
+  .dsov .led{padding:2px 0;border-right:0;}
+  .dsov .led:nth-child(odd){padding-right:16px;border-right:1px solid var(--ov-rule);}
+  .dsov .led:nth-child(even){padding-left:16px;}
   .dsov .led .n{font-size:26px;}
   .dsov .step{grid-template-columns:28px 1fr;gap:13px;}
   .dsov .step-mark{width:28px;height:28px;}
@@ -532,7 +545,7 @@ export function OverviewPage() {
 					<span className="crumb">Overview</span>
 				</div>
 				<div className="mast-right">
-					<span className="edition">v2.0.0-beta.1</span>
+					<span className="edition">v2.0.0</span>
 					<div className="toggle" role="radiogroup" aria-label="Color theme">
 						<button type="button" aria-pressed={!isDark} onClick={() => setTheme(false)}>
 							<SunIcon />
@@ -678,7 +691,7 @@ export function OverviewPage() {
 						Set in <b>Archivo</b>, <b>Inter</b> and <b>JetBrains&nbsp;Mono</b>. Calm by default,
 						editorial type, considered motion. Tuned for AAA contrast in light and dark.
 					</div>
-					<div className="mono">@akhil-saxena/design-system · v2.0.0-beta.1 · 2026</div>
+					<div className="mono">@akhil-saxena/design-system · v2.0.0 · 2026</div>
 				</footer>
 			</main>
 		</div>

@@ -3,21 +3,41 @@ import type { StorybookConfig } from "@storybook/react-vite";
 const config: StorybookConfig = {
 	stories: ["../src/**/*.mdx", "../src/**/*.stories.@(ts|tsx)"],
 	addons: [
-		{
-			name: "@storybook/addon-essentials",
-			options: {
-				backgrounds: true, // keep toolbar button always mounted
-			},
-		},
-		// Runs axe-core against the rendered story and surfaces violations in an
-		// "Accessibility" panel. The same rules run headlessly over every story via
-		// .storybook/test-runner.ts, so a regression fails `npm run test:a11y`
-		// rather than waiting to be noticed in the UI.
-		"@storybook/addon-a11y",
+		"@storybook/addon-docs",
+		// The Accessibility panel, in local development only: it adds about 340 KB
+		// (compressed) to every page. The published build does without it, and the same
+		// rules run over every story in CI through tests/a11y.
+		...(process.argv.includes("build") ? [] : ["@storybook/addon-a11y"]),
 	],
+	storySorts: [
+		{
+			order: [
+				"Overview",
+				"Foundation",
+				"Inputs",
+				"Data Display",
+				"Display",
+				"Feedback",
+				"Interaction",
+				"Layout",
+				"Overlays",
+				"Patterns",
+				"Internals",
+			],
+		},
+	],
+	staticDirs: ["./public"],
 	framework: { name: "@storybook/react-vite", options: {} },
-	docs: { autodocs: "tag" },
-	typescript: { check: false, reactDocgen: "react-docgen-typescript" },
+	features: { measure: false, outline: false },
+	// Vite only finds this one after the first page has loaded, and then reloads every open
+	// page. That fails whichever browser tests are running at the time.
+	viteFinal: (config) => ({
+		...config,
+		optimizeDeps: {
+			...config.optimizeDeps,
+			include: [...(config.optimizeDeps?.include ?? []), "react/jsx-dev-runtime"],
+		},
+	}),
 };
 
 export default config;

@@ -75,4 +75,13 @@ describe("AlertBanner", () => {
 		expect(ref.current).toBeInstanceOf(HTMLDivElement);
 		expect(ref.current).toHaveAttribute("data-variant", "info");
 	});
+
+	it("is announced: alert for warning and error, status otherwise, and role can be set", () => {
+		const { rerender } = render(<AlertBanner open tone="error" title="T" />);
+		expect(screen.getByRole("alert")).toBeInTheDocument();
+		rerender(<AlertBanner open tone="info" title="T" />);
+		expect(screen.getByRole("status")).toBeInTheDocument();
+		rerender(<AlertBanner open tone="error" title="T" role="region" />);
+		expect(screen.queryByRole("alert")).toBeNull();
+	});
 });

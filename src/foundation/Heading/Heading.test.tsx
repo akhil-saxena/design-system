@@ -115,4 +115,21 @@ describe("Heading — semantic tones", () => {
 		const el = container.querySelector("h2") as HTMLHeadingElement;
 		expect(el.dataset.tone).toBeUndefined();
 	});
+
+	it("falls back to h2 for a level that is not a heading element", () => {
+		const { container } = render(<Heading level={7 as never}>Deep</Heading>);
+		expect(container.querySelector("h2")).not.toBeNull();
+	});
+
+	it("reads a numeric string as a number, not as an unknown token", () => {
+		const { container } = render(
+			<Heading size={"40" as never} weight={"700" as never}>
+				Sized
+			</Heading>,
+		);
+		const el = container.querySelector(".ds-atom-heading") as HTMLElement;
+		expect(el.style.fontSize).toBe("40px");
+		expect(el.style.fontWeight).toBe("700");
+		expect(el.hasAttribute("data-size")).toBe(false);
+	});
 });

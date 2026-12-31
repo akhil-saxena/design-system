@@ -160,3 +160,49 @@ describe("DateRangePicker", () => {
 		expect(inRangeCells.length).toBe(4);
 	});
 });
+
+describe("DateRangePicker — preview", () => {
+	const cell = (container: HTMLElement, iso: string) =>
+		container.querySelector(`[data-date="${iso}"]`) as HTMLElement;
+
+	it("previews the range up to the hovered day while the end is unset", () => {
+		const { container } = render(
+			<DateRangePicker value={{ start: new Date(2026, 3, 10), end: null }} onChange={() => {}} />,
+		);
+		expect(container.querySelectorAll(".is-in-range")).toHaveLength(0);
+		fireEvent.mouseOver(cell(container, "2026-04-14"));
+		// The days strictly between the start (10th) and the hovered day (14th).
+		expect(container.querySelectorAll(".is-in-range")).toHaveLength(3);
+		fireEvent.mouseLeave(container.querySelector(".ds-atom-daterangepicker") as Element);
+		expect(container.querySelectorAll(".is-in-range")).toHaveLength(0);
+	});
+
+	it("previews from keyboard focus too, and not once the range is complete", () => {
+		const { container, rerender } = render(
+			<DateRangePicker value={{ start: new Date(2026, 3, 10), end: null }} onChange={() => {}} />,
+		);
+		fireEvent.focus(cell(container, "2026-04-13"));
+		expect(container.querySelectorAll(".is-in-range")).toHaveLength(2);
+		rerender(
+			<DateRangePicker
+				value={{ start: new Date(2026, 3, 10), end: new Date(2026, 3, 12) }}
+				onChange={() => {}}
+			/>,
+		);
+		fireEvent.mouseOver(cell(container, "2026-04-20"));
+		expect(container.querySelectorAll(".is-in-range")).toHaveLength(1);
+	});
+
+	it("passes the label and the error message through", () => {
+		render(
+			<DateRangePicker
+				value={{ start: null, end: null }}
+				onChange={() => {}}
+				label="Travel dates"
+				errorMessage="Choose a return date."
+			/>,
+		);
+		expect(screen.getByText("Travel dates")).toBeInTheDocument();
+		expect(screen.getByRole("alert")).toHaveTextContent("Choose a return date.");
+	});
+});

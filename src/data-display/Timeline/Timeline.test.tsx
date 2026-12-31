@@ -136,3 +136,22 @@ describe("Timeline", () => {
 		expect(new Date(dt).getTime()).toBe(dateObj.getTime());
 	});
 });
+
+describe("Timeline — dates", () => {
+	it("shows a date-only string as that calendar day", () => {
+		render(<Timeline events={[{ id: "1", date: "2026-03-10", label: "Launch" }]} />);
+		expect(screen.getByText(/Mar 10, 2026/)).toBeInTheDocument();
+	});
+
+	it("survives an invalid date", () => {
+		render(<Timeline events={[{ id: "1", date: "soon", label: "Launch" }]} />);
+		expect(screen.getByText("Launch")).toBeInTheDocument();
+	});
+
+	it("puts a date-only string in dateTime unchanged, whatever the timezone", () => {
+		const { container } = render(
+			<Timeline events={[{ id: 1, date: "2026-03-10", label: "Review" }]} />,
+		);
+		expect(container.querySelector("time")?.getAttribute("datetime")).toBe("2026-03-10");
+	});
+});

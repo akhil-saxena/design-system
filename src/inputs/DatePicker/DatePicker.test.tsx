@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { DatePicker } from ".";
 describe("DatePicker", () => {
@@ -166,6 +167,61 @@ describe("DatePicker", () => {
 		// Single AM/PM toggle button - shows current period, click to flip
 		const toggle = screen.getByRole("button", { name: /Currently PM/i });
 		expect(toggle.textContent).toBe("PM");
-		expect(toggle.getAttribute("aria-pressed")).toBe("true");
+		// The button names the current period in its label; it is not a pressed/unpressed
+		// toggle, so it carries no aria-pressed.
+		expect(toggle).toHaveTextContent("PM");
+		expect(toggle).not.toHaveAttribute("aria-pressed");
+	});
+});
+
+describe("DatePicker — popover Cancel", () => {
+	it("returns to the value the popover opened with", () => {
+		const changes: Date[] = [];
+		function Controlled() {
+			const [value, setValue] = useState<Date | null>(new Date(2026, 4, 3));
+			return (
+				<DatePicker
+					variant="popover"
+					value={value}
+					onChange={(next) => {
+						changes.push(next);
+						setValue(next);
+					}}
+				/>
+			);
+		}
+		const { container } = render(<Controlled />);
+		fireEvent.click(container.querySelector("button") as HTMLButtonElement);
+
+		const twentieth = document.querySelector('[data-date="2026-05-20"]') as HTMLElement;
+		fireEvent.click(twentieth);
+		expect(changes.at(-1)?.getDate()).toBe(20);
+
+		fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+		expect(changes.at(-1)?.getDate()).toBe(3);
+	});
+
+	it("names the grid with its month and each day with its full date", () => {
+		render(<DatePicker value={new Date(2026, 3, 22)} onChange={() => {}} />);
+		expect(screen.getByRole("grid", { name: "April 2026" })).toBeInTheDocument();
+		const day = screen.getByRole("gridcell", { selected: true });
+		expect(day.getAttribute("aria-label")).toMatch(/22/);
+		expect(day.getAttribute("aria-label")).toMatch(/2026/);
+	});
+
+	it("wires a label and the error state to the popover trigger", () => {
+		render(
+			<DatePicker
+				variant="popover"
+				value={null}
+				onChange={() => {}}
+				label="Start date"
+				errorMessage="Pick a date"
+			/>,
+		);
+		const trigger = screen.getByLabelText("Start date");
+		expect(trigger.tagName).toBe("BUTTON");
+		expect(trigger).toHaveAttribute("data-error", "true");
+		expect(trigger).toHaveAttribute("aria-invalid", "true");
 	});
 });

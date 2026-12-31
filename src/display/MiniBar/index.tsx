@@ -34,6 +34,8 @@ export function MiniBar({
 		<div
 			ref={ref}
 			className={className}
+			// A name on a plain div is ignored, so a named chart is exposed as an image.
+			role={rest["aria-label"] || rest["aria-labelledby"] ? "img" : undefined}
 			// Consumer styles come last so a caller can override the layout defaults.
 			style={{ display: "flex", alignItems: "flex-end", gap: 6, height, ...style }}
 			{...rest}
@@ -55,7 +57,7 @@ export function MiniBar({
 					<span
 						style={{
 							fontFamily: "var(--mono)",
-							fontSize: 9,
+							fontSize: 10,
 							color: "var(--ink-3)",
 							fontWeight: 600,
 						}}
@@ -75,8 +77,8 @@ export function MiniBar({
 						<span
 							style={{
 								fontFamily: "var(--mono)",
-								fontSize: 8,
-								color: "var(--ink-4)",
+								fontSize: 10,
+								color: "var(--ink-3)",
 							}}
 						>
 							{labels[i]}

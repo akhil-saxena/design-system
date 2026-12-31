@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode, type Ref, useState } from "react";
+import { Fragment, type ReactNode, type Ref, useEffect, useRef, useState } from "react";
 import { ProgressBar } from "../../feedback/ProgressBar";
 import { useComposedRefs } from "../../hooks/useComposedRefs";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
@@ -18,6 +18,13 @@ export interface WizardProps {
 	/** @default "horizontal" */
 	orientation?: "horizontal" | "vertical";
 	children: ReactNode | ((step: number) => ReactNode);
+	/**
+	 * Keep Tab inside the wizard, and move focus into it when it appears. Turn it off
+	 * for a wizard that is part of a page rather than the only thing on screen.
+	 *
+	 * @default true
+	 */
+	trapFocus?: boolean;
 	/** Ref to the Wizard root element. */
 	ref?: Ref<HTMLDivElement>;
 }
@@ -41,7 +48,15 @@ export interface WizardProps {
  * Does NOT wrap content in a <form> - step fields are the consumer's
  * responsibility. Wizard manages step state only.
  */
-export function Wizard({ steps, onComplete, onCancel, orientation, children, ref }: WizardProps) {
+export function Wizard({
+	steps,
+	onComplete,
+	onCancel,
+	orientation,
+	children,
+	trapFocus = true,
+	ref,
+}: WizardProps) {
 	const [rawCurrent, setCurrent] = useState(0);
 	// `current` was never bounded by `steps`. Wizard steps are commonly
 	// conditional — a branch drops out once an earlier answer rules it out — and
@@ -59,8 +74,20 @@ export function Wizard({ steps, onComplete, onCancel, orientation, children, ref
 	// receiving the node.
 	const composedRootRef = useComposedRefs<HTMLDivElement>(setTrapEl, ref);
 
-	// Focus trap is always active while the Wizard is mounted.
-	useFocusTrap(trapEl, true);
+	useFocusTrap(trapEl, trapFocus);
+
+	// Going back to the first step disables Back while it has focus, which drops focus
+	// on the page behind. The step content takes it instead.
+	const contentRef = useRef<HTMLDivElement | null>(null);
+	const lastStep = useRef(current);
+	useEffect(() => {
+		if (lastStep.current === current) return;
+		lastStep.current = current;
+		const active = document.activeElement;
+		if (!active || active === document.body || active.matches(":disabled")) {
+			contentRef.current?.focus();
+		}
+	}, [current]);
 
 	const handleNext = () => {
 		// T-18-04-02: wrap validate() in try/catch so thrown errors are treated
@@ -112,12 +139,17 @@ export function Wizard({ steps, onComplete, onCancel, orientation, children, ref
 						// biome-ignore lint/suspicious/noArrayIndexKey: wizard steps are positional by design; labels may not be unique, and step identity is the index (same pattern as Tabs/Carousel in this codebase)
 						<Fragment key={i}>
 							{i > 0 && <div className="ds-atom-wizard-connector" aria-hidden="true" />}
-							<div className="ds-atom-wizard-step" data-status={status}>
+							<div
+								className="ds-atom-wizard-step"
+								data-status={status}
+								aria-current={status === "active" ? "step" : undefined}
+							>
 								<div className="ds-atom-wizard-dot">
 									{status === "done" ? <Check size={13} color="var(--cream)" /> : i + 1}
 								</div>
 								<div className="ds-atom-wizard-step-text">
 									<div className="ds-atom-wizard-label">{step.label}</div>
+									{status === "done" && <span className="ds-visually-hidden">Completed</span>}
 									{step.desc && <div className="ds-atom-wizard-desc">{step.desc}</div>}
 								</div>
 							</div>
@@ -129,8 +161,13 @@ export function Wizard({ steps, onComplete, onCancel, orientation, children, ref
 			{/* Progress bar */}
 			<ProgressBar value={pct} />
 
+			{/* biome-ignore lint/a11y/useSemanticElements: <output> is announced less reliably than an explicit status region */}
+			<div className="ds-visually-hidden" role="status">
+				{steps.length > 0 ? `Step ${current + 1} of ${steps.length}: ${steps[current]?.label}` : ""}
+			</div>
+
 			{/* Step content */}
-			<div className="ds-atom-wizard-content">
+			<div ref={contentRef} className="ds-atom-wizard-content" tabIndex={-1}>
 				{typeof children === "function" ? children(current) : children}
 			</div>
 

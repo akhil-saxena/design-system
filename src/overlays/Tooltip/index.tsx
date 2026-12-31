@@ -6,6 +6,7 @@ import {
 	type FocusEvent as ReactFocusEvent,
 	type MouseEvent as ReactMouseEvent,
 	type ReactNode,
+	type Ref,
 	cloneElement,
 	isValidElement,
 	useCallback,
@@ -16,6 +17,7 @@ import {
 	useState,
 } from "react";
 import { DSPortal } from "../../_internals/DSPortal";
+import { useComposedRefs } from "../../hooks/useComposedRefs";
 import { useDismiss } from "../../hooks/useDismiss";
 export type TooltipPlacement = "auto" | "top" | "right" | "bottom" | "left";
 
@@ -35,6 +37,8 @@ export interface TooltipProps {
 }
 
 const GAP = 6;
+/** Time for the pointer to cross the gap from the trigger onto the tooltip. */
+const CLOSE_DELAY = 100;
 
 /**
  * Tooltip - overlay micro-primitive (DS-32).
@@ -78,6 +82,11 @@ export function Tooltip({ content, placement = "auto", delay = 150, children }: 
 	const triggerRef = useRef<HTMLElement | null>(null);
 	const timerRef = useRef<number | null>(null);
 
+	const composedTriggerRef = useComposedRefs<HTMLElement>(
+		triggerRef,
+		(child.props as { ref?: Ref<HTMLElement> }).ref,
+	);
+
 	const [isOpen, setIsOpen] = useState(false);
 	const [pos, setPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
 	// Callback ref tracked as state so useLayoutEffect re-runs once DSPortal
@@ -106,6 +115,14 @@ export function Tooltip({ content, placement = "auto", delay = 150, children }: 
 		setIsOpen(false);
 	}, [clearTimer]);
 
+	const scheduleClose = useCallback(() => {
+		clearTimer();
+		timerRef.current = window.setTimeout(() => {
+			setIsOpen(false);
+			timerRef.current = null;
+		}, CLOSE_DELAY);
+	}, [clearTimer]);
+
 	// Compose event handlers - consumer's existing handlers run FIRST, then ours.
 	const handleMouseEnter = (e: ReactMouseEvent<HTMLElement>) => {
 		child.props.onMouseEnter?.(e);
@@ -113,7 +130,7 @@ export function Tooltip({ content, placement = "auto", delay = 150, children }: 
 	};
 	const handleMouseLeave = (e: ReactMouseEvent<HTMLElement>) => {
 		child.props.onMouseLeave?.(e);
-		close();
+		scheduleClose();
 	};
 	const handleFocus = (e: ReactFocusEvent<HTMLElement>) => {
 		child.props.onFocus?.(e);
@@ -129,7 +146,8 @@ export function Tooltip({ content, placement = "auto", delay = 150, children }: 
 	// visibly "jumps" from (0,0) to its computed position.
 	// Resolve "auto" placement based on viewport space around the trigger.
 	// Picks the side with the most room. Priority order: top → bottom → right → left.
-	const [autoPlacement, setAutoPlacement] = useState<Exclude<TooltipPlacement, "auto">>("top");
+	const [resolvedPlacement, setResolvedPlacement] =
+		useState<Exclude<TooltipPlacement, "auto">>("top");
 
 	useLayoutEffect(() => {
 		if (!isOpen || !triggerRef.current || !surfaceEl) return;
@@ -138,6 +156,18 @@ export function Tooltip({ content, placement = "auto", delay = 150, children }: 
 
 		// Resolve placement: if "auto", pick the side with most space that fits the surface.
 		let resolved: Exclude<TooltipPlacement, "auto"> = placement === "auto" ? "top" : placement;
+		// A named side is a preference. With no room there the edge clamp below pushed
+		// the tooltip back over its own trigger, so it moves to the other side.
+		if (placement !== "auto" && sRect.height > 0) {
+			const room = {
+				top: tRect.top - sRect.height - GAP,
+				bottom: window.innerHeight - tRect.bottom - sRect.height - GAP,
+				left: tRect.left - sRect.width - GAP,
+				right: window.innerWidth - tRect.right - sRect.width - GAP,
+			};
+			const opposite = { top: "bottom", bottom: "top", left: "right", right: "left" } as const;
+			if (room[placement] < 0 && room[opposite[placement]] >= 0) resolved = opposite[placement];
+		}
 		if (placement === "auto") {
 			const vw = window.innerWidth;
 			const vh = window.innerHeight;
@@ -162,8 +192,8 @@ export function Tooltip({ content, placement = "auto", delay = 150, children }: 
 				else if (max === spaceRight) resolved = "right";
 				else resolved = "left";
 			}
-			setAutoPlacement(resolved);
 		}
+		setResolvedPlacement(resolved);
 
 		let top = 0;
 		let left = 0;
@@ -188,11 +218,11 @@ export function Tooltip({ content, placement = "auto", delay = 150, children }: 
 		// Clamp to viewport edges so tooltip never exits the screen.
 		const MARGIN = 8;
 		top = Math.max(
-			MARGIN,
+			window.scrollY + MARGIN,
 			Math.min(top, window.scrollY + window.innerHeight - sRect.height - MARGIN),
 		);
 		left = Math.max(
-			MARGIN,
+			window.scrollX + MARGIN,
 			Math.min(left, window.scrollX + window.innerWidth - sRect.width - MARGIN),
 		);
 		setPos({ top, left });
@@ -200,7 +230,7 @@ export function Tooltip({ content, placement = "auto", delay = 150, children }: 
 
 	// Render `data-placement` reflects the resolved value (auto → concrete) so
 	// CSS arrow / styling hooks always have a usable value.
-	const renderedPlacement = placement === "auto" ? autoPlacement : placement;
+	const renderedPlacement = resolvedPlacement;
 
 	// Cleanup any pending open-timer on unmount.
 	useEffect(() => () => clearTimer(), [clearTimer]);
@@ -224,21 +254,18 @@ export function Tooltip({ content, placement = "auto", delay = 150, children }: 
 	// (WCAG 1.4.13 "hoverable"). Entering the surface cancels any pending close
 	// timer; leaving it closes the tooltip.
 	const handleSurfaceMouseEnter = () => clearTimer();
-	const handleSurfaceMouseLeave = () => close();
+	const handleSurfaceMouseLeave = () => scheduleClose();
 
 	const trigger = cloneElement(child, {
-		// v2.0 simplification: consumer's ref is NOT preserved (deferred to v2.1
-		// via useComposedRefs integration). Most leaf-button triggers don't pass
-		// refs, so this is acceptable for the 90% case.
-		ref: (node: HTMLElement | null) => {
-			triggerRef.current = node;
-		},
+		ref: composedTriggerRef,
 		onMouseEnter: handleMouseEnter,
 		onMouseLeave: handleMouseLeave,
 		onFocus: handleFocus,
 		onBlur: handleBlur,
-		// When open, our id wins; when closed, preserve consumer's existing one.
-		"aria-describedby": isOpen ? tooltipId : child.props["aria-describedby"],
+		// Added to the trigger's own description, not swapped in for it.
+		"aria-describedby":
+			[child.props["aria-describedby"], isOpen ? tooltipId : null].filter(Boolean).join(" ") ||
+			undefined,
 	} as Partial<HTMLAttributes<HTMLElement>> & { ref: (node: HTMLElement | null) => void });
 
 	return (

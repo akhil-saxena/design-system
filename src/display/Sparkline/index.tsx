@@ -37,20 +37,22 @@ export function Sparkline({
 
 	const min = Math.min(...data);
 	const max = Math.max(...data);
-	const range = max - min || 1;
+	const range = max - min;
+	// A flat series runs through the middle; along the bottom edge it read as zero.
+	const yOf = (v: number) =>
+		range === 0 ? height / 2 : height - ((v - min) / range) * (height - 4) - 2;
 
 	const points = data
 		.map((v, i) => {
 			const x = (i / (data.length - 1)) * width;
-			const y = height - ((v - min) / range) * (height - 4) - 2;
-			return `${x},${y}`;
+			return `${x},${yOf(v)}`;
 		})
 		.join(" ");
 
 	const fillPath = `M0,${height} L${points} L${width},${height} Z`;
 
 	const last = data[data.length - 1]!;
-	const dotY = height - ((last - min) / range) * (height - 4) - 2;
+	const dotY = yOf(last);
 
 	return (
 		<svg
@@ -59,7 +61,8 @@ export function Sparkline({
 			height={height}
 			viewBox={`0 0 ${width} ${height}`}
 			className={className}
-			style={{ display: "block", ...style }}
+			// The end dot is centred on the right edge; clipping cut it in half.
+			style={{ display: "block", overflow: "visible", ...style }}
 			role="img"
 			aria-label={ariaLabel}
 			{...rest}

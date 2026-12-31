@@ -10,8 +10,10 @@ import {
 	useState,
 } from "react";
 import { DSPortal } from "../../_internals/DSPortal";
-import { isDarkContext } from "../../_internals/darkContext";
+import { needsDarkWrapper } from "../../_internals/darkContext";
 import { smartAnchorPos } from "../../_internals/floatingPos";
+import { moveFocusWithArrows } from "../../_internals/menuKeys";
+import { usePortalFocusBridge } from "../../_internals/usePortalFocusBridge";
 import { useClickOutside } from "../../hooks/useClickOutside";
 import { useComposedRefs } from "../../hooks/useComposedRefs";
 import { useDismiss } from "../../hooks/useDismiss";
@@ -99,6 +101,10 @@ export function Popover({
 	// the same element without displacing it.
 	const composedPanelRef = useComposedRefs<HTMLDivElement>(setPanelRef, ref);
 
+	// Tab from the anchor goes into the panel, and closing with focus inside returns it
+	// to the anchor instead of dropping it on <body>.
+	usePortalFocusBridge(anchorRef, panel, open);
+
 	const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
 
 	// Position computation: auto-flip + viewport clamp via smartAnchorPos.
@@ -144,8 +150,17 @@ export function Popover({
 		};
 	}, [open, recompute]);
 
-	// Outside-click dismissal (panelRef only - clicks on anchor handled by consumer).
-	useClickOutside(panelRef, () => onOpenChange(false), open);
+	// Outside-click dismissal. A press on the anchor is left to the consumer's own
+	// toggle: closing here on mousedown and letting the click toggle it open again
+	// made a trigger unable to close its own popover.
+	useClickOutside(
+		panelRef,
+		(e) => {
+			if (anchorRef.current?.contains(e.target as Node)) return;
+			onOpenChange(false);
+		},
+		open,
+	);
 
 	// Escape dismissal - listener installed only while open.
 	useDismiss(
@@ -155,7 +170,7 @@ export function Popover({
 
 	if (!open) return null;
 
-	const isDarkCtx = isDarkContext(anchorRef.current);
+	const isDarkCtx = needsDarkWrapper(anchorRef.current);
 
 	const popoverEl = (
 		<div
@@ -204,23 +219,26 @@ export interface ContextMenuProps extends Omit<PopoverProps, "children" | "varia
 export function ContextMenu({ items, onOpenChange, ...rest }: ContextMenuProps) {
 	return (
 		<Popover {...rest} variant="contextmenu" onOpenChange={onOpenChange}>
-			{items.map((item, idx) => (
-				<button
-					key={`${item.label}-${idx}`}
-					type="button"
-					className="ds-atom-popover-item"
-					data-tone={item.variant === "danger" ? "danger" : undefined}
-					disabled={item.disabled}
-					onClick={() => {
-						if (item.disabled) return;
-						item.onSelect();
-						onOpenChange(false);
-					}}
-				>
-					{item.icon ? <span aria-hidden="true">{item.icon}</span> : null}
-					{item.label}
-				</button>
-			))}
+			<div role="menu" tabIndex={-1} onKeyDown={moveFocusWithArrows}>
+				{items.map((item, idx) => (
+					<button
+						key={`${item.label}-${idx}`}
+						type="button"
+						role="menuitem"
+						className="ds-atom-popover-item"
+						data-tone={item.variant === "danger" ? "danger" : undefined}
+						disabled={item.disabled}
+						onClick={() => {
+							if (item.disabled) return;
+							item.onSelect();
+							onOpenChange(false);
+						}}
+					>
+						{item.icon ? <span aria-hidden="true">{item.icon}</span> : null}
+						{item.label}
+					</button>
+				))}
+			</div>
 		</Popover>
 	);
 }

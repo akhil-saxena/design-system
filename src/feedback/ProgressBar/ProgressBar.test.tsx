@@ -68,4 +68,9 @@ describe("ProgressBar", () => {
 		expect(ref.current).toBeInstanceOf(HTMLDivElement);
 		expect(ref.current).toHaveAttribute("role", "progressbar");
 	});
+
+	it("reads a value that is not a number as 0", () => {
+		render(<ProgressBar value={Number.NaN} />);
+		expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
+	});
 });

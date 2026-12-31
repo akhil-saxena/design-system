@@ -10,6 +10,11 @@ import {
 	useState,
 } from "react";
 import { DSPortal } from "../../_internals/DSPortal";
+import {
+	type PausableTimer,
+	startPausableTimer,
+	useHoldWhileInUse,
+} from "../../_internals/pausableTimer";
 import { X } from "../../icons";
 import { IconButton } from "../../inputs/IconButton";
 
@@ -43,13 +48,14 @@ export interface SnackbarAction {
 
 export interface SnackbarOptions {
 	/** Auto-dismiss after `duration` ms. Default 5000 (longer than Toast — the
-	 * user needs time to read + click the action). Pass `Infinity` to disable. */
+	 * user needs time to read + click the action). Pass `Infinity` to disable.
+	 * The countdown waits while the snackbar is hovered or holds focus. */
 	duration?: number;
 	/** Optional inline action (UNDO / RETRY / etc.). Rendered to the right of
 	 * the message. Clicking it fires `onClick` then dismisses the snackbar. */
 	action?: SnackbarAction;
-	/** Visual tone. `"neutral"` (default) for confirmations; `"success"` /
-	 * `"error"` add a left-border accent without changing the ink fill. */
+	/** Visual tone. `"neutral"` (default) for confirmations; the others add a
+	 * coloured left edge without changing the ink fill. */
 	tone?: SnackbarTone;
 	/** Show the explicit dismiss "✕" affordance.
 	 *
@@ -140,17 +146,15 @@ export interface SnackbarProviderProps {
  */
 export function SnackbarProvider({ children, bottomOffset }: SnackbarProviderProps) {
 	const [entry, setEntry] = useState<SnackbarEntry | null>(null);
-	const dismissTimer = useRef<number | null>(null);
+	const dismissTimer = useRef<PausableTimer | null>(null);
 
 	// Stable identity: it only touches a ref, so it has no dependencies. It was a
 	// plain function re-created every render and then referenced from three
 	// hooks without being declared, which made those hooks' dependency lists
 	// dishonest even though the ref access happened to be safe.
 	const clearTimer = useCallback(() => {
-		if (dismissTimer.current !== null) {
-			window.clearTimeout(dismissTimer.current);
-			dismissTimer.current = null;
-		}
+		dismissTimer.current?.clear();
+		dismissTimer.current = null;
 	}, []);
 
 	const scheduleRemoval = useCallback(() => {
@@ -159,8 +163,16 @@ export function SnackbarProvider({ children, bottomOffset }: SnackbarProviderPro
 		}, SLIDE_OUT_MS);
 	}, []);
 
+	// The id on screen, readable outside a state updater.
+	const currentId = useRef<number | null>(null);
+	currentId.current = entry?.id ?? null;
+
 	const startDismiss = useCallback(
 		(id: number) => {
+			// A stale id belongs to a snackbar that has already been replaced. It must not
+			// touch the current one's timer: clearing it left a snackbar with an action
+			// and no close button on screen for good.
+			if (currentId.current !== id) return;
 			clearTimer();
 			setEntry((prev) => {
 				if (!prev || prev.id !== id || prev.dismissing) return prev;
@@ -191,7 +203,7 @@ export function SnackbarProvider({ children, bottomOffset }: SnackbarProviderPro
 				dismissing: false,
 			});
 			if (Number.isFinite(duration)) {
-				dismissTimer.current = window.setTimeout(() => startDismiss(id), duration);
+				dismissTimer.current = startPausableTimer(() => startDismiss(id), duration);
 			}
 			return id;
 		},
@@ -218,7 +230,7 @@ export function SnackbarProvider({ children, bottomOffset }: SnackbarProviderPro
 			{children}
 			{entry ? (
 				<DSPortal>
-					<div
+					<section
 						className="ds-atom-snackbar-region"
 						aria-label="Action confirmations"
 						style={
@@ -230,16 +242,21 @@ export function SnackbarProvider({ children, bottomOffset }: SnackbarProviderPro
 						}
 					>
 						<SnackbarNode
+							// A new message is a new element, so its entrance and countdown restart.
+							key={entry.id}
 							entry={entry}
+							onHold={() => dismissTimer.current?.pause()}
+							onRelease={() => dismissTimer.current?.resume()}
 							onAction={() => {
-								if (entry.action) {
+								// A double click must not undo twice while it slides out.
+								if (entry.action && !entry.dismissing) {
 									entry.action.onClick();
 									startDismiss(entry.id);
 								}
 							}}
 							onDismiss={() => startDismiss(entry.id)}
 						/>
-					</div>
+					</section>
 				</DSPortal>
 			) : null}
 		</SnackbarContext.Provider>
@@ -250,15 +267,17 @@ interface SnackbarNodeProps {
 	entry: SnackbarEntry;
 	onAction: () => void;
 	onDismiss: () => void;
+	onHold: () => void;
+	onRelease: () => void;
 }
 
-// Tone-tinted bar colors. Neutral uses a subtle cream wash (the snackbar fill
-// is solid `--ink`); success/error pick up their accent tokens.
+// Bar colours, on a fill of solid `--ink`. Neutral and warning use the vivid amber:
+// under a monochrome brand the plain accent IS the ink, so the bar would vanish.
 const PROGRESS_COLOR: Record<SnackbarTone, string> = {
-	neutral: "var(--amber)",
+	neutral: "var(--amber-vivid)",
 	info: "var(--blue)",
 	success: "var(--green)",
-	warning: "var(--amber-d)",
+	warning: "var(--amber-vivid)",
 	error: "var(--red)",
 };
 
@@ -271,6 +290,10 @@ const PROGRESS_STYLE = `
 	from { transform: scaleX(1); }
 	to { transform: scaleX(0); }
 }
+.ds-atom-snackbar:hover .ds-atom-snackbar-progress,
+.ds-atom-snackbar:focus-within .ds-atom-snackbar-progress {
+	animation-play-state: paused !important;
+}
 @media (prefers-reduced-motion: reduce) {
 	.ds-atom-snackbar-progress {
 		animation: none !important;
@@ -279,7 +302,8 @@ const PROGRESS_STYLE = `
 }
 `;
 
-function SnackbarNode({ entry, onAction, onDismiss }: SnackbarNodeProps) {
+function SnackbarNode({ entry, onAction, onDismiss, onHold, onRelease }: SnackbarNodeProps) {
+	const hold = useHoldWhileInUse(onHold, onRelease);
 	const role = entry.tone === "error" ? "alert" : "status";
 	const ariaLive = role === "alert" ? "assertive" : "polite";
 	// Only render the depleting bar when explicitly requested AND there is a
@@ -293,6 +317,7 @@ function SnackbarNode({ entry, onAction, onDismiss }: SnackbarNodeProps) {
 			data-dismissing={entry.dismissing ? "true" : undefined}
 			role={role}
 			aria-live={ariaLive}
+			{...hold}
 			// position/overflow set inline (primitives.css is off-limits) so the
 			// absolutely-positioned bar clips to the snackbar's rounded corners.
 			style={showProgress ? { position: "relative", overflow: "hidden" } : undefined}

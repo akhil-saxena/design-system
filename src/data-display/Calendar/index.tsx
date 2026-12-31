@@ -117,8 +117,16 @@ const MONTH_NAMES = [
 
 // ─── Pure helpers ─────────────────────────────────────────────────────────
 
+/**
+ * A date-only string ("2026-03-10") means that calendar day wherever the reader is.
+ * `new Date("2026-03-10")` is midnight UTC, which is still the 9th in New York and
+ * 05:30 on the 10th in India, so the event landed on the wrong day or in an hour slot.
+ */
 function toDate(d: Date | string): Date {
-	return d instanceof Date ? d : new Date(d);
+	if (d instanceof Date) return d;
+	const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
+	if (dateOnly) return new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]));
+	return new Date(d);
 }
 
 function sameDay(a: Date, b: Date): boolean {
@@ -283,9 +291,7 @@ function CalendarChip({ ev, date }: { ev: CalendarEvent; date: Date }) {
 					</div>
 					<span style={{ fontSize: 12, color: "var(--ink-3)", fontFamily: "var(--font-mono)" }}>
 						{fmt(date)}
-						{ev.endDate && ev.endDate > date
-							? ` – ${fmt(ev.endDate instanceof Date ? ev.endDate : new Date(ev.endDate))}`
-							: ""}
+						{ev.endDate && toDate(ev.endDate) > date ? ` – ${fmt(toDate(ev.endDate))}` : ""}
 					</span>
 				</div>
 			</HoverCard>
@@ -334,6 +340,12 @@ function CalendarRoot(props: CalendarProps, ref: React.Ref<HTMLDivElement>) {
 	const [viewMonth, setViewMonth] = useState<Date>(() => {
 		return selectedDate ?? new Date();
 	});
+	// A new selection from the parent moves the view to it. Navigation then moves the
+	// view on its own, and every view (header, grid, day list) reads this one date.
+	const selectedTime = selectedDate?.getTime();
+	useEffect(() => {
+		if (selectedTime !== undefined) setViewMonth(new Date(selectedTime));
+	}, [selectedTime]);
 
 	// Also honours nowOverride: the "today" ring is clock-derived, so without this
 	// every Calendar visual baseline silently rots the next day — the highlighted
@@ -414,6 +426,7 @@ function CalendarRoot(props: CalendarProps, ref: React.Ref<HTMLDivElement>) {
 		onViewMonthChange: setViewMonth,
 		selectedDate,
 		enabled: view === "month",
+		weekStart,
 	});
 	const weekdayLabels = useMemo(() => getWeekDayLabels(weekStart, "narrow"), [weekStart]);
 	const weekdayShortLabels = useMemo(() => getWeekDayLabels(weekStart, "short"), [weekStart]);
@@ -440,7 +453,9 @@ function CalendarRoot(props: CalendarProps, ref: React.Ref<HTMLDivElement>) {
 	const weekDays = useMemo(() => getWeekDays(weekStartDate), [weekStartDate]);
 
 	// ── Day view data ──
-	const focusDate = selectedDate ?? viewMonth;
+	// The day shown is the day in the header. It used to prefer `selectedDate`, so
+	// pressing Next changed the heading while the list kept showing the selected day.
+	const focusDate = viewMonth;
 
 	return (
 		<div
@@ -490,6 +505,7 @@ function CalendarRoot(props: CalendarProps, ref: React.Ref<HTMLDivElement>) {
 						role="grid"
 						className="ds-atom-calendar-month"
 						onKeyDown={dateGrid.onKeyDown}
+						onFocus={dateGrid.onFocus}
 					>
 						{/* biome-ignore lint/a11y/useSemanticElements: role="row" on <div> groups the column-header cells into a logical grid row per APG */}
 						{/* biome-ignore lint/a11y/useFocusableInteractive: header row is a grouping element - individual <th>-equivalent cells are not keyboard targets */}

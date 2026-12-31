@@ -1,5 +1,5 @@
-import type { Meta, StoryObj } from "@storybook/react";
-import { useState } from "react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { type ComponentProps, useState } from "react";
 import { Sheet } from ".";
 import { Badge } from "../../inputs/Badge";
 import { Button } from "../../inputs/Button";
@@ -83,20 +83,20 @@ const meta: Meta<typeof Sheet> = {
 		},
 	},
 	argTypes: {
-		open: { control: "boolean", description: "Controls visibility." },
-		onClose: { control: false },
+		open: { control: false, description: "Controls visibility." },
+		onClose: { control: false, description: "Called when the sheet wants to close." },
 		side: {
 			control: "select",
 			options: ["right", "left"],
 			description: "Which edge the panel slides in from.",
 		},
-		title: { control: false },
-		description: { control: "text" },
-		footer: { control: false },
-		children: { control: false },
-		closeOnBackdropClick: { control: "boolean" },
-		className: { control: false },
-		style: { control: false },
+		title: { control: false, description: "The heading." },
+		description: { control: "text", description: "A short line above the content." },
+		footer: { control: false, description: "Actions fixed at the bottom." },
+		children: { control: false, description: "The content." },
+		closeOnBackdropClick: { control: "boolean", description: "Closes on a click outside." },
+		className: { control: false, description: "Extra class on the panel." },
+		style: { control: false, description: "Inline styles for the panel." },
 	},
 };
 export default meta;
@@ -104,12 +104,12 @@ type Story = StoryObj<typeof Sheet>;
 
 // ─── Demo components ──────────────────────────────────────────────────────────
 
-function DefaultDemo() {
+function DefaultDemo(args: Partial<ComponentProps<typeof Sheet>>) {
 	const [open, setOpen] = useState(false);
 	return (
 		<>
 			<Button onClick={() => setOpen(true)}>Open from right</Button>
-			<Sheet open={open} onClose={() => setOpen(false)} title="Item details">
+			<Sheet title="Item details" {...args} open={open} onClose={() => setOpen(false)}>
 				<div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
 					<div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
 						<Badge tone="info">Engineering</Badge>
@@ -206,12 +206,13 @@ export const Default: Story = {
 			source: { code: SRC.Default },
 		},
 	},
-	render: () => <DefaultDemo />,
+	render: (args) => <DefaultDemo {...args} />,
 };
 
 export const LeftSide: Story = {
 	name: "Left side",
 	parameters: {
+		controls: { disable: true },
 		docs: {
 			description: {
 				story:
@@ -226,6 +227,7 @@ export const LeftSide: Story = {
 export const WithFooter: Story = {
 	name: "With footer",
 	parameters: {
+		controls: { disable: true },
 		docs: {
 			description: {
 				story:
@@ -239,8 +241,9 @@ export const WithFooter: Story = {
 
 export const MobileFullWidth: Story = {
 	name: "Mobile full width",
+	globals: { viewport: { value: "mobile" } },
 	parameters: {
-		viewport: { defaultViewport: "iphone6" },
+		controls: { disable: true },
 		docs: {
 			description: {
 				story: "On viewports under 640 px the sheet auto-fills the screen via CSS media query.",
@@ -255,6 +258,7 @@ export const DarkMode: Story = {
 	globals: { theme: "dark" },
 	name: "Dark mode",
 	parameters: {
+		controls: { disable: true },
 		docs: {
 			description: { story: "Sheet on a dark surface - panel follows dark tokens." },
 			source: { code: SRC.DarkMode },

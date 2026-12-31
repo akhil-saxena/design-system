@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect } from "react";
 import { CopyToClipboard } from ".";
 const SRC = {
@@ -46,14 +46,15 @@ const meta: Meta<typeof CopyToClipboard> = {
 		},
 		onCopy: { control: false, description: "Called after a successful clipboard write." },
 		onError: { control: false, description: "Called when the clipboard API fails." },
-		className: { control: false },
-		style: { control: false },
+		className: { control: false, description: "Extra class on the root element." },
+		style: { control: false, description: "Inline styles for the root element." },
 	},
 };
 
 export default meta;
 type Story = StoryObj<typeof CopyToClipboard>;
 
+/** Click to copy. The icon turns into a tick for two seconds. */
 export const Default: Story = {
 	args: {
 		value: "tok_live_xxxxxxxxxxxx",
@@ -144,6 +145,7 @@ export const ErrorFallback: Story = {
 	render: () => <ErrorFallbackDemo />,
 };
 
+/** On a dark page. */
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
 	parameters: { docs: { source: { code: SRC.DarkMode } } },

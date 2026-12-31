@@ -13,7 +13,7 @@ export interface ProgressBarProps extends HTMLAttributes<HTMLDivElement> {
 	 * @default false
 	 */
 	loading?: boolean;
-	/** Accessible label; string values also render visually above the bar. */
+	/** What is in progress, for screen readers. Text only; it is not shown on screen. */
 	label?: ReactNode;
 }
 
@@ -32,7 +32,7 @@ const baseStyle: CSSProperties = {
  *   <ProgressBar loading />                              // 3-dot pulse
  *
  * Determinate: track + solid amber fill (var(--amber)); fill width transitions
- * over 500ms ease-out. role="progressbar"
+ * over 200ms. role="progressbar"
  * with aria-valuenow / aria-valuemin / aria-valuemax wired.
  *
  * Loading: 3-dot pulse animation (handoff visual). role="status"; aria-live="polite";
@@ -45,7 +45,7 @@ export const ProgressBar = forwardRef<HTMLDivElement, ProgressBarProps>(function
 	ref,
 ) {
 	const safeMax = max <= 0 ? 100 : max;
-	const clamped = Math.max(0, Math.min(safeMax, value));
+	const clamped = Math.max(0, Math.min(safeMax, Number.isFinite(value) ? value : 0));
 	const pct = (clamped / safeMax) * 100;
 
 	if (loading) {

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { describe, expect, it } from "vitest";
 import { Avatar, AvatarStack, deriveGradient, deriveInitials, deriveSolidColor } from ".";
@@ -337,5 +337,19 @@ describe("Avatar — palette contrast", () => {
 		for (let i = 0; i < 200; i++) seen.add(deriveSolidColor(`user-${i}`));
 		const failures = [...seen].filter((c) => ratio(c) < 4.5);
 		expect(failures).toEqual([]);
+	});
+
+	it("falls back to initials when the image fails, and tries a new address", () => {
+		const { container, rerender } = render(<Avatar name="Ada Lovelace" src="/broken.png" />);
+		fireEvent.error(container.querySelector("img") as HTMLImageElement);
+		expect(container.querySelector("img")).toBeNull();
+		expect(container.textContent).toBe("AL");
+		rerender(<Avatar name="Ada Lovelace" src="/works.png" />);
+		expect(container.querySelector("img")?.getAttribute("src")).toBe("/works.png");
+	});
+
+	it("does not clip the presence dot when it shows an image", () => {
+		const { container } = render(<Avatar name="Ada" src="/a.png" presence="online" />);
+		expect((container.firstElementChild as HTMLElement).style.overflow).toBe("");
 	});
 });

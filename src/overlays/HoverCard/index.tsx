@@ -11,8 +11,9 @@ import {
 	useState,
 } from "react";
 import { DSPortal } from "../../_internals/DSPortal";
-import { isDarkContext } from "../../_internals/darkContext";
+import { needsDarkWrapper } from "../../_internals/darkContext";
 import { smartAnchorPos } from "../../_internals/floatingPos";
+import { usePortalFocusBridge } from "../../_internals/usePortalFocusBridge";
 import { useClickOutside } from "../../hooks/useClickOutside";
 import { useComposedRefs } from "../../hooks/useComposedRefs";
 import { useDismiss } from "../../hooks/useDismiss";
@@ -39,6 +40,8 @@ export interface HoverCardProps {
 	 * @default 150
 	 */
 	closeDelay?: number;
+	/** Name for screen readers. */
+	ariaLabel?: string;
 	/** Additional className applied to the panel root element. */
 	className?: string;
 	/**
@@ -76,6 +79,7 @@ export function HoverCard({
 	offset = 8,
 	openDelay = 300,
 	closeDelay = 150,
+	ariaLabel,
 	className,
 	ref,
 }: HoverCardProps) {
@@ -93,6 +97,12 @@ export function HoverCard({
 	// positioning need the live node); composing lets a consumer's ref observe
 	// the same element without displacing it.
 	const composedPanelRef = useComposedRefs<HTMLDialogElement>(setPanelRef, ref);
+
+	// Tab from the anchor goes into the card. Without this it went to the next control
+	// on the page, the card closed, and its actions could not be reached by keyboard.
+	// Focus return is left to `dismiss` below, which also has to stop the anchor's
+	// focusin from reopening the card.
+	usePortalFocusBridge(anchorRef, panelEl, open, { restoreFocus: false });
 
 	const openTimerRef = useRef<number | null>(null);
 	const closeTimerRef = useRef<number | null>(null);
@@ -114,8 +124,8 @@ export function HoverCard({
 	}, []);
 
 	// Compute position via smartAnchorPos after panel mounts - gives us real panel rect.
-	useLayoutEffect(() => {
-		if (!open || !panelEl || !anchorRef.current) return;
+	const place = useCallback(() => {
+		if (!panelEl || !anchorRef.current) return;
 		const a = anchorRef.current.getBoundingClientRect();
 		const p = panelEl.getBoundingClientRect();
 		const side = placement.startsWith("top") ? "top" : "bottom";
@@ -128,7 +138,20 @@ export function HoverCard({
 			offset,
 		);
 		setPosition({ top, left });
-	}, [open, panelEl, anchorRef, placement, offset]);
+	}, [panelEl, anchorRef, placement, offset]);
+
+	// Also on scroll and resize: the card is fixed to the window, so without this a
+	// pinned card stayed behind while its anchor scrolled away.
+	useLayoutEffect(() => {
+		if (!open) return;
+		place();
+		window.addEventListener("scroll", place, true);
+		window.addEventListener("resize", place);
+		return () => {
+			window.removeEventListener("scroll", place, true);
+			window.removeEventListener("resize", place);
+		};
+	}, [open, place]);
 
 	useEffect(() => {
 		const anchor = anchorRef.current;
@@ -287,13 +310,14 @@ export function HoverCard({
 		}, closeDelay);
 	}
 
-	const isDark = isDarkContext(anchorRef.current);
+	const isDark = needsDarkWrapper(anchorRef.current);
 
 	const cardEl = (
 		<dialog
 			ref={composedPanelRef}
 			open
 			className={["ds-atom-hovercard", className].filter(Boolean).join(" ")}
+			aria-label={ariaLabel}
 			data-placement={placement}
 			data-pinned={pinned ? "true" : "false"}
 			style={style}

@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { Wizard, type WizardStep } from ".";
 import { Button } from "../../inputs/Button";
@@ -55,9 +55,10 @@ export default meta;
 type Story = StoryObj<typeof Wizard>;
 
 // ─── ThreeStepForm ────────────────────────────────────────────────────────────
+/** The first step needs a name before Next works. */
 export const ThreeStepForm: Story = {
 	name: "Three Step Form (with validation)",
-	render: () => {
+	render: (args) => {
 		// eslint-disable-next-line react-hooks/rules-of-hooks
 		const [name, setName] = useState("");
 		// eslint-disable-next-line react-hooks/rules-of-hooks
@@ -111,7 +112,7 @@ export const ThreeStepForm: Story = {
 
 		return (
 			<div style={{ maxWidth: 560 }}>
-				<Wizard steps={steps} onComplete={() => setDone(true)}>
+				<Wizard {...args} steps={steps} onComplete={() => setDone(true)}>
 					{(step) => {
 						if (step === 0) {
 							return (
@@ -177,7 +178,9 @@ export const ThreeStepForm: Story = {
 };
 
 // ─── TwoStepNoValidation ──────────────────────────────────────────────────────
+/** Every step can be passed freely. */
 export const TwoStepNoValidation: Story = {
+	parameters: { controls: { disable: true } },
 	name: "Two Steps (no validation)",
 	render: () => {
 		// eslint-disable-next-line react-hooks/rules-of-hooks
@@ -214,7 +217,9 @@ export const TwoStepNoValidation: Story = {
 };
 
 // ─── VerticalOrientation ──────────────────────────────────────────────────────
+/** Steps listed top to bottom. */
 export const VerticalOrientation: Story = {
+	parameters: { controls: { disable: true } },
 	name: "Vertical Orientation",
 	render: () => {
 		const steps: WizardStep[] = [
@@ -248,7 +253,9 @@ export const VerticalOrientation: Story = {
 };
 
 // ─── Dark ─────────────────────────────────────────────────────────────────────
+/** On a dark page. */
 export const Dark: Story = {
+	parameters: { controls: { disable: true } },
 	globals: { theme: "dark" },
 	name: "Dark Mode",
 	render: () => {

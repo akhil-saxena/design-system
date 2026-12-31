@@ -1,4 +1,12 @@
-import { type ReactNode, type Ref, useCallback, useEffect, useRef, useState } from "react";
+import {
+	type ReactNode,
+	type Ref,
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 import { useClickOutside } from "../../hooks/useClickOutside";
 import { useComposedRefs } from "../../hooks/useComposedRefs";
 import { useDismiss } from "../../hooks/useDismiss";
@@ -145,20 +153,59 @@ export function InlineConfirm({
 		startTimer(remainingRef.current);
 	}, [pending, autoCancelMs, startTimer]);
 
+	// Swapping the trigger for the row (and back) unmounts whatever held focus, which
+	// dropped a keyboard user at the top of the page. `focusPlan` says what to focus once
+	// the swap has rendered. A mouse click asks for nothing: focusing the row would also
+	// hold the auto-cancel timer.
+	const focusPlan = useRef<"cancel" | { parent: Element; index: number } | null>(null);
+	const cancelRef = useRef<HTMLButtonElement>(null);
+	const planReturn = useCallback(() => {
+		const row = rowRef.current;
+		const parent = row?.parentElement;
+		if (!row || !parent || !row.contains(document.activeElement)) return;
+		focusPlan.current = { parent, index: Array.prototype.indexOf.call(parent.children, row) };
+	}, []);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: runs after each swap
+	useLayoutEffect(() => {
+		const plan = focusPlan.current;
+		focusPlan.current = null;
+		if (plan === "cancel") {
+			cancelRef.current?.focus();
+		} else if (plan) {
+			const el = plan.parent.children[plan.index];
+			const target = el?.matches("button, a[href]") ? el : el?.querySelector("button, a[href]");
+			(target as HTMLElement | null | undefined)?.focus();
+		}
+	}, [pending]);
+
 	const beginPending = useCallback(() => {
+		const active = document.activeElement;
+		if (active?.matches(":focus-visible")) focusPlan.current = "cancel";
+		// A fresh confirmation starts unhovered and unfocused. Answering the last one
+		// unmounted the row without a blur or mouseleave, so these stayed true and the
+		// auto-cancel timer never resumed.
+		isHoveringRef.current = false;
+		isFocusedRef.current = false;
 		setPending(true);
 		remainingRef.current = autoCancelMs;
 		startTimer(autoCancelMs);
 	}, [autoCancelMs, startTimer]);
 
+	// Cancelled from inside the row (the button or Escape), so focus goes back.
+	const dismiss = useCallback(() => {
+		planReturn();
+		cancel();
+	}, [planReturn, cancel]);
+
 	const handleConfirm = useCallback(() => {
 		clearTimer();
+		planReturn();
 		setPending(false);
 		onConfirm();
-	}, [clearTimer, onConfirm]);
+	}, [clearTimer, planReturn, onConfirm]);
 
 	// Escape cancels — topmost layer only, via the shared dismiss primitive.
-	useDismiss(pending, cancel);
+	useDismiss(pending, dismiss);
 
 	// Click-outside dismissal - uses the canonical useClickOutside hook
 	// (Popover line 95 pattern). Third arg `pending` gates the listener so
@@ -206,7 +253,7 @@ export function InlineConfirm({
 			}}
 		>
 			<span className="ds-atom-confirm-text">{promptText}</span>
-			<Button size="xs" variant="ghost" onClick={cancel}>
+			<Button ref={cancelRef} size="xs" variant="ghost" onClick={dismiss}>
 				{cancelLabel}
 			</Button>
 			<Button size="xs" variant={confirmVariant} onClick={handleConfirm}>

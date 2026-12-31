@@ -39,7 +39,7 @@ import { Field, useField } from "../../inputs/Field";
 
 /**
  * Optional per-option active colors. When set, the option uses these
- * foreground/background colors *while active* instead of the default amber
+ * foreground/background colors *while active* instead of the default accent
  * pill. Prefer DS CSS-var tokens (e.g. `var(--green)`). Inactive options are
  * unaffected and render with default styling.
  */
@@ -56,7 +56,7 @@ export interface SegmentedOption<T extends string = string> {
 	disabled?: boolean;
 	/**
 	 * Optional per-option active tone. When provided, the *active* segment
-	 * renders with `tone.fg` / `tone.activeBg` instead of the default amber.
+	 * renders with `tone.fg` / `tone.activeBg` instead of the default accent.
 	 * Omit for the standard styling (fully backward compatible).
 	 */
 	tone?: SegmentedTone;
@@ -175,7 +175,11 @@ function SegmentedControlInner<T extends string>(
 		>
 			{options.map((opt, i) => {
 				const isActive = opt.value === value;
-				const tabIndex = activeIndex >= 0 ? (isActive ? 0 : -1) : i === fallbackTabIndex ? 0 : -1;
+				// The selected option holds the tab stop unless it is disabled: a disabled
+				// button cannot be focused, which left the whole group out of the tab order.
+				const activeCanHoldFocus = activeIndex >= 0 && !options[activeIndex]?.disabled;
+				const holdsTabStop = activeCanHoldFocus ? isActive : i === fallbackTabIndex;
+				const tabIndex = holdsTabStop ? 0 : -1;
 				// Per-option tone only paints the ACTIVE segment; inactive options keep
 				// default styling. Inline styles win over the default
 				// .ds-atom-segmented-btn[data-active] CSS rule, so the standard

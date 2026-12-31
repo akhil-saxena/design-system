@@ -44,4 +44,14 @@ describe("Toggle", () => {
 		render(<Toggle label="Email notifications" />);
 		expect(screen.getByText("Email notifications")).toBeInTheDocument();
 	});
+
+	it("keeps the hint and error ids when the caller adds aria-describedby", () => {
+		render(<Toggle label="2FA" errorMessage="Required" aria-describedby="extra" />);
+		const input = screen.getByRole("switch");
+		const ids = (input.getAttribute("aria-describedby") ?? "").split(" ");
+		expect(ids).toContain("extra");
+		expect(ids.length).toBeGreaterThan(1);
+		expect(input).toHaveAttribute("aria-invalid", "true");
+		expect(input.dataset.error).toBe("true");
+	});
 });

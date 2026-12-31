@@ -27,6 +27,12 @@ export interface AutocompleteProps<T> {
 	 * @default "Search…"
 	 */
 	placeholder?: string;
+	/** Visible label above the field, wired to it. */
+	label?: ReactNode;
+	/** Accessible name, when there is no visible `label`. Falls back to the placeholder. */
+	ariaLabel?: string;
+	/** Disables the field and keeps the list closed. */
+	disabled?: boolean;
 	/** Additional className applied to the underlying `<input>` element. */
 	className?: string;
 	/** Inline styles applied to the underlying `<input>` element. */
@@ -90,6 +96,9 @@ export function Autocomplete<T>({
 	getItemKey,
 	renderItem,
 	placeholder = "Search…",
+	label,
+	ariaLabel,
+	disabled = false,
 	className,
 	style,
 	loading = false,
@@ -118,7 +127,10 @@ export function Autocomplete<T>({
 	const showCreate = open && !loading && !queryEmpty && items.length === 0 && !!onCreate;
 	const showNoResults = open && !loading && !queryEmpty && items.length === 0 && !onCreate;
 
-	const itemCount = showCreate ? 0 : displayed.length;
+	const itemCount = showCreate || loading ? 0 : displayed.length;
+	// The panel is shown only when it has something in it. `open` alone used to
+	// decide, so a cleared query with no recents opened an empty bordered box.
+	const panelOpen = open && !disabled && (loading || showCreate || showNoResults || itemCount > 0);
 
 	function handleFocus() {
 		if (queryEmpty && hasRecents) setOpen(true);
@@ -178,6 +190,25 @@ export function Autocomplete<T>({
 
 	const wiring = useField({ error, errorMessage, hint });
 
+	// Tabbing out of the field closes the list. Nothing did: the panel is portaled,
+	// so it stayed open over the page after focus had moved to the next field. Focus
+	// moving into the panel (the "add as new" button) keeps it open.
+	function handleBlur(e: React.FocusEvent<HTMLInputElement>) {
+		const next = e.relatedTarget as HTMLElement | null;
+		if (next?.closest(".ds-atom-dropdown")) return;
+		setOpen(false);
+	}
+
+	// Enter on a value that matches nothing creates it. DSDropdown leaves Enter alone
+	// when there is no option to pick, so inside a <form> it submitted the form with
+	// the "add as new" row still on screen.
+	function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+		if (e.key === "Enter" && showCreate) {
+			e.preventDefault();
+			handleCreate();
+		}
+	}
+
 	const content = (
 		<>
 			<TextInput
@@ -190,9 +221,15 @@ export function Autocomplete<T>({
 				// after spreading rest, so the attribute passed through here loses.
 				error={wiring.invalid}
 				aria-describedby={wiring.describedBy}
-				aria-expanded={open}
-				aria-controls={listId}
-				aria-activedescendant={open && itemCount > 0 ? optionId(activeIndex) : undefined}
+				id={wiring.controlId}
+				// A visible label names the field through <label for>; otherwise the
+				// placeholder is the fallback, so the combobox is never unnamed.
+				aria-label={label ? undefined : (ariaLabel ?? placeholder)}
+				disabled={disabled}
+				aria-expanded={panelOpen}
+				// Only while the listbox is in the document.
+				aria-controls={panelOpen && itemCount > 0 ? listId : undefined}
+				aria-activedescendant={panelOpen && itemCount > 0 ? optionId(activeIndex) : undefined}
 				placeholder={placeholder}
 				value={value}
 				onChange={(e) => {
@@ -201,11 +238,14 @@ export function Autocomplete<T>({
 					setActiveIndex(0);
 				}}
 				onFocus={handleFocus}
+				onBlur={handleBlur}
+				onKeyDown={handleKeyDown}
 				style={style}
 			/>
 			<DSDropdown
 				anchorRef={inputRef}
-				open={open}
+				open={panelOpen}
+				keepAnchorFocus
 				onOpenChange={setOpen}
 				activeIndex={activeIndex}
 				onActiveIndexChange={setActiveIndex}
@@ -233,10 +273,10 @@ export function Autocomplete<T>({
 		</>
 	);
 
-	if (!hint && !errorMessage) return content;
+	if (!label && !hint && !errorMessage) return content;
 
 	return (
-		<Field hint={hint} errorMessage={errorMessage} wiring={wiring}>
+		<Field label={label} hint={hint} errorMessage={errorMessage} wiring={wiring}>
 			{content}
 		</Field>
 	);

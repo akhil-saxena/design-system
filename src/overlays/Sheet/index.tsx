@@ -1,13 +1,6 @@
-import {
-	type CSSProperties,
-	type MouseEvent as ReactMouseEvent,
-	type ReactNode,
-	type Ref,
-	useId,
-	useState,
-} from "react";
+import { type CSSProperties, type ReactNode, type Ref, useId, useState } from "react";
 import { DSPortal } from "../../_internals/DSPortal";
-import { isDarkContext } from "../../_internals/darkContext";
+import { useBackdropPress } from "../../_internals/useBackdropPress";
 import { useComposedRefs } from "../../hooks/useComposedRefs";
 import { useDismiss } from "../../hooks/useDismiss";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
@@ -27,6 +20,8 @@ export interface SheetProps {
 	side?: SheetSide;
 	/** Heading rendered in the sheet header; auto-wired to `aria-labelledby`. */
 	title?: ReactNode;
+	/** Name for screen readers when there is no visible `title`. */
+	ariaLabel?: string;
 	/** Short description rendered above children; auto-wired to `aria-describedby`. */
 	description?: string;
 	/** Content for the footer slot (typically action buttons). */
@@ -82,6 +77,7 @@ export function Sheet({
 	onClose,
 	side = "right",
 	title,
+	ariaLabel,
 	description,
 	footer,
 	children,
@@ -119,40 +115,37 @@ export function Sheet({
 	// (a ConfirmDialog raised from this surface) release correctly.
 	useScrollLock(open);
 
+	const backdrop = useBackdropPress(() => {
+		if (closeOnBackdropClick) onClose();
+	});
+
 	if (!open) return null;
 
-	// Portaled content escapes any ancestor `.dark`, so the theme is re-detected.
-	// See _internals/darkContext for why all four overlays now share this.
-	//
-	// Not when inline: the panel never left the consumer's DOM, so an ancestor
-	// `.dark` still applies and re-establishing it would nest one inside another.
-	// It would also produce a hydration mismatch — isDarkContext reads `document`,
-	// which returns false on the server and true on the client, so the server pass
-	// would omit a wrapper div the first client pass adds.
-	const isDark = !inline && isDarkContext();
-
-	function handleBackdropClick(e: ReactMouseEvent<HTMLDivElement>) {
-		if (e.target === e.currentTarget && closeOnBackdropClick) {
-			onClose();
-		}
-	}
+	// No `.dark` wrapper around the portal. With no anchor to inspect, the only case
+	// one could be added for was `<html class="dark">`, where the tokens already reach
+	// the portal and a wrapper re-declares the default brand's dark tokens over a theme
+	// set at the root. See needsDarkWrapper in _internals/darkContext.
 
 	const sheetEl = (
-		// biome-ignore lint/a11y/useKeyWithClickEvents: backdrop click is mouse-only UX; keyboard close via document Escape handler
-		<div className="ds-atom-sheet-backdrop" onClick={handleBackdropClick}>
+		<div className="ds-atom-sheet-backdrop" {...backdrop}>
 			<div
 				ref={composedPanelRef}
 				className={["ds-atom-sheet", className].filter(Boolean).join(" ")}
 				data-side={side}
 				role={dialogRole}
 				aria-modal="true"
+				aria-label={titleId ? undefined : ariaLabel}
 				aria-labelledby={titleId}
 				aria-describedby={descId}
 				style={style}
 				tabIndex={-1}
 			>
-				<header id={titleId} className="ds-atom-sheet-hd">
-					<span className="ds-atom-sheet-hd-title">{title}</span>
+				{/* The id is on the title, not the header: the header also holds the Close
+				    button, so naming the dialog by it announced "Settings Close". */}
+				<header className="ds-atom-sheet-hd">
+					<span id={titleId} className="ds-atom-sheet-hd-title">
+						{title}
+					</span>
 					<Button
 						variant="ghost"
 						size="sm"
@@ -172,7 +165,5 @@ export function Sheet({
 		</div>
 	);
 
-	return (
-		<DSPortal inline={inline}>{isDark ? <div className="dark">{sheetEl}</div> : sheetEl}</DSPortal>
-	);
+	return <DSPortal inline={inline}>{sheetEl}</DSPortal>;
 }

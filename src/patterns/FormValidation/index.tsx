@@ -33,8 +33,13 @@ function labelColor(score: number): string {
 export function PasswordStrength({ score, className, style }: PasswordStrengthProps) {
 	const label = STRENGTH_LABELS[score];
 	return (
-		<div className={["ds-atom-pwstrength", className].filter(Boolean).join(" ")} style={style}>
-			<div className="ds-atom-pwstrength-segs">
+		// biome-ignore lint/a11y/useSemanticElements: <output> is announced less reliably than an explicit status region
+		<div
+			role="status"
+			className={["ds-atom-pwstrength", className].filter(Boolean).join(" ")}
+			style={style}
+		>
+			<div className="ds-atom-pwstrength-segs" aria-hidden="true">
 				{[0, 1, 2, 3].map((i) => (
 					<span
 						key={i}
@@ -43,6 +48,7 @@ export function PasswordStrength({ score, className, style }: PasswordStrengthPr
 					/>
 				))}
 			</div>
+			{label && <span className="ds-visually-hidden">Password strength: </span>}
 			{label && (
 				<span className="ds-atom-pwstrength-label" style={{ color: labelColor(score) }}>
 					{label}

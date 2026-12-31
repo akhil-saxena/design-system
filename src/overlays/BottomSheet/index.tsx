@@ -1,6 +1,5 @@
 import {
 	type CSSProperties,
-	type MouseEvent as ReactMouseEvent,
 	type ReactNode,
 	type PointerEvent as ReactPointerEvent,
 	type Ref,
@@ -11,6 +10,7 @@ import {
 } from "react";
 import { DSPortal } from "../../_internals/DSPortal";
 import { isDarkContext } from "../../_internals/darkContext";
+import { useBackdropPress } from "../../_internals/useBackdropPress";
 import { useComposedRefs } from "../../hooks/useComposedRefs";
 import { useDismiss } from "../../hooks/useDismiss";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
@@ -21,6 +21,8 @@ export interface BottomSheetProps {
 	open: boolean;
 	onClose: () => void;
 	title?: ReactNode;
+	/** Name for screen readers when there is no visible `title`. */
+	ariaLabel?: string;
 	/**
 	 * Short description rendered under the title and auto-wired to
 	 * `aria-describedby`.
@@ -90,6 +92,7 @@ export function BottomSheet({
 	open,
 	onClose,
 	title,
+	ariaLabel,
 	description,
 	footer,
 	children,
@@ -179,6 +182,14 @@ export function BottomSheet({
 		}
 	}
 
+	// The system took the gesture over (a call, a browser swipe). That is not a
+	// decision to close, so the sheet goes back.
+	function handleHandlePointerCancel() {
+		dragStateRef.current = null;
+		setDragging(false);
+		setDragOffset(0);
+	}
+
 	// Escape closes (useFocusTrap from Wave 0 only handles Tab).
 	// Escape closes only the *topmost* layer — see useDismiss. Each overlay
 	// previously installed its own document listener, so one press closed every
@@ -199,32 +210,33 @@ export function BottomSheet({
 			setKbOffset(Math.max(0, offset));
 		};
 		vv.addEventListener("resize", update);
+		vv.addEventListener("scroll", update);
 		update();
 		return () => {
 			vv.removeEventListener("resize", update);
+			vv.removeEventListener("scroll", update);
 			setKbOffset(0);
 		};
 	}, [open, trackKeyboard]);
 
+	const backdrop = useBackdropPress(() => {
+		if (closeOnBackdropClick) onClose();
+	});
+
 	if (!open) return null;
 
-	// The `dark` prop wins; otherwise detect the surrounding theme. Previously an
-	// unguarded document read that also missed scoped `.dark` containers.
-	const isDark = dark ?? isDarkContext();
-
-	function handleBackdropClick(e: ReactMouseEvent<HTMLDivElement>) {
-		if (e.target === e.currentTarget && closeOnBackdropClick) {
-			onClose();
-		}
-	}
+	// A `.dark` wrapper is added only when the caller asks for dark on a light page.
+	// On a dark page the tokens already reach the portal, and a wrapper would
+	// re-declare the default brand's dark tokens over a theme set at the root —
+	// see needsDarkWrapper in _internals/darkContext.
+	const isDark = dark === true && !isDarkContext();
 
 	const sheetEl = (
 		<>
-			{/* biome-ignore lint/a11y/useKeyWithClickEvents: backdrop click is mouse-only UX; keyboard close is via the document Escape handler on `document` */}
 			<div
 				className="ds-atom-bottomsheet-backdrop"
 				data-testid="bottomsheet-backdrop"
-				onClick={handleBackdropClick}
+				{...backdrop}
 			>
 				<div
 					ref={composedPanelRef}
@@ -233,11 +245,12 @@ export function BottomSheet({
 					data-dragging={dragging ? "true" : undefined}
 					role={dialogRole}
 					aria-modal="true"
+					aria-label={titleId ? undefined : ariaLabel}
 					aria-labelledby={titleId}
 					aria-describedby={descId}
 					style={{
 						...style,
-						transform: dragOffset > 0 ? `translateY(${dragOffset}px)` : undefined,
+						...(dragOffset > 0 ? { transform: `translateY(${dragOffset}px)` } : null),
 					}}
 					tabIndex={-1}
 				>
@@ -247,7 +260,7 @@ export function BottomSheet({
 						onPointerDown={handleHandlePointerDown}
 						onPointerMove={handleHandlePointerMove}
 						onPointerUp={handleHandlePointerUp}
-						onPointerCancel={handleHandlePointerUp}
+						onPointerCancel={handleHandlePointerCancel}
 					/>
 					{title ? (
 						<header id={titleId} className="ds-atom-bottomsheet-hd">
@@ -268,6 +281,16 @@ export function BottomSheet({
 							{footer}
 						</footer>
 					) : null}
+					{/* A screen reader on a phone has no Escape key and cannot swipe the
+					    handle. Last in the sheet so it does not take the opening focus, and
+					    visible once focused. */}
+					<button
+						type="button"
+						className="ds-visually-hidden-focusable ds-atom-bottomsheet-close"
+						onClick={onClose}
+					>
+						Close
+					</button>
 				</div>
 			</div>
 		</>

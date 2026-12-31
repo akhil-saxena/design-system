@@ -133,9 +133,20 @@ import UnderlineExtension from "@tiptap/extension-underline";
 import { EditorContent, type Extensions, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Highlighter } from "lucide-react";
-import { type CSSProperties, type ReactNode, forwardRef, useEffect, useRef, useState } from "react";
+import {
+	type CSSProperties,
+	type ReactNode,
+	forwardRef,
+	useEffect,
+	useReducer,
+	useRef,
+	useState,
+} from "react";
 import { DSDropdown } from "../../_internals/DSDropdown";
 import { DSPortal } from "../../_internals/DSPortal";
+import { moveFocusWithArrows } from "../../_internals/menuKeys";
+import { useClickOutside } from "../../hooks/useClickOutside";
+import { useDismiss } from "../../hooks/useDismiss";
 import {
 	Bold,
 	ChevronDown,
@@ -295,7 +306,7 @@ export interface RichTextProps {
 	 */
 	inline?: boolean;
 	/** Show a keyboard-shortcut hint strip (⌘B ⌘I ⌘U ⌘⇧H ⌘K ⌘↵ Esc) that is revealed
-	 * while the editor has focus. Suppressed in `readOnly` mode, and filtered by
+	 * while the editor has focus. Hidden on touch devices and in `readOnly` mode, and filtered by
 	 * `allow` so it never advertises a shortcut the editor cannot honour.
 	 * @default false
 	 */
@@ -417,6 +428,29 @@ export const RichText = forwardRef<HTMLDivElement, RichTextProps>(function RichT
 	// Link popover state
 	const [linkOpen, setLinkOpen] = useState(false);
 	const [linkUrl, setLinkUrl] = useState("");
+	const linkPopoverRef = useRef<HTMLDialogElement | null>(null);
+	useClickOutside(
+		linkPopoverRef,
+		(e) => {
+			if (!linkBtnRef.current?.contains(e.target as Node)) setLinkOpen(false);
+		},
+		linkOpen,
+	);
+	useDismiss(linkOpen, () => {
+		setLinkOpen(false);
+		editor?.commands.focus();
+	});
+	// It is placed from the button's position at render, so a scroll or resize renders again.
+	const [, reposition] = useReducer((n: number) => n + 1, 0);
+	useEffect(() => {
+		if (!linkOpen) return;
+		window.addEventListener("scroll", reposition, true);
+		window.addEventListener("resize", reposition);
+		return () => {
+			window.removeEventListener("scroll", reposition, true);
+			window.removeEventListener("resize", reposition);
+		};
+	}, [linkOpen]);
 
 	// Heading dropdown state
 	const [headingOpen, setHeadingOpen] = useState(false);
@@ -522,6 +556,9 @@ export const RichText = forwardRef<HTMLDivElement, RichTextProps>(function RichT
 			},
 			// MANDATORY: SSR-safe per D-17-19. Without this TipTap throws during SSR hydration.
 			immediatelyRender: false,
+			// TipTap 3 stopped re-rendering React on selection changes, so the toolbar never
+			// showed what was active at the caret.
+			shouldRerenderOnTransaction: true,
 			// Focus tracking only drives the optional `hints` strip; no behavioral impact when off.
 			onFocus: () => setFocused(true),
 			onBlur: () => setFocused(false),
@@ -574,6 +611,7 @@ export const RichText = forwardRef<HTMLDivElement, RichTextProps>(function RichT
 			if (value === docToMarkdown(editor.getJSON()).markdown) return;
 			// Layer 3: { emitUpdate: false } prevents setContent from firing onUpdate
 			editor.commands.setContent(markdownToDoc(value), { emitUpdate: false });
+			lastEmittedRef.current = value;
 			return;
 		}
 
@@ -585,6 +623,7 @@ export const RichText = forwardRef<HTMLDivElement, RichTextProps>(function RichT
 			editor.commands.setContent(segmentsToDoc(value as RichTextSegment[]), {
 				emitUpdate: false,
 			});
+			lastEmittedRef.current = incoming;
 			return;
 		}
 
@@ -594,6 +633,11 @@ export const RichText = forwardRef<HTMLDivElement, RichTextProps>(function RichT
 		if (value === lastEmittedRef.current) return;
 		if (value === editor.getHTML()) return;
 		editor.commands.setContent(value, { emitUpdate: false });
+		// Layer 1 compares against the last value known to be in the editor, whoever put
+		// it there. Left at the last *emitted* value, it went stale after an external
+		// set: clear the editor from the parent, then restore the text the user had
+		// typed, and the restore matched the stale ref and was dropped.
+		lastEmittedRef.current = value;
 	}, [editor, value, outputFormat]);
 
 	// ── readOnly toggle ────────────────────────────────────────────────────
@@ -632,7 +676,14 @@ export const RichText = forwardRef<HTMLDivElement, RichTextProps>(function RichT
 	// direction — the finding's complaint is about doing it the other way round,
 	// where hiding a button left the mark reachable by keyboard.
 	const defaultToolbar = (
-		<div role="toolbar" aria-label="Formatting" className="ds-atom-richtext-toolbar">
+		<div
+			role="toolbar"
+			aria-label="Formatting"
+			className="ds-atom-richtext-toolbar"
+			onKeyDown={(e) => {
+				if (!headingOpen) moveFocusWithArrows(e, "horizontal");
+			}}
+		>
 			{/* ── Inline marks group ──────────────────────────── */}
 			{has("bold") && (
 				<Button
@@ -884,19 +935,35 @@ export const RichText = forwardRef<HTMLDivElement, RichTextProps>(function RichT
 	);
 
 	// ── Link popover (DSPortal-mounted, fixed-position) ───────────────────
+	const applyLink = () => {
+		const url = linkUrl.trim();
+		if (url) {
+			// "example.com" on its own would link to a page of this site.
+			const href = /^([a-z][a-z\d+.-]*:|[/#?])/i.test(url) ? url : `https://${url}`;
+			editor?.chain().focus().extendMarkRange("link").setLink({ href }).run();
+		} else {
+			editor?.chain().focus().extendMarkRange("link").unsetLink().run();
+		}
+		setLinkOpen(false);
+	};
 	const linkPopover =
 		linkOpen && linkBtnRef.current ? (
 			<DSPortal>
 				{/* dialog element satisfies biome useSemanticElements (replaces div+role="dialog") */}
 				{/* open attribute keeps it in normal flow (no modal backdrop); position:fixed */}
 				<dialog
+					ref={linkPopoverRef}
 					open
 					className="ds-atom-richtext-linkpopover"
 					aria-label="Edit link URL"
 					style={{
 						position: "fixed",
 						top: linkBtnRef.current.getBoundingClientRect().bottom + 4,
-						left: linkBtnRef.current.getBoundingClientRect().left,
+						// Kept on screen: the link button is at the far end of the toolbar.
+						left: Math.max(
+							8,
+							Math.min(linkBtnRef.current.getBoundingClientRect().left, window.innerWidth - 312),
+						),
 						margin: 0,
 					}}
 				>
@@ -911,19 +978,9 @@ export const RichText = forwardRef<HTMLDivElement, RichTextProps>(function RichT
 						// autoFocus is deliberate: the link popover exists to be typed into.
 						autoFocus
 						onKeyDown={(e) => {
-							if (e.key === "Escape") {
-								e.preventDefault();
-								setLinkOpen(false);
-								editor?.commands.focus();
-							} else if (e.key === "Enter") {
-								e.preventDefault();
-								if (linkUrl) {
-									editor?.chain().focus().extendMarkRange("link").setLink({ href: linkUrl }).run();
-								} else {
-									editor?.chain().focus().unsetLink().run();
-								}
-								setLinkOpen(false);
-							}
+							if (e.key !== "Enter") return;
+							e.preventDefault();
+							applyLink();
 						}}
 					/>
 					<div className="ds-atom-richtext-linkactions">
@@ -931,22 +988,13 @@ export const RichText = forwardRef<HTMLDivElement, RichTextProps>(function RichT
 							variant="ghost"
 							size="sm"
 							onClick={() => {
-								editor?.chain().focus().unsetLink().run();
+								editor?.chain().focus().extendMarkRange("link").unsetLink().run();
 								setLinkOpen(false);
 							}}
 						>
 							Remove
 						</Button>
-						<Button
-							variant="primary"
-							size="sm"
-							onClick={() => {
-								if (linkUrl) {
-									editor?.chain().focus().extendMarkRange("link").setLink({ href: linkUrl }).run();
-								}
-								setLinkOpen(false);
-							}}
-						>
+						<Button variant="primary" size="sm" onClick={applyLink}>
 							Apply
 						</Button>
 					</div>

@@ -1,22 +1,8 @@
-import type { Meta, StoryObj } from "@storybook/react";
-import { Chip } from ".";
-const SRC = {
-	Default: "<Chip>Tag</Chip>",
-	Tones: `<Chip tone="default">Default</Chip>
-<Chip tone="match">Match</Chip>
-<Chip tone="miss">Miss</Chip>
-<Chip tone="learning">Learning</Chip>`,
-	Removable: `<Chip onRemove={() => {}}>React</Chip>
-<Chip tone="match" onRemove={() => {}}>TypeScript</Chip>
-<Chip tone="miss" onRemove={() => {}}>Kubernetes</Chip>
-<Chip tone="learning" onRemove={() => {}}>Go</Chip>`,
-	Playground: `<Chip tone="default">Playground</Chip>`,
-	DarkMode: `<Chip>Default</Chip>
-<Chip tone="match">Match</Chip>
-<Chip tone="miss">Miss</Chip>
-<Chip tone="learning">Learning</Chip>
-<Chip onRemove={() => {}}>Removable</Chip>`,
-};
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Chip, type ChipTone } from ".";
+import { Check, Search } from "../../icons";
+
+const TONES: ChipTone[] = ["neutral", "success", "error", "info", "accent"];
 
 const meta: Meta<typeof Chip> = {
 	title: "Inputs/Chip",
@@ -27,7 +13,7 @@ const meta: Meta<typeof Chip> = {
 		docs: {
 			description: {
 				component:
-					"Compact inline tag with optional leading icon, tone variants, and a removable (×) button for filter/tag UIs.",
+					'Compact inline tag for filters, skills and selections. `tone` names what it means and the colours follow the theme and the brand. Pass `onRemove` to add a remove button; it is named after the chip ("Remove React") so a row of chips is not a row of buttons all called "Remove".',
 			},
 		},
 	},
@@ -35,83 +21,97 @@ const meta: Meta<typeof Chip> = {
 	argTypes: {
 		tone: {
 			control: "select",
-			options: ["default", "match", "miss", "learning", "tag"],
-			description: "Color tone applying semantic background and text colors.",
+			options: TONES,
+			description: "What the chip means. The colours follow from it.",
 		},
 		onRemove: {
 			control: false,
-			description: "When provided, renders a small X button that calls this handler on click.",
+			description: "When provided, the chip gets a remove button that calls this.",
 		},
-		icon: { control: false, description: "Optional leading icon rendered before the label text." },
-		children: { control: false },
-		className: { control: false },
-		style: { control: false },
+		icon: { control: false, description: "Optional leading icon. Size it 10 to 11 pixels." },
+		children: { control: "text", description: "The chip label." },
+		className: { control: false, description: "Extra class names for the chip element." },
+		style: { control: false, description: "Inline styles for the chip element." },
 	},
 };
-
 export default meta;
-
 type Story = StoryObj<typeof Chip>;
 
+const describe = (story: string) => ({ docs: { description: { story } } });
+const row = { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" } as const;
+const label = (tone: string) => tone[0]?.toUpperCase() + tone.slice(1);
+
 export const Default: Story = {
-	parameters: { docs: { source: { code: SRC.Default } } },
+	parameters: describe("Use the controls to try each tone."),
 };
 
 export const Tones: Story = {
-	parameters: { docs: { source: { code: SRC.Tones } } },
+	parameters: describe(
+		"The five tones. `accent` takes the brand accent: amber by default, ink under monochrome.",
+	),
 	render: () => (
-		<div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-			<Chip tone="default">Default</Chip>
-			<Chip tone="match">Match</Chip>
-			<Chip tone="miss">Miss</Chip>
-			<Chip tone="learning">Learning</Chip>
+		<div style={row}>
+			{TONES.map((tone) => (
+				<Chip key={tone} tone={tone}>
+					{label(tone)}
+				</Chip>
+			))}
 		</div>
 	),
 };
 
 export const Removable: Story = {
-	parameters: { docs: { source: { code: SRC.Removable } } },
+	parameters: describe(
+		"With `onRemove`, each chip gets a remove button with a 24px hit area, named after the chip.",
+	),
 	render: () => (
-		<div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-			<Chip onRemove={() => {}}>React</Chip>
-			<Chip tone="match" onRemove={() => {}}>
-				TypeScript
+		<div style={row}>
+			{(["React", "TypeScript", "Kubernetes", "Go"] as const).map((skill, i) => (
+				<Chip key={skill} tone={TONES[i]} onRemove={() => {}}>
+					{skill}
+				</Chip>
+			))}
+		</div>
+	),
+};
+
+export const WithIcon: Story = {
+	parameters: describe("`icon` adds a leading glyph that takes the chip's text colour."),
+	render: () => (
+		<div style={row}>
+			<Chip tone="success" icon={<Check size={11} />}>
+				Verified
 			</Chip>
-			<Chip tone="miss" onRemove={() => {}}>
-				Kubernetes
+			<Chip icon={<Search size={11} />} onRemove={() => {}}>
+				design systems
 			</Chip>
-			<Chip tone="learning" onRemove={() => {}}>
-				Go
-			</Chip>
+		</div>
+	),
+};
+
+export const Wrapping: Story = {
+	parameters: describe("Chips never break inside; a row of them wraps as a whole."),
+	render: () => (
+		<div style={{ ...row, width: 260 }}>
+			{["Accessibility", "Design tokens", "React", "Type scale", "Dark mode", "Motion"].map((t) => (
+				<Chip key={t} onRemove={() => {}}>
+					{t}
+				</Chip>
+			))}
 		</div>
 	),
 };
 
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
-	parameters: { docs: { source: { code: SRC.DarkMode } } },
+	parameters: describe("Every tone on a dark surface."),
 	render: () => (
-		<div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-			<Chip>Default</Chip>
-			<Chip tone="match">Match</Chip>
-			<Chip tone="miss">Miss</Chip>
-			<Chip tone="learning">Learning</Chip>
-			<Chip onRemove={() => {}}>Removable</Chip>
+		<div style={{ ...row, background: "var(--cream-2)", padding: 16, borderRadius: 8 }}>
+			{TONES.map((tone) => (
+				<Chip key={tone} tone={tone} onRemove={() => {}}>
+					{label(tone)}
+				</Chip>
+			))}
 		</div>
 	),
-	decorators: [
-		(Story) => (
-			<div
-				style={{
-					background: "var(--cream-2)",
-					padding: 16,
-					borderRadius: 8,
-					overflowX: "auto",
-					minWidth: 0,
-				}}
-			>
-				<Story />
-			</div>
-		),
-	],
 };

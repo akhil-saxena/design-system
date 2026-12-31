@@ -259,3 +259,31 @@ pre[class*="language-"] code {
 :root.dark .token.number {
 	color: var(--ink) !important;
 }
+
+/* The controls' background, which the docs theme can only hold as a literal. */
+.docblock-argstable :is(input:not([type="range"]), textarea, select) {
+	background-color: var(--cream) !important;
+}
+
+/* On a phone the props table is wider than the page, so it scrolls by itself. */
+@media (max-width: 640px) {
+	.docblock-argstable {
+		/* So its absolutely placed labels are clipped with it. */
+		position: relative;
+		display: block;
+		overflow-x: auto;
+	}
+	.sbdocs-content :is(p, li) code {
+		overflow-wrap: anywhere;
+		white-space: normal;
+	}
+}
+
+/* Two docs controls keep Storybook's light colours in dark mode. The True/False switch has a
+   fixed pale track, so its text must stay dark; "Copy code" has fixed grey text. */
+.docblock-argstable-body label:has(> input[type="checkbox"]) span[aria-hidden] {
+	color: #3f3f46 !important;
+}
+.sbdocs-preview-actions button {
+	color: var(--ink-2) !important;
+}

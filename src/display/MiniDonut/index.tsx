@@ -51,7 +51,7 @@ export function MiniDonut({
 				cy={size / 2}
 				r={r}
 				fill="none"
-				stroke="var(--cream-2)"
+				stroke="var(--rule)"
 				strokeWidth={strokeWidth}
 			/>
 			<circle
@@ -63,7 +63,8 @@ export function MiniDonut({
 				strokeWidth={strokeWidth}
 				strokeDasharray={circ}
 				strokeDashoffset={circ * (1 - pct)}
-				strokeLinecap="round"
+				// A round cap draws a dot even when the arc has no length.
+				strokeLinecap={pct > 0 ? "round" : "butt"}
 				className="ds-atom-minidonut-arc"
 			/>
 		</svg>

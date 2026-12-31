@@ -144,15 +144,16 @@ function findPinnedDarkBackgrounds(sf: ts.SourceFile): string[] {
 	return hits;
 }
 
-/** `globals: { backgrounds: { value: "#1c1917" } }` — dark selected by hex match. */
-function findHexDarkGlobals(sf: ts.SourceFile): string[] {
+/** `globals: { backgrounds: { value: "dark" } }`, by name or by hex: a dark canvas, not dark mode. */
+function findDarkBackgroundGlobals(sf: ts.SourceFile): string[] {
 	const hits: string[] = [];
 	(function visit(n: ts.Node) {
 		if (ts.isPropertyAssignment(n) && n.name.getText(sf) === "globals") {
 			const text = n.getText(sf);
 			if (
 				/backgrounds/.test(text) &&
-				DARK_HEXES.test(`#${/#([0-9a-f]{6})/i.exec(text)?.[1] ?? ""}`)
+				(/value:\s*["']dark["']/.test(text) ||
+					DARK_HEXES.test(`#${/#([0-9a-f]{6})/i.exec(text)?.[1] ?? ""}`))
 			)
 				hits.push(`${sf.fileName}:${line(sf, n)} ${text.replace(/\s+/g, " ")}`);
 		}
@@ -162,14 +163,15 @@ function findHexDarkGlobals(sf: ts.SourceFile): string[] {
 }
 
 /**
- * DotGrid renders a decorative dot texture whose entire subject is a DARK hero
- * panel, in a fixed 480x240 demo tile, and it carries no `.dark` class — so it
- * cannot shadow the brand layer, which is the E29 mechanism. It is exempt
- * because the design system has no token meaning "a surface that is dark in both
- * modes": `--cream` follows the mode and `--ink` inverts with it. Raised as a
- * finding by plan 01-19.1 rather than worked around silently.
+ * Empty now, kept so the next exemption has somewhere to go and a reason to give.
+ *
+ * DotGrid was the one entry. Its stories pinned a dark hex panel because its dots
+ * defaulted to `--cream`, which only showed on a surface that stayed dark in both
+ * modes, and no token means that. The dots now default to `currentColor`, so they
+ * show on any surface, and the stories use an inverted `--ink` panel that follows
+ * the mode like everything else.
  */
-const PINNED_BACKGROUND_EXEMPT = new Set(["src/foundation/DotGrid/DotGrid.stories.tsx"]);
+const PINNED_BACKGROUND_EXEMPT = new Set<string>([]);
 
 describe("story files do not own their colour mode (E29)", () => {
 	const files = storyFiles();
@@ -191,7 +193,7 @@ describe("story files do not own their colour mode (E29)", () => {
 	});
 
 	it("no story requests dark by pinning a backgrounds hex instead of the theme global", () => {
-		const hits = files.flatMap((f) => findHexDarkGlobals(parse(f)));
+		const hits = files.flatMap((f) => findDarkBackgroundGlobals(parse(f)));
 		expect(hits).toEqual([]);
 	});
 

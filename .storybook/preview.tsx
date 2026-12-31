@@ -1,6 +1,6 @@
-import { addons } from "@storybook/preview-api";
 import type { Preview, StoryContext } from "@storybook/react-vite";
-import { create } from "@storybook/theming/create";
+import { addons } from "storybook/preview-api";
+import { create } from "storybook/theming/create";
 // The FACE layers. As of v2.0.0 tokens.css carries no face rules (D-29/D-36),
 // so without these every story renders in a fallback family and all 488 visual
 // baselines move. Both brands are loaded because Storybook is a two-brand
@@ -51,11 +51,10 @@ const docsTheme = create({
 	textInverseColor: "var(--ink-inverse)",
 	barBg: "var(--cream)",
 	barTextColor: "var(--ink-2)",
-	inputBg: "var(--cream)",
 	inputBorder: "var(--wire)",
 	inputTextColor: "var(--ink)",
 	colorPrimary: "var(--amber)",
-	/* --- These three CANNOT take a var(), and it is measured rather than assumed:
+	/* --- These four CANNOT take a var(), and it is measured rather than assumed:
 	   Storybook pipes each through polished's parseToRgb to derive shades, which
 	   throws "Couldn't parse the color string" on a custom property and blanks the
 	   whole docs page. Each was tested individually; the other ten render fine.
@@ -67,6 +66,8 @@ const docsTheme = create({
 	appBorderColor: "#8a8a8f",
 	textColor: "#3f3f46",
 	colorSecondary: "#8a8a8f",
+	/* Read by the slider control, so a var() here broke every docs page with a slider. */
+	inputBg: "#ffffff",
 	fontCode: "ui-monospace, 'Cascadia Code', monospace",
 });
 
@@ -199,28 +200,12 @@ const preview: Preview = {
 		// Default, deliberately: monochrome must be opt-in so none of the recorded
 		// visual baselines move. Monochrome's own captures are D-37 / plan 01-20.
 		brand: "default",
+		backgrounds: { value: "light" },
 	},
 	parameters: {
-		options: {
-			storySort: {
-				order: [
-					"Overview",
-					"Foundation",
-					"Inputs",
-					"Data Display",
-					"Display",
-					"Feedback",
-					"Interaction",
-					"Layout",
-					"Overlays",
-					"Patterns",
-					"Internals",
-				],
-			},
-		},
 		controls: { matchers: { color: /(background|color)$/i, date: /Date$/i } },
 		viewport: {
-			viewports: {
+			options: {
 				mobile: { name: "Mobile", styles: { width: "390px", height: "844px" } },
 				tablet: { name: "Tablet", styles: { width: "768px", height: "1024px" } },
 				desktop: { name: "Desktop", styles: { width: "1280px", height: "900px" } },
@@ -237,12 +222,10 @@ const preview: Preview = {
 		   parameter, so the wrong hexes are now cosmetic rather than load-bearing --
 		   a smaller problem than it was, not a fixed one. */
 		backgrounds: {
-			default: "light",
-			values: [
-				{ name: "light", value: "#f5f3f0" },
-				{ name: "dark", value: DARK_BG },
-			],
-			disable: false,
+			options: {
+				light: { name: "light", value: "#f5f3f0" },
+				dark: { name: "dark", value: DARK_BG },
+			},
 		},
 		docs: {
 			theme: docsTheme,
@@ -272,13 +255,10 @@ const preview: Preview = {
 			   them since 01-19.1) and src/story-mode.test.ts FAILS the build if any
 			   story selects dark by pinning a backgrounds hex instead; every
 			   Playwright spec drives the axis with `?globals=theme:...`; the a11y
-			   runner sets only `globals=brand:...`. `parameters.backgrounds.default`
-			   does not feed it either -- measured on a fresh boot,
-			   `globals.backgrounds` is null until the toolbar is touched, so the five
-			   stories that declare their own `backgrounds.values` never reached this
-			   branch. There was no one-way version left worth keeping: `theme` is
-			   always defined by initialGlobals, so "an explicit theme wins" reduces
-			   to "theme wins".
+			   runner sets only `globals=brand:...`. The default
+			   background does not feed it either. There was no one-way version left
+			   worth keeping: `theme` is always defined by initialGlobals, so "an
+			   explicit theme wins" reduces to "theme wins".
 
 			   Guarded by tests/visual/theme-toggle-authority.spec.ts, which drives
 			   the exact stuck state through the toolbar's own channel.

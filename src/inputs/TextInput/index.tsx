@@ -1,4 +1,12 @@
-import { type CSSProperties, type InputHTMLAttributes, type ReactNode, forwardRef } from "react";
+import {
+	type CSSProperties,
+	type InputHTMLAttributes,
+	type MouseEvent as ReactMouseEvent,
+	type ReactNode,
+	forwardRef,
+	useRef,
+} from "react";
+import { useComposedRefs } from "../../hooks/useComposedRefs";
 import { Field, useField } from "../Field";
 import { Kbd } from "../Kbd";
 
@@ -11,7 +19,7 @@ export interface TextInputProps extends Omit<InputHTMLAttributes<HTMLInputElemen
 	prefix?: ReactNode;
 	/** Static text or node rendered after the input (e.g. `".com"`). */
 	suffix?: ReactNode;
-	/** Trailing keyboard-shortcut hint (e.g. `"⌘K"`) styled as a monospace pill. */
+	/** Trailing keyboard-shortcut hint (e.g. `"⌘K"`) styled as a monospace pill. Hidden on touch devices. */
 	kbd?: ReactNode;
 	/**
 	 * Visible label, wired to the input via `htmlFor`/`id`.
@@ -60,6 +68,21 @@ export const TextInput = forwardRef<HTMLInputElement, TextInputProps>(function T
 	});
 	const { controlId: inputId, describedBy, invalid } = wiring;
 
+	// The decorated field is a wrapper around a chrome-less input, so most of what
+	// looks like the field is not the input: the icon, the prefix, the padding. A
+	// press there did nothing. It now puts the caret in the input, as a press
+	// anywhere on a native field does. preventDefault keeps the press from taking
+	// focus away again.
+	const innerRef = useRef<HTMLInputElement>(null);
+	const composedRef = useComposedRefs<HTMLInputElement>(innerRef, ref);
+	function focusInputFromWrapper(e: ReactMouseEvent<HTMLDivElement>) {
+		const input = innerRef.current;
+		if (!input || input.disabled || e.target === input) return;
+		if ((e.target as HTMLElement).closest("button, a, [role='button']")) return;
+		e.preventDefault();
+		input.focus();
+	}
+
 	const inputProps = {
 		...rest,
 		id: inputId,
@@ -88,22 +111,34 @@ export const TextInput = forwardRef<HTMLInputElement, TextInputProps>(function T
 				className={`ds-atom-input-wrap${className ? ` ${className}` : ""}`}
 				data-error={invalid ? "true" : undefined}
 				style={style}
+				onMouseDown={focusInputFromWrapper}
 			>
 				{icon ? (
 					<span style={{ display: "inline-flex", color: "var(--ink-3)" }}>{icon}</span>
 				) : null}
-				{prefix ? <span style={affixStyle}>{prefix}</span> : null}
-				<input ref={ref} className="ds-atom-input-inner" {...inputProps} />
-				{suffix ? <span style={affixStyle}>{suffix}</span> : null}
+				{prefix ? (
+					// Dimmed with the field, so it is marked disabled with it too.
+					<span style={affixStyle} aria-disabled={rest.disabled || undefined}>
+						{prefix}
+					</span>
+				) : null}
+				<input ref={composedRef} className="ds-atom-input-inner" {...inputProps} />
+				{suffix ? (
+					<span style={affixStyle} aria-disabled={rest.disabled || undefined}>
+						{suffix}
+					</span>
+				) : null}
 				{/* A plain string is wrapped in the Kbd primitive; an element is rendered
 				    as-is so a caller can pass their own <Kbd size="md"> without nesting
 				    one <kbd> inside another. Previously this re-implemented Kbd's
 				    styling inline. */}
 				{kbd ? (
 					typeof kbd === "string" || typeof kbd === "number" ? (
-						<Kbd size="sm">{kbd}</Kbd>
+						<Kbd size="sm" hint>
+							{kbd}
+						</Kbd>
 					) : (
-						kbd
+						<span className="ds-atom-input-kbd">{kbd}</span>
 					)
 				) : null}
 			</div>

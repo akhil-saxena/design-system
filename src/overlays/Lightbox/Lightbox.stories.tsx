@@ -1,5 +1,5 @@
-import type { Meta, StoryObj } from "@storybook/react";
-import { useState } from "react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { type ComponentProps, useState } from "react";
 import { Lightbox } from ".";
 import { Button } from "../../inputs/Button";
 const SRC = {
@@ -93,7 +93,7 @@ const meta: Meta<typeof Lightbox> = {
 	},
 	argTypes: {
 		open: {
-			control: "boolean",
+			control: false,
 			description: "Controls visibility; component returns null when false.",
 		},
 		onClose: {
@@ -102,7 +102,7 @@ const meta: Meta<typeof Lightbox> = {
 		},
 		items: { control: false, description: "Ordered array of images to display." },
 		activeIndex: {
-			control: "number",
+			control: false,
 			description: "Controlled index of the currently displayed image.",
 		},
 		onIndexChange: {
@@ -138,7 +138,7 @@ function SingleImageDemo() {
 	);
 }
 
-function GalleryDemo() {
+function GalleryDemo(args: Partial<ComponentProps<typeof Lightbox>>) {
 	const [open, setOpen] = useState(false);
 	const [idx, setIdx] = useState(0);
 	const items = [
@@ -152,10 +152,11 @@ function GalleryDemo() {
 				Open gallery (3 images)
 			</Button>
 			<Lightbox
-				open={open}
-				onClose={() => setOpen(false)}
 				items={items}
 				activeIndex={idx}
+				{...args}
+				open={open}
+				onClose={() => setOpen(false)}
 				onIndexChange={setIdx}
 			/>
 		</>
@@ -265,6 +266,7 @@ function ResponsiveGalleryDemo() {
 
 export const SingleImage: Story = {
 	parameters: {
+		controls: { disable: true },
 		docs: {
 			description: { story: "Single image - close button, no navigation arrows." },
 			source: { code: SRC.SingleImage },
@@ -282,11 +284,12 @@ export const Gallery: Story = {
 			source: { code: SRC.Gallery },
 		},
 	},
-	render: () => <GalleryDemo />,
+	render: (args) => <GalleryDemo {...args} />,
 };
 
 export const WithCaption: Story = {
 	parameters: {
+		controls: { disable: true },
 		docs: {
 			description: { story: "Caption rendered below the image." },
 			source: { code: SRC.WithCaption },
@@ -297,6 +300,7 @@ export const WithCaption: Story = {
 
 export const ResponsiveGallery: Story = {
 	parameters: {
+		controls: { disable: true },
 		docs: {
 			description: {
 				story:
@@ -311,6 +315,7 @@ export const ResponsiveGallery: Story = {
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
 	parameters: {
+		controls: { disable: true },
 		docs: {
 			description: {
 				story:

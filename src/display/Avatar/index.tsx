@@ -1,4 +1,4 @@
-import { type CSSProperties, type HTMLAttributes, forwardRef } from "react";
+import { type CSSProperties, type HTMLAttributes, forwardRef, useState } from "react";
 
 /**
  * Diameter of the avatar circle, in pixels. All internal proportions
@@ -135,7 +135,7 @@ const PRESENCE_LABELS: Record<AvatarPresence, string> = {
 const presenceColors: Record<AvatarPresence, string> = {
 	online: "var(--green-vivid)",
 	away: "var(--amber-vivid)",
-	offline: "var(--ink-5)",
+	offline: "var(--ink-4)",
 	dnd: "var(--red-vivid)",
 };
 
@@ -158,6 +158,10 @@ export const Avatar = forwardRef<HTMLDivElement, AvatarProps>(function Avatar(
 	},
 	ref,
 ) {
+	// The address that failed to load, not a flag, so a new `src` is tried afresh.
+	const [failedSrc, setFailedSrc] = useState<string | null>(null);
+	const showImage = Boolean(src) && src !== failedSrc;
+
 	// Color seed: explicit `seed` wins, else fall back to initials/name (D-121).
 	const colorSeed = seed || initials || name || "?";
 	const computedInitials = initials ?? deriveInitials(name);
@@ -179,7 +183,7 @@ export const Avatar = forwardRef<HTMLDivElement, AvatarProps>(function Avatar(
 		width: size,
 		height: size,
 		borderRadius: cornerRadius,
-		background: src ? "transparent" : background,
+		background: showImage ? "transparent" : background,
 		color: "#ffffff",
 		display: "inline-flex",
 		alignItems: "center",
@@ -188,7 +192,6 @@ export const Avatar = forwardRef<HTMLDivElement, AvatarProps>(function Avatar(
 		fontSize: Math.round(size * 0.35),
 		fontWeight: 700,
 		flexShrink: 0,
-		overflow: src ? "hidden" : "visible",
 		...style,
 	};
 
@@ -220,13 +223,22 @@ export const Avatar = forwardRef<HTMLDivElement, AvatarProps>(function Avatar(
 			aria-label={accessibleName || undefined}
 			{...rest}
 		>
-			{src ? (
+			{showImage ? (
 				<img
 					src={src}
+					onError={() => setFailedSrc(src ?? null)}
 					// The labelled role="img" container already carries the name; a
 					// second name here would announce the person twice.
 					alt=""
-					style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+					// The image rounds its own corners. Clipping the container instead cut the
+					// presence dot, which sits across its edge.
+					style={{
+						width: "100%",
+						height: "100%",
+						objectFit: "cover",
+						display: "block",
+						borderRadius: "inherit",
+					}}
 				/>
 			) : (
 				(children ?? computedInitials)
@@ -243,7 +255,11 @@ export const Avatar = forwardRef<HTMLDivElement, AvatarProps>(function Avatar(
 						width: presenceSize,
 						height: presenceSize,
 						borderRadius: "50%",
-						background: presenceColors[presence],
+						background: presence === "offline" ? "var(--cream)" : presenceColors[presence],
+						// Offline is a ring, so it differs from "away" by shape. In the
+						// monochrome brand both are the same grey.
+						boxShadow:
+							presence === "offline" ? `inset 0 0 0 2px ${presenceColors.offline}` : undefined,
 						border: "2px solid var(--cream)",
 						flexShrink: 0,
 					}}
@@ -255,7 +271,12 @@ export const Avatar = forwardRef<HTMLDivElement, AvatarProps>(function Avatar(
 
 export interface AvatarStackProps extends HTMLAttributes<HTMLDivElement> {
 	/** Array of avatar descriptors rendered as an overlapping stack. */
-	avatars: ReadonlyArray<{ name?: string; initials?: string; gradient?: [string, string] }>;
+	avatars: ReadonlyArray<{
+		name?: string;
+		initials?: string;
+		gradient?: [string, string];
+		src?: string;
+	}>;
 	/** Maximum number of avatars shown before a "+N more" overflow badge.
 	 * @default 4
 	 */
@@ -282,7 +303,13 @@ export function AvatarStack({ avatars, max = 4, size = 32, style, ...rest }: Ava
 						display: "inline-block",
 					}}
 				>
-					<Avatar name={a.name} initials={a.initials} gradient={a.gradient} size={size} />
+					<Avatar
+						name={a.name}
+						initials={a.initials}
+						gradient={a.gradient}
+						src={a.src}
+						size={size}
+					/>
 				</div>
 			))}
 			{overflow > 0 ? (

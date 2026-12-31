@@ -34,7 +34,8 @@ test("no control renders with UA form chrome", async ({ page }) => {
 	const offenders = new Map<string, string>();
 	for (const id of ids) {
 		await page.goto(`http://localhost:6006/iframe.html?id=${id}&viewMode=story`);
-		await page.waitForSelector("#storybook-root", { state: "attached", timeout: 5000 });
+		// The empty root is attached long before the story is drawn into it.
+		await page.waitForSelector("body.sb-show-main", { state: "attached", timeout: 30_000 });
 		const hits = await page.evaluate(() => {
 			const out: string[] = [];
 			for (const el of document.querySelectorAll("button, input, select, textarea")) {
@@ -42,6 +43,11 @@ test("no control renders with UA form chrome", async ({ page }) => {
 				if (!cls) continue;
 				const cs = getComputedStyle(el);
 				if (cs.borderTopStyle === "outset") out.push(`${cls} (UA border)`);
+				// A checkbox or an icon button shows no text, so its font cannot be seen.
+				const typed = el.matches(
+					"select, textarea, input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file])",
+				);
+				if (!typed && !el.textContent?.trim()) continue;
 				// The UA button/input font. Every control here should be on --font-body
 				// or --font-mono, both of which resolve to named families.
 				if (/^(arial|-apple-system|system-ui|times)/i.test(cs.fontFamily.trim()))

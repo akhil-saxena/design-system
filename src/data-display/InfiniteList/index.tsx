@@ -34,9 +34,8 @@ export interface InfiniteListProps<T = unknown> {
 	loading: boolean;
 	/** Called when the sentinel element enters the viewport; consumer triggers the next page fetch. */
 	onLoadMore: () => void;
-	/** Custom loading indicator; replaces the default 3-Skeleton row. */
 	/**
-	 * Content for the loading row. Rendered *inside* an `<li>` the component
+	 * Content for the loading row, replacing the default three skeleton lines. Rendered *inside* an `<li>` the component
 	 * provides — pass content, not a list item.
 	 */
 	loadingSlot?: ReactNode;
@@ -45,7 +44,8 @@ export interface InfiniteListProps<T = unknown> {
 	 * Rendered *inside* an `<li>` the component provides.
 	 */
 	endSlot?: ReactNode;
-	/** IntersectionObserver rootMargin for pre-fetching before the sentinel reaches the viewport.
+	/** How far before the end of the list to ask for more, measured from the nearest
+	 * scrolling ancestor, or from the viewport when the page itself scrolls.
 	 * @default "200px"
 	 */
 	rootMargin?: string;
@@ -61,6 +61,14 @@ export interface InfiniteListProps<T = unknown> {
 
 function buildClassName(base: string, extra?: string): string {
 	return extra ? `${base} ${extra}` : base;
+}
+
+/** The element that scrolls `el`, or null when that is the page. */
+function scrollParent(el: HTMLElement): HTMLElement | null {
+	for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+		if (/auto|scroll|overlay/.test(getComputedStyle(p).overflowY)) return p;
+	}
+	return null;
 }
 
 function InfiniteListInner<T>(
@@ -81,6 +89,16 @@ function InfiniteListInner<T>(
 ) {
 	const sentinelRef = useRef<HTMLLIElement | null>(null);
 
+	// Read through a ref, so an inline callback does not rebuild the observer on every
+	// render. A new observer reports straight away, which asked for the same page again.
+	const onLoadMoreRef = useRef(onLoadMore);
+	useEffect(() => {
+		onLoadMoreRef.current = onLoadMore;
+	});
+
+	// `items.length` is a dependency on purpose: when a page arrives and the end is
+	// still in view, the new observer reports again and the next page is requested.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: see above
 	useEffect(() => {
 		const sentinel = sentinelRef.current;
 		if (!sentinel) return;
@@ -89,14 +107,15 @@ function InfiniteListInner<T>(
 		const io = new IntersectionObserver(
 			(entries) => {
 				if (entries[0]?.isIntersecting) {
-					onLoadMore();
+					onLoadMoreRef.current();
 				}
 			},
-			{ rootMargin },
+			// Without `root`, a panel that scrolls clips the margin and it does nothing.
+			{ root: scrollParent(sentinel), rootMargin },
 		);
 		io.observe(sentinel);
 		return () => io.disconnect();
-	}, [hasMore, loading, onLoadMore, rootMargin]);
+	}, [hasMore, loading, items.length, rootMargin]);
 
 	return (
 		<ul
@@ -117,24 +136,22 @@ function InfiniteListInner<T>(
 			    are consumer-supplied — so a plain <div> slot, which is the natural
 			    thing to pass, produced invalid list markup (axe: `list`). Owning the
 			    wrapper here makes the API correct by construction. */}
-			{hasMore && (
-				<>
-					{loading && (
-						<li aria-hidden="true" className="ds-atom-infinitelist-loading">
-							{loadingSlot ?? (
-								<>
-									<Skeleton shape="text" />
-									<Skeleton shape="text" />
-									<Skeleton shape="text" />
-								</>
-							)}
-						</li>
+			{loading && (
+				<li aria-hidden="true" className="ds-atom-infinitelist-loading">
+					{loadingSlot ?? (
+						<>
+							<Skeleton shape="text" />
+							<Skeleton shape="text" />
+							<Skeleton shape="text" />
+						</>
 					)}
-					<li ref={sentinelRef} aria-hidden="true" className="ds-atom-infinitelist-sentinel" />
-				</>
+				</li>
+			)}
+			{hasMore && (
+				<li ref={sentinelRef} aria-hidden="true" className="ds-atom-infinitelist-sentinel" />
 			)}
 
-			{!hasMore && (
+			{!hasMore && !loading && (
 				<li className="ds-atom-infinitelist-end" aria-live="polite">
 					{endSlot ?? "End of list"}
 				</li>

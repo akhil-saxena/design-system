@@ -159,21 +159,18 @@ describe("styling boundary: inline styles must not fight primitives.css", () => 
 			"root baseStyle — same shape as E3, migrate to .ds-atom-alertbanner",
 		"feedback/ProgressBar/index.tsx":
 			"root baseStyle — same shape as E3, migrate to .ds-atom-progressbar",
-		"foundation/Divider/index.tsx":
-			"the labelled variant, which lays its rule/label/rule out inline",
 		"foundation/Eyebrow/index.tsx":
 			"root baseStyle — same shape as E3, migrate to .ds-atom-eyebrow",
 		"inputs/Button/index.tsx": "root baseStyle — same shape as E3, migrate to .ds-atom-btn",
 		"inputs/Checkbox/index.tsx":
-			"labelStyle and boxStyle roots, plus the visually-hidden native input",
+			"labelStyle root, plus the visually-hidden native input (the box moved to .ds-atom-checkbox-box)",
 		"inputs/Chip/index.tsx":
 			"root baseStyle plus the leading-icon and dismiss-× wrappers; E4 restored the class hook but left the inline layer alone",
 		"inputs/ColorPicker/index.tsx": "internal swatch grid, sliders and field rows",
 		"inputs/FileInput/index.tsx":
 			"the visually-hidden native input, plus internal file-row wrappers",
-		"inputs/InlineAddRow/index.tsx": "triggerStyle and activeStyle roots — same shape as E3",
 		"inputs/Kbd/index.tsx": "root baseStyle — same shape as E3, migrate to .ds-atom-kbd",
-		"inputs/Radio/index.tsx": "group wrapper plus labelStyle and boxStyle roots",
+		"inputs/Radio/index.tsx": "labelStyle root (the group layout and the ring moved to the sheet)",
 		"inputs/TextInput/index.tsx": "the leading-icon wrapper span",
 		"inputs/Toggle/index.tsx": "labelStyle root — same shape as E3",
 		"interaction/RichText/index.tsx": "internal toolbar and status-row wrappers",
@@ -222,7 +219,6 @@ describe("styling boundary: inline styles must not fight primitives.css", () => 
 		"display/Avatar/index.tsx":
 			"initials-on-tint contrast pair, computed against the generated background",
 		"display/MiniBar/index.tsx": "internal label and value spans",
-		"foundation/Divider/index.tsx": "the labelled variant's inline <span>",
 		"foundation/Eyebrow/index.tsx":
 			"identical shape to E5 — the variant colour is inlined whenever `tone` is absent, so a page cannot recolour an Eyebrow from a stylesheet either. Not fixed here: Eyebrow is outside this plan's file set. Raised as a finding by plan 01-09",
 		"foundation/Link/index.tsx":
@@ -234,8 +230,6 @@ describe("styling boundary: inline styles must not fight primitives.css", () => 
 			"baseStyle plus five toneStyles entries; these already outranked `.dark .ds-atom-chip`, which is why restoring the class hook in E4 moved no pixel",
 		"inputs/ColorPicker/index.tsx": "internal hex-field and channel-label spans",
 		"inputs/FileInput/index.tsx": "internal file-name, size and error spans",
-		"inputs/InlineAddRow/index.tsx": "triggerStyle and hintStyle roots",
-		"inputs/InlineEditField/index.tsx": "the empty-value placeholder span",
 		"inputs/Radio/index.tsx": "labelStyle root",
 		"inputs/TextInput/index.tsx": "affixStyle plus the leading-icon span",
 		"inputs/Textarea/index.tsx": "root base style plus the character-counter span",

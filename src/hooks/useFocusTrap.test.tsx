@@ -123,3 +123,53 @@ describe("useFocusTrap", () => {
 		void container;
 	});
 });
+
+function NestedTraps() {
+	const [outer, setOuter] = useState<HTMLDivElement | null>(null);
+	const [inner, setInner] = useState<HTMLDivElement | null>(null);
+	useFocusTrap(outer, true);
+	useFocusTrap(inner, Boolean(outer));
+	return (
+		<>
+			<div ref={setOuter}>
+				<button type="button" data-testid="outer-first">
+					Outer
+				</button>
+			</div>
+			{/* A sibling, as two portaled overlays are. */}
+			<div ref={setInner}>
+				<button type="button" data-testid="inner-first">
+					One
+				</button>
+				<button type="button" data-testid="inner-middle">
+					Two
+				</button>
+				<button type="button" data-testid="inner-last">
+					Three
+				</button>
+			</div>
+		</>
+	);
+}
+
+describe("useFocusTrap with one trap open over another", () => {
+	it("lets Tab move through the inner trap instead of pulling focus back to its start", () => {
+		const { getByTestId } = render(<NestedTraps />);
+		const middle = getByTestId("inner-middle");
+		middle.focus();
+
+		// A real Tab from the middle control moves on by itself; neither trap may
+		// intercept it, which the outer trap used to do because focus was "outside" it.
+		const notCancelled = fireEvent.keyDown(document, { key: "Tab" });
+
+		expect(notCancelled).toBe(true);
+		expect(document.activeElement).toBe(middle);
+	});
+
+	it("still wraps inside the inner trap", () => {
+		const { getByTestId } = render(<NestedTraps />);
+		getByTestId("inner-last").focus();
+		fireEvent.keyDown(document, { key: "Tab" });
+		expect(document.activeElement).toBe(getByTestId("inner-first"));
+	});
+});

@@ -88,7 +88,7 @@ const TOAST_STORIES = [
 	"feedback-toast--persistent",
 ] as const;
 
-/** Slots to probe: the cap is 3 and at most one node can be mid-eviction, so a
+/** Slots to probe: no story shows more than four toasts (slots 0 to 3), so a
  *  correct image never occupies slot 4 — which makes slots 4 and 5 the empty
  *  reference pair. */
 const SLOTS = 6;
@@ -109,7 +109,7 @@ async function openSettled(page: Page, id: string, brand: string): Promise<void>
 	await page.goto(
 		`http://localhost:6006/iframe.html?id=${id}&viewMode=story&globals=brand:${brand}`,
 	);
-	await page.waitForSelector("#storybook-root", { state: "attached", timeout: 5000 });
+	await page.waitForSelector("body.sb-show-main", { state: "attached", timeout: 30_000 });
 	await page.waitForFunction(
 		() => (document.querySelector("#storybook-root")?.childElementCount ?? 0) > 0,
 		null,
@@ -238,14 +238,16 @@ for (const brand of BRANDS) {
 		// a factor and every count silently becomes garbage — so assert it.
 		expect(reference.dpr, "deviceScaleFactor must be 1 for image px == CSS px").toBe(1);
 
-		// The component's own cap, checked against the settled render rather than
-		// taken from a comment. `--tones` fires four toasts; three must survive.
-		expect(reference.count, "--tones must settle to the 3-toast cap").toBe(3);
+		// `--tones` fires four toasts under `max={4}`, so all four stay. Eviction at the
+		// default cap of three is covered in Toast.test.tsx.
+		expect(reference.count, "--tones must settle to its max of four").toBe(4);
 		expect(reference.dismissing, "nothing may still be mid-eviction after the settle wait").toBe(0);
-		expect(
-			reference.tones,
-			"the evicted toast is the OLDEST — success — leaving these three",
-		).toEqual(["error", "info", "warning"]);
+		expect([...reference.tones].sort(), "one toast of each tone").toEqual([
+			"error",
+			"info",
+			"success",
+			"warning",
+		]);
 
 		const [first, second] = reference.rects;
 		if (!first || !second) throw new Error("expected at least two toasts to derive the pitch from");

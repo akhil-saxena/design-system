@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MiniBar } from ".";
 
 const meta: Meta<typeof MiniBar> = {
@@ -59,6 +59,7 @@ export const WeeklyActivity: Story = {
 	},
 };
 
+/** On a dark surface. */
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
 	render: () => (

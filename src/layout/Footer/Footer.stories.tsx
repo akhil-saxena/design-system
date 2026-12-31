@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Footer, type FooterColumn } from ".";
 const meta: Meta<typeof Footer> = {
 	title: "Layout/Footer",
@@ -18,7 +18,7 @@ const meta: Meta<typeof Footer> = {
 			control: "select",
 			options: ["compact", "expanded"],
 		},
-		copyright: { control: "text" },
+		copyright: { control: "text", description: "The copyright line." },
 	},
 };
 
@@ -66,6 +66,7 @@ const COLUMNS: FooterColumn[] = [
 	},
 ];
 
+/** One line: copyright and a few links. */
 export const Compact: Story = {
 	args: { variant: "compact", copyright: "© 2026 Acme Inc. All rights reserved.", links: LINKS },
 };
@@ -100,6 +101,7 @@ export const CompactWithLinks: Story = {
 	},
 };
 
+/** Columns of links above the copyright line. The columns wrap on a narrow screen. */
 export const Expanded: Story = {
 	args: {
 		variant: "expanded",
@@ -108,6 +110,7 @@ export const Expanded: Story = {
 	},
 };
 
+/** On a dark page. */
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
 	decorators: [

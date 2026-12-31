@@ -62,4 +62,22 @@ describe("Checkbox", () => {
 		const input = container.querySelector("input[type=checkbox]") as HTMLInputElement;
 		expect(input.indeterminate).toBe(false);
 	});
+
+	it("keeps the hint and error ids when the caller adds aria-describedby", () => {
+		const { container } = render(
+			<Checkbox label="Terms" errorMessage="Required" aria-describedby="extra" />,
+		);
+		const input = container.querySelector("input") as HTMLInputElement;
+		const ids = (input.getAttribute("aria-describedby") ?? "").split(" ");
+		expect(ids).toContain("extra");
+		expect(ids.length).toBeGreaterThan(1);
+		expect(input.getAttribute("aria-invalid")).toBe("true");
+		expect(input.dataset.error).toBe("true");
+	});
+
+	it("leaves the box unstyled inline, so the sheet's :checked fill applies", () => {
+		const { container } = render(<Checkbox label="Terms" defaultChecked />);
+		const box = container.querySelector(".ds-atom-checkbox-box") as HTMLElement;
+		expect(box.getAttribute("style")).toBeNull();
+	});
 });

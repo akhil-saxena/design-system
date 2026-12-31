@@ -25,9 +25,11 @@ export interface StarRatingProps {
 	 * @default "default"
 	 */
 	size?: StarRatingSize;
-	/** Accessible label for the `role="radiogroup"` container. */
+	/** Accessible name: what is being rated ("Hotel", "Your review"). */
 	label?: string;
-	/** When true, disables hover preview and click interaction without the disabled visual.
+	/**
+	 * Shows a rating without letting it be changed. The stars become one image
+	 * announced as "<label>: 4 out of 5 stars", not five disabled radio buttons.
 	 * @default false
 	 */
 	readOnly?: boolean;
@@ -75,7 +77,8 @@ export function StarRating({
 
 	// Roving tabindex: exactly one star is a tab stop. The selected star owns it;
 	// when nothing is selected (value outside 1–5) the first star does.
-	const rovingStar = value >= 1 && value <= 5 ? value : 1;
+	// Rounded, so a fractional rating (3.5) still leaves one star in the tab order.
+	const rovingStar = Math.min(5, Math.max(1, Math.round(value) || 1));
 
 	/**
 	 * Radiogroup keyboard pattern (WCAG / WAI-ARIA). Left/Down decrease, Right/Up
@@ -109,11 +112,49 @@ export function StarRating({
 		}
 		e.preventDefault();
 		if (next !== value) onChange?.(next);
+		// Focus follows the selection, as in a radio group. Left on the old star, a
+		// following Space re-selected it and undid the arrow key.
+		const stars = e.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>("button");
+		stars?.[next - 1]?.focus();
 	}
 
 	const wiring = useField({ error, errorMessage, hint });
 
-	const control = (
+	const star = (n: number) => {
+		const isFilled = n <= effective;
+		return (
+			<Star
+				size={iconSize}
+				fill={isFilled ? "var(--amber)" : "transparent"}
+				// --fill-disabled for the empty outline, not --ink-5: on a dark surface
+				// --ink-5 is a hairline grey (1.5:1) and the empty stars all but vanished.
+				stroke={isFilled ? "var(--amber)" : "var(--fill-disabled)"}
+				strokeWidth={2}
+			/>
+		);
+	};
+
+	// Read-only is a picture of a rating, so it is exposed as one: a single image
+	// with the value in its name. As five disabled radios a screen reader stepped
+	// through "1 star, dimmed … 5 stars, dimmed" for every row of a list.
+	const control = readOnly ? (
+		<div
+			ref={ref}
+			role="img"
+			aria-label={`${label ? `${label}: ` : ""}${value} out of 5 stars`}
+			className={`ds-atom-star${className ? ` ${className}` : ""}`}
+			style={style}
+			data-size={size}
+			data-readonly="true"
+			data-disabled={disabled ? "true" : undefined}
+		>
+			{[1, 2, 3, 4, 5].map((n) => (
+				<span key={n} className="ds-atom-star-btn" aria-hidden="true">
+					{star(n)}
+				</span>
+			))}
+		</div>
+	) : (
 		<div
 			ref={ref}
 			role="radiogroup"
@@ -124,12 +165,12 @@ export function StarRating({
 			style={style}
 			data-size={size}
 			data-disabled={disabled ? "true" : undefined}
+			data-error={wiring.invalid ? "true" : undefined}
 			onMouseLeave={() => {
 				if (interactive) setHover(null);
 			}}
 		>
 			{[1, 2, 3, 4, 5].map((n) => {
-				const isFilled = n <= effective;
 				return (
 					<button
 						key={n}
@@ -149,12 +190,7 @@ export function StarRating({
 						}}
 						className="ds-atom-star-btn"
 					>
-						<Star
-							size={iconSize}
-							fill={isFilled ? "var(--amber-vivid)" : "transparent"}
-							stroke={isFilled ? "var(--amber-vivid)" : "var(--ink-5)"}
-							strokeWidth={2}
-						/>
+						{star(n)}
 					</button>
 				);
 			})}

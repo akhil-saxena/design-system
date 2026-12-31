@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { InlineEdit } from ".";
 const meta: Meta<typeof InlineEdit> = {
@@ -15,10 +15,13 @@ const meta: Meta<typeof InlineEdit> = {
 		},
 	},
 	argTypes: {
-		value: { control: "text" },
-		placeholder: { control: "text" },
-		disabled: { control: "boolean" },
-		multiline: { control: "boolean" },
+		value: { control: "text", description: "The saved text." },
+		placeholder: { control: "text", description: "Shown when there is no text yet." },
+		disabled: { control: "boolean", description: "Turns editing off." },
+		multiline: {
+			control: "boolean",
+			description: "Edits in a taller field that accepts several lines.",
+		},
 	},
 };
 
@@ -39,10 +42,12 @@ function InlineEditDemo({ multiline = false }: { multiline?: boolean }) {
 	);
 }
 
+/** Click the text to edit it. Enter saves, Escape or clicking away cancels. */
 export const Default: Story = {
 	render: () => <InlineEditDemo />,
 };
 
+/** A longer text. Shift and Enter adds a line, Enter saves. */
 export const Multiline: Story = {
 	render: () => <InlineEditDemo multiline />,
 };
@@ -64,6 +69,7 @@ function AsyncSaveDemo() {
 	);
 }
 
+/** The field locks while the save is running. */
 export const AsyncSave: Story = {
 	name: "Async save (1s delay)",
 	render: () => <AsyncSaveDemo />,
@@ -84,15 +90,18 @@ function ErrorDemo() {
 	);
 }
 
+/** The save fails: the message appears and your text is kept so you can try again. */
 export const SaveError: Story = {
 	name: "Save error (always fails)",
 	render: () => <ErrorDemo />,
 };
 
+/** Shown as text and cannot be edited. */
 export const Disabled: Story = {
 	render: () => <InlineEdit value="Read-only value" onSave={() => {}} disabled />,
 };
 
+/** On a dark page. */
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
 	decorators: [

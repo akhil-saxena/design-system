@@ -72,7 +72,8 @@ const FONT_PRESETS: Record<"default" | "mono" | "serif", CSSProperties> = {
 		padding: "4px 0",
 	},
 	serif: {
-		fontFamily: "'Newsreader', Georgia, serif",
+		// The brand's serif, with the original face as the fallback.
+		fontFamily: "var(--font-serif, 'Newsreader', Georgia, serif)",
 		fontSize: 14,
 		lineHeight: 1.55,
 		background: "var(--panel)",
@@ -106,32 +107,48 @@ export function InlineEditField({
 		if (state === "idle") setDraft(value);
 	}, [value, state]);
 
+	// The draft that last failed to save. Leaving the field without changing it must not
+	// save it again: that re-ran the failing request on every blur.
+	const failedDraftRef = useRef<string | null>(null);
+
 	useEffect(() => {
-		if (state === "editing" || state === "error") {
-			if (multiline) {
-				textareaRef.current?.focus();
-			} else {
-				inputRef.current?.focus();
-				inputRef.current?.select();
-			}
+		const field = multiline ? textareaRef.current : inputRef.current;
+		if (state === "editing") {
+			field?.focus();
+			if (!multiline) inputRef.current?.select();
+		}
+		// After a failed save, hand focus back only if it was lost (the field is disabled
+		// while saving, which drops focus to <body>). If the user has already moved to
+		// another control, pulling them back trapped them in this field.
+		if (state === "error" && document.activeElement === document.body) {
+			field?.focus();
 		}
 	}, [state, multiline]);
 
 	async function handleCommit() {
+		// Nothing was edited, so there is nothing to save.
+		if (draft === value) {
+			setState("idle");
+			setErrorMsg(null);
+			return;
+		}
 		setState("saving");
 		setErrorMsg(null);
 		try {
 			await onSave(draft);
+			failedDraftRef.current = null;
 			setState("idle");
 		} catch (err: unknown) {
 			const msg =
 				err instanceof Error ? err.message : typeof err === "string" ? err : "Save failed";
+			failedDraftRef.current = draft;
 			setState("error");
 			setErrorMsg(msg);
 		}
 	}
 
 	function handleCancel() {
+		failedDraftRef.current = null;
 		setDraft(value);
 		setState("idle");
 		setErrorMsg(null);
@@ -162,7 +179,8 @@ export function InlineEditField({
 		// distinguishes us from InlineEdit and matches cairn's persist-on-blur
 		// pattern. WHY: every cairn call site (PersonSheet, PinnedCard, etc.)
 		// debounces or persists on blur; reverting would lose unsaved keystrokes.
-		if (state === "editing" || state === "error") {
+		const isUnchangedFailedDraft = state === "error" && draft === failedDraftRef.current;
+		if ((state === "editing" || state === "error") && !isUnchangedFailedDraft) {
 			void handleCommit();
 		}
 	}
@@ -214,10 +232,13 @@ export function InlineEditField({
 			}}
 			style={style}
 		>
-			{value ||
-				(placeholder ? (
-					<span style={{ color: "var(--ink-4)", fontStyle: "italic" }}>{placeholder}</span>
-				) : null)}
+			{value || (
+				// Always something to see and click. With no value and no placeholder this
+				// rendered nothing, leaving an invisible zero-width button.
+				<span className="ds-atom-inlineeditfield-placeholder" style={{ fontStyle: "italic" }}>
+					{placeholder ?? "Empty"}
+				</span>
+			)}
 		</span>
 	);
 }

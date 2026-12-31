@@ -1,223 +1,169 @@
-import type { Meta, StoryObj } from "@storybook/react";
-import { useState } from "react";
-import { NumberStepper } from ".";
-const SRC = {
-	Basic: `const [v, setV] = useState(5);
-return <NumberStepper value={v} onChange={setV} step={1} />;`,
-	Percentage: `const [v, setV] = useState(50);
-return (
-  <NumberStepper
-    value={v}
-    onChange={setV}
-    min={0}
-    max={100}
-    step={5}
-    formatFn={(n) => \`\${n}%\`}
-  />
-);`,
-	Days: `const [v, setV] = useState(14);
-return <NumberStepper value={v} onChange={setV} min={0} step={1} suffix=" days" />;`,
-	Salary: `const [v, setV] = useState(120000);
-return (
-  <NumberStepper
-    value={v}
-    onChange={setV}
-    min={0}
-    step={1000}
-    formatFn={(n) => \`$\${n.toLocaleString()}\`}
-  />
-);`,
-	AtMin: "<NumberStepper value={0} onChange={() => {}} min={0} max={100} step={1} />",
-	AtMax: "<NumberStepper value={100} onChange={() => {}} min={0} max={100} step={1} />",
-	Disabled: "<NumberStepper value={42} onChange={() => {}} disabled />",
-	Playground: `const [v, setV] = useState(10);
-return <NumberStepper value={v} onChange={setV} step={1} />;`,
-	DarkMode: `const [a, setA] = useState(5);
-const [b, setB] = useState(50);
-const [c, setC] = useState(120000);
-return (
-  <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-    <NumberStepper value={a} onChange={setA} step={1} />
-    <NumberStepper value={b} onChange={setB} min={0} max={100} step={5} formatFn={(n) => \`\${n}%\`} />
-    <NumberStepper value={c} onChange={setC} step={1000} formatFn={(n) => \`$\${n.toLocaleString()}\`} />
-    <NumberStepper value={42} onChange={() => {}} disabled />
-  </div>
-);`,
-};
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useEffect, useState } from "react";
+import { NumberStepper, type NumberStepperProps } from ".";
+
+/** Holds the value, so every story is a working stepper and every control applies. */
+function Stateful({ value: initial, onChange, ...props }: NumberStepperProps) {
+	const [value, setValue] = useState(initial);
+	useEffect(() => setValue(initial), [initial]);
+	return (
+		<NumberStepper
+			{...props}
+			value={value}
+			onChange={(next) => {
+				setValue(next);
+				onChange?.(next);
+			}}
+		/>
+	);
+}
+
+const story = (text: string) => ({ docs: { description: { story: text } } });
+const percent = (n: number) => `${n}%`;
+const dollars = (n: number) => `$${n.toLocaleString("en-US")}`;
 
 const meta: Meta<typeof NumberStepper> = {
 	title: "Inputs/NumberStepper",
 	component: NumberStepper,
 	tags: ["autodocs"],
 	parameters: {
-		layout: "padded",
+		layout: "centered",
 		docs: {
 			description: {
 				component:
-					"Numeric input with increment/decrement buttons, optional min/max/step constraints, and a custom format function.",
+					"A number field with − and + buttons. Type a value, or step it with the buttons or the up and down arrow keys; it is clamped to `min` and `max` when you leave the field. `formatFn` formats the number while the field is not being edited (a percentage, a currency), and `prefix` and `suffix` add a unit beside it. It is controlled: pass `value` and `onChange`.",
 			},
 		},
 	},
+	args: { value: 5, step: 1, disabled: false, error: false },
 	argTypes: {
-		value: { control: "number", description: "Controlled numeric value." },
+		value: { control: "number", description: "The number shown." },
 		onChange: {
 			control: false,
-			description: "Called with the clamped next value after each change.",
+			description: "Called with the new number after a step or an edit, already clamped.",
 		},
-		min: {
+		min: { control: "number", description: "Lowest value allowed. The − button disables at it." },
+		max: { control: "number", description: "Highest value allowed. The + button disables at it." },
+		step: {
 			control: "number",
-			description: "Minimum allowed value; decrement button disables at this boundary.",
+			description: "How much one press of a button or arrow key changes it.",
 		},
-		max: {
-			control: "number",
-			description: "Maximum allowed value; increment button disables at this boundary.",
-		},
-		step: { control: "number", description: "Amount added or subtracted per button click." },
 		prefix: {
-			control: false,
-			description: "Optional leading adornment rendered before the value.",
+			control: "text",
+			description: "Shown before the number, for example a currency sign.",
 		},
-		suffix: {
-			control: false,
-			description: "Optional trailing adornment rendered after the value.",
-		},
+		suffix: { control: "text", description: "Shown after the number, for example a unit." },
 		formatFn: {
 			control: false,
-			description: "Custom display formatter called when the input is not focused.",
+			description:
+				"Formats the number while the field is not focused. The raw number shows while editing.",
 		},
-		disabled: { control: "boolean", description: "When true, disables all interaction." },
+		label: { control: "text", description: "Label above the control, wired to the field." },
 		ariaLabel: {
 			control: "text",
-			description:
-				'Accessible label applied to the numeric input. Defaults to "Value" — override it with something meaningful.',
+			description: "Accessible name, when there is no visible `label`.",
 		},
-		className: { control: false },
-		style: { control: false },
+		hint: { control: "text", description: "Help text under the control, announced with it." },
+		error: { control: "boolean", description: "Marks the control invalid and outlines it in red." },
+		errorMessage: {
+			control: "text",
+			description: "Error text under the control. Setting it also marks it invalid.",
+		},
+		disabled: { control: "boolean", description: "Dims the control and stops all interaction." },
+		className: { control: false, description: "Class name added to the root element." },
+		style: {
+			control: false,
+			description: "Inline styles for the root element, for example a width.",
+		},
 	},
+	render: (args) => <Stateful {...args} />,
 };
 export default meta;
 type Story = StoryObj<typeof NumberStepper>;
 
 export const Basic: Story = {
-	parameters: { docs: { source: { code: SRC.Basic } } },
-	render: () => {
-		const [v, setV] = useState(5);
-		return <NumberStepper value={v} onChange={setV} step={1} />;
-	},
-};
-
-export const Percentage: Story = {
-	parameters: { docs: { source: { code: SRC.Percentage } } },
-	render: () => {
-		const [v, setV] = useState(50);
-		return (
-			<NumberStepper
-				value={v}
-				onChange={setV}
-				min={0}
-				max={100}
-				step={5}
-				formatFn={(n) => `${n}%`}
-			/>
-		);
-	},
-};
-
-export const Days: Story = {
-	parameters: { docs: { source: { code: SRC.Days } } },
-	render: () => {
-		const [v, setV] = useState(14);
-		return <NumberStepper value={v} onChange={setV} min={0} step={1} suffix=" days" />;
-	},
-};
-
-export const Salary: Story = {
-	parameters: { docs: { source: { code: SRC.Salary } } },
-	render: () => {
-		const [v, setV] = useState(120000);
-		return (
-			<NumberStepper
-				value={v}
-				onChange={setV}
-				min={0}
-				step={1000}
-				formatFn={(n) => `$${n.toLocaleString()}`}
-			/>
-		);
-	},
-};
-
-export const AtMin: Story = {
-	parameters: { docs: { source: { code: SRC.AtMin } } },
-	render: () => <NumberStepper value={0} onChange={() => {}} min={0} max={100} step={1} />,
-};
-
-export const AtMax: Story = {
-	parameters: { docs: { source: { code: SRC.AtMax } } },
-	render: () => <NumberStepper value={100} onChange={() => {}} min={0} max={100} step={1} />,
-};
-
-export const Disabled: Story = {
-	parameters: { docs: { source: { code: SRC.Disabled } } },
-	render: () => <NumberStepper value={42} onChange={() => {}} disabled />,
+	args: { ariaLabel: "Quantity" },
+	parameters: story("A plain count."),
 };
 
 export const Playground: Story = {
-	parameters: { docs: { source: { code: SRC.Playground } } },
-	args: { value: 10, step: 1 },
-	argTypes: {
-		min: { control: "number" },
-		max: { control: "number" },
-		step: { control: "number" },
-		disabled: { control: "boolean" },
-	},
-	render: (args) => {
-		const [v, setV] = useState(args.value);
-		return <NumberStepper {...args} value={v} onChange={setV} />;
-	},
+	args: { value: 10, ariaLabel: "Quantity" },
+	parameters: story("Use the controls to try each prop: limits, step, unit, label, error."),
+};
+
+export const WithLabelAndHint: Story = {
+	args: { label: "Guests", hint: "Up to 12 a booking.", min: 1, max: 12, value: 2 },
+	parameters: story("`label` and `hint`, wired to the field."),
+};
+
+export const Percentage: Story = {
+	args: { value: 50, min: 0, max: 100, step: 5, formatFn: percent, ariaLabel: "Discount" },
+	parameters: story(
+		"`formatFn` adds the percent sign. Focus the field and it shows the bare number.",
+	),
+};
+
+export const Days: Story = {
+	args: { value: 14, min: 0, suffix: "days", ariaLabel: "Trial length" },
+	parameters: story("`suffix` puts a unit after the number."),
+};
+
+export const Salary: Story = {
+	args: { value: 120000, min: 0, step: 1000, formatFn: dollars, ariaLabel: "Salary" },
+	parameters: story("A large number with a currency format. The control widens to fit it."),
+};
+
+export const Decimal: Story = {
+	args: { value: 1.5, min: 0, max: 5, step: 0.1, suffix: "×", ariaLabel: "Playback speed" },
+	parameters: story(
+		"A fractional `step`. Steps stay exact (1.5, 1.6, 1.7), with no rounding drift.",
+	),
+};
+
+export const AtMin: Story = {
+	args: { value: 0, min: 0, max: 100, ariaLabel: "Quantity" },
+	parameters: story("At `min` the − button is disabled."),
+};
+
+export const AtMax: Story = {
+	args: { value: 100, min: 0, max: 100, ariaLabel: "Quantity" },
+	parameters: story("At `max` the + button is disabled."),
+};
+
+export const WithError: Story = {
+	args: { label: "Seats", value: 0, min: 0, errorMessage: "Add at least one seat." },
+	parameters: story("`errorMessage` outlines the control in red and explains what is needed."),
+};
+
+export const Disabled: Story = {
+	args: { value: 42, disabled: true, ariaLabel: "Quantity" },
+	parameters: story("Disabled: dimmed as a whole, and nothing responds."),
 };
 
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
-	parameters: { docs: { source: { code: SRC.DarkMode } } },
+	parameters: story("On a dark surface."),
 	decorators: [
 		(Story) => (
-			<div
-				style={{
-					background: "var(--cream-2)",
-					padding: 16,
-					borderRadius: 8,
-					overflowX: "auto",
-					minWidth: 0,
-				}}
-			>
+			<div style={{ background: "var(--cream-2)", padding: 16, borderRadius: 8 }}>
 				<Story />
 			</div>
 		),
 	],
-	render: () => {
-		const [a, setA] = useState(5);
-		const [b, setB] = useState(50);
-		const [c, setC] = useState(120000);
-		return (
-			<div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-				<NumberStepper value={a} onChange={setA} step={1} />
-				<NumberStepper
-					value={b}
-					onChange={setB}
-					min={0}
-					max={100}
-					step={5}
-					formatFn={(n) => `${n}%`}
-				/>
-				<NumberStepper
-					value={c}
-					onChange={setC}
-					step={1000}
-					formatFn={(n) => `$${n.toLocaleString()}`}
-				/>
-				<NumberStepper value={42} onChange={() => {}} disabled />
-			</div>
-		);
-	},
+	render: () => (
+		<div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 14 }}>
+			<Stateful value={5} onChange={() => {}} ariaLabel="Quantity" />
+			<Stateful
+				value={50}
+				onChange={() => {}}
+				min={0}
+				max={100}
+				step={5}
+				formatFn={percent}
+				ariaLabel="Discount"
+			/>
+			<Stateful value={0} onChange={() => {}} min={0} errorMessage="Add at least one seat." />
+			<Stateful value={42} onChange={() => {}} disabled ariaLabel="Locked" />
+		</div>
+	),
 };

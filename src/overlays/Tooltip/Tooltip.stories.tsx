@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Tooltip } from ".";
 const SRC = {
 	Default: `<Tooltip content="Star this item">
@@ -90,7 +90,7 @@ const buttonStyle = {
 
 /**
  * NOTE on baseline capture: tooltips open on hover/focus, which the
- * test-runner's headless Chromium does NOT trigger automatically. Stories
+ * screenshot tests' headless Chromium does NOT trigger automatically. Stories
  * that need the tooltip OPEN in the captured baseline render the tooltip in
  * its open state by wrapping the trigger in a tiny ref-callback that fires a
  * synthetic `mouseenter` on mount with delay={0}, so DSPortal has time to
@@ -122,11 +122,12 @@ function AlwaysOpenTooltip({
 	);
 }
 
+/** Hover the button or tab to it. */
 export const Default: Story = {
 	parameters: { docs: { source: { code: SRC.Default } } },
-	render: () => (
+	render: (args) => (
 		<div style={{ padding: 60, display: "inline-block" }}>
-			<Tooltip content="Star this item">
+			<Tooltip {...args} content="Star this item">
 				<button type="button" style={buttonStyle} aria-label="Star">
 					★
 				</button>
@@ -135,15 +136,16 @@ export const Default: Story = {
 	),
 };
 
+/** One on each side. */
 export const AllPlacements: Story = {
-	parameters: { docs: { source: { code: SRC.AllPlacements } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.AllPlacements } } },
 	render: () => (
 		<div
 			style={{
 				display: "grid",
 				gridTemplateColumns: "repeat(2, 1fr)",
-				gap: 80,
-				padding: 80,
+				gap: "clamp(40px, 12vw, 80px)",
+				padding: "clamp(40px, 12vw, 80px)",
 			}}
 		>
 			<AlwaysOpenTooltip content="Top placement" placement="top" />
@@ -154,8 +156,9 @@ export const AllPlacements: Story = {
 	),
 };
 
+/** Names a button that only has an icon. */
 export const WithIcon: Story = {
-	parameters: { docs: { source: { code: SRC.WithIcon } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.WithIcon } } },
 	render: () => (
 		<div style={{ display: "flex", gap: 20, padding: 60 }}>
 			<Tooltip content="Star this item">
@@ -177,8 +180,9 @@ export const WithIcon: Story = {
 	),
 };
 
+/** Longer text wraps. */
 export const LongContent: Story = {
-	parameters: { docs: { source: { code: SRC.LongContent } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.LongContent } } },
 	render: () => (
 		<div style={{ padding: 80, display: "inline-block" }}>
 			<AlwaysOpenTooltip
@@ -189,6 +193,7 @@ export const LongContent: Story = {
 	),
 };
 
+/** Try the placement and the delay. */
 export const Playground: Story = {
 	parameters: { docs: { source: { code: SRC.Playground } } },
 	render: (args) => (
@@ -214,9 +219,10 @@ export const Playground: Story = {
 	},
 };
 
+/** On a dark page. */
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
-	parameters: { docs: { source: { code: SRC.DarkMode } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.DarkMode } } },
 	// Storybook v8 preview decorator reads context.globals.theme - must be
 	// top-level globals (NOT parameters.globals). Matches Wave 1 atom pattern
 	// (Card.stories.tsx, StickyNote.stories.tsx) that fixed this in commit 5c1f8ec.
@@ -240,8 +246,8 @@ export const DarkMode: Story = {
 			style={{
 				display: "grid",
 				gridTemplateColumns: "repeat(2, 1fr)",
-				gap: 80,
-				padding: 80,
+				gap: "clamp(40px, 12vw, 80px)",
+				padding: "clamp(40px, 12vw, 80px)",
 			}}
 		>
 			<AlwaysOpenTooltip content="Top - dark mode" placement="top" />

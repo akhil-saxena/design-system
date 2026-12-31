@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { StatCard } from ".";
 
 const meta: Meta<typeof StatCard> = {
@@ -24,8 +24,8 @@ const meta: Meta<typeof StatCard> = {
 			description: "Trend direction — drives badge and sparkline color",
 		},
 		data: { control: false, description: "Sparkline data points (min 2)" },
-		className: { control: false },
-		style: { control: false },
+		className: { control: false, description: "Class name added to the root element." },
+		style: { control: false, description: "Inline styles for the root element." },
 	},
 };
 export default meta;

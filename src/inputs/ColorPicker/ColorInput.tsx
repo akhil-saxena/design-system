@@ -17,6 +17,8 @@ export interface ColorInputProps {
 	label?: ReactNode;
 	/** Supporting text under the field. */
 	hint?: ReactNode;
+	/** Disables the field. */
+	disabled?: boolean;
 	/** Additional className applied to the root wrapper. */
 	className?: string;
 	/** Inline styles applied to the root wrapper. */
@@ -46,6 +48,7 @@ export function ColorInput({
 	defaultValue = "#f59e0b",
 	label,
 	hint,
+	disabled,
 	className,
 	style,
 	"data-testid": testId,
@@ -63,7 +66,9 @@ export function ColorInput({
 		const next = normalizeHex(value);
 		if (!next) return;
 		setColor(next);
-		setText(next);
+		// Leave the text alone when the parent is only echoing what it already says,
+		// or a controlled field rewrites itself mid-typing ("#00f" became "#0000ff").
+		setText((typed) => (normalizeHex(typed) === next ? typed : next));
 	}, [value]);
 
 	function handleChange(e: ChangeEvent<HTMLInputElement>) {
@@ -98,7 +103,10 @@ export function ColorInput({
 				errorMessage={errorMessage}
 				value={text}
 				onChange={handleChange}
+				// Tidy to the canonical form once typing is over, never during it.
+				onBlur={() => setText((typed) => normalizeHex(typed) ?? typed)}
 				error={invalid}
+				disabled={disabled}
 				spellCheck={false}
 				autoComplete="off"
 				// Swatch as a leading affix, so it sits inside the field chrome and

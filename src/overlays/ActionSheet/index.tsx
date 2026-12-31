@@ -47,6 +47,8 @@ const KEYFRAMES = `
 @keyframes ds-actionsheet-backdrop { from { opacity: 0 } to { opacity: 1 } }
 @keyframes ds-actionsheet-enter { from { transform: translateY(30px); opacity: 0 } to { transform: translateY(0); opacity: 1 } }
 @keyframes ds-actionsheet-enter-delayed { 0% { transform: translateY(30px); opacity: 0 } 8.3% { transform: translateY(30px); opacity: 0 } 100% { transform: translateY(0); opacity: 1 } }
+/* Inside the row: the block clips its corners, so an outer ring would be cut off. */
+.ds-actionsheet-items button:focus-visible, .ds-actionsheet-cancel button:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px }
 @media (prefers-reduced-motion: reduce) {
 	.ds-actionsheet-backdrop, .ds-actionsheet-items, .ds-actionsheet-cancel { animation: none !important }
 }
@@ -56,6 +58,7 @@ const blockStyle: CSSProperties = {
 	borderRadius: "var(--radius-lg)",
 	background: "var(--panel)",
 	overflow: "hidden",
+	flexShrink: 0,
 	boxShadow: "var(--shadow-3)",
 };
 
@@ -162,6 +165,8 @@ export function ActionSheet({
 	if (!visible) return null;
 
 	const fade: CSSProperties = {
+		// The sheet stays up while it fades. It must not swallow taps meant for the page.
+		pointerEvents: open ? undefined : "none",
 		opacity: open ? 1 : 0,
 		transition: open ? undefined : "opacity 260ms ease-in",
 	};
@@ -196,6 +201,9 @@ export function ActionSheet({
 					display: "flex",
 					flexDirection: "column",
 					gap: "var(--space-2)",
+					maxWidth: 480,
+					marginInline: "auto",
+					maxHeight: "calc(100dvh - 2 * var(--space-4))",
 				}}
 			>
 				<div
@@ -206,6 +214,10 @@ export function ActionSheet({
 					className="ds-actionsheet-items"
 					style={{
 						...blockStyle,
+						// A long list scrolls and leaves the close button on screen.
+						flexShrink: 1,
+						minHeight: 0,
+						overflowY: "auto",
 						animation: open
 							? "ds-actionsheet-enter 240ms cubic-bezier(0.32,0.72,0,1) both"
 							: undefined,
@@ -222,6 +234,9 @@ export function ActionSheet({
 							role="menuitem"
 							disabled={item.disabled}
 							onClick={() => {
+								// The sheet stays mounted while it fades out. A second tap in
+								// that window must not run the action again.
+								if (!open) return;
 								item.onSelect();
 								onClose();
 							}}

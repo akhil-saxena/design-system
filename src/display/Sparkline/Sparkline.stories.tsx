@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Sparkline } from ".";
 
 const meta: Meta<typeof Sparkline> = {
@@ -34,10 +34,12 @@ const meta: Meta<typeof Sparkline> = {
 export default meta;
 type Story = StoryObj<typeof Sparkline>;
 
+/** The trend of a series, with its latest point marked. */
 export const Default: Story = {
 	args: { data: [4, 6, 5, 8, 7, 10, 9, 12, 11, 15, 14, 18, 16, 20, 19, 24] },
 };
 
+/** The line alone, for tight spaces. */
 export const NoFill: Story = {
 	args: { data: [4, 6, 5, 8, 7, 10, 9, 12, 11, 15, 14, 18, 16, 20, 19, 24], fill: false },
 };
@@ -51,6 +53,7 @@ export const FlatData: Story = {
 	},
 };
 
+/** `color` takes any token, to show a good or bad trend. */
 export const CustomColors: Story = {
 	render: () => (
 		<div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -61,6 +64,7 @@ export const CustomColors: Story = {
 	),
 };
 
+/** On a dark surface. */
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
 	render: () => (

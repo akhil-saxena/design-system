@@ -6,6 +6,460 @@ Format: `## X.Y.Z — Release summary` with subsections per change type.
 
 ---
 
+## Unreleased
+
+### Changed — tooling
+
+- **Storybook 8.6 → 11.1.** Its test runner has no version for Storybook 11, so the
+  accessibility checks moved to Playwright: `npm run test:a11y` still checks every story,
+  and `DS_BRAND=monochrome` still selects the other brand. `test:visual:capture` is gone.
+  Storybook's own interface now needs a recent browser: Chrome 147, Edge 150, Firefox 152
+  or Safari 26.5. The components' browser support has not changed.
+
+---
+
+## 2.0.0 — Stable
+
+The first stable 2.x release: `npm install @akhil-saxena/design-system` now installs it.
+It contains the three betas below and a review of every component.
+
+**Upgrading from 1.x:** read "BREAKING — read before upgrading" under `2.0.0-beta.1`. The
+one everybody meets is that fonts are now a separate stylesheet you import yourself.
+
+**Upgrading from a beta:** the entries marked **Behaviour change** are the ones to check.
+
+### A review pass: behaviour the tests were not looking at
+
+Typecheck, lint and 1,994 tests were green before any of this. Every item below was
+found by reading the components, and each now has a test that fails without the fix.
+
+### Fixed — on phones
+
+- **Keyboard shortcuts were shown on touch devices.** The hints in `TextInput`,
+  `CommandPalette`, `RichText` and `InlineAddRow` are now hidden when the pointer is
+  coarse. `Kbd` has a new `hint` prop that does the same for your own hints; a plain
+  `Kbd` still always shows.
+- **`Calendar` was wider than a phone.** The header wraps, and the week view scrolls
+  inside the calendar.
+- **`AppBar` pushed its actions off a phone screen.** The nav scrolls inside the bar
+  and the search field narrows.
+
+### Fixed — overlays and keyboard
+
+- **`TypeToConfirm` ran the destructive action from the Cancel button.** A document-level
+  Enter listener confirmed whatever was focused. It now confirms through a form, as
+  `ConfirmDialog` does, and it cancels on Escape, which it never did.
+- **Escape closed the wrong layer.** `useDismiss` re-registered whenever its callback
+  changed identity, so a Sheet re-rendered by its own dialog opening ended up above
+  that dialog. The callback is now read through a ref.
+- **Nested focus traps fought each other.** Only the innermost trap handles Tab.
+- **A trigger could not close its own Select, MultiSelect, Popover or DatePicker.**
+  The outside-click handler closed it on mousedown and the click reopened it.
+- **Escape in a dropdown inside a Modal closed the Modal too.**
+- **`Modal`'s `initialFocus` was ignored** in the default portaled mode.
+- **`useKeyboardShortcut` matched modifiers loosely.** `"s"` fired on Cmd+S, `"?"` never
+  fired, and `"alt+t"` never fired on macOS. **Behaviour change:** a combo now requires
+  exactly the modifiers it names.
+- **`ConfirmDialog` buttons were unreadable in dark mode** (a fixed white label on a
+  fill that turns pale, as low as 1.17:1).
+
+### Fixed — inputs
+
+- **`FileInput` rejected every file for `accept="image/*"`**, and reported a 500 KB
+  limit as "0 MB".
+- **Controlled `ColorPicker` emitted invalid colours** such as `#ff0000fcfa` after two
+  opacity changes, and rewrote the hex field while it was being typed. `ColorInput`
+  had the same rewrite; it now tidies the text on blur.
+- **`NumberStepper`** lost arrow-key steps on blur, emitted `0.30000000000000004` for a
+  0.1 step, read `1,5` as 15, and fired `onChange` twice on Enter. **Behaviour change:**
+  `onChange` no longer fires when the value has not changed.
+- **Date paging skipped February** (31 January plus a month landed in March).
+- **The date grid could lose its only tab stop** after paging, or put it on a disabled
+  day. Home and End ignored a Monday week start.
+- **`Calendar` and `Timeline` showed date-only strings a day early** west of UTC.
+  `Calendar`'s day view also listed the selected day's events under another day's header.
+- **`DatePicker`'s popover Cancel never reverted.**
+
+### Fixed — data and feedback
+
+- **`useTableSelection` compared counts, not rows**, so select-all showed checked on a
+  page with nothing selected and then cleared instead of selecting. **Behaviour change:**
+  `toggleAll` now adds or removes only the ids passed in and keeps the rest.
+- **`DataGrid`'s Export and Archive buttons did nothing.** They were built in with no
+  handler. **Behaviour change:** they are gone; pass your own through `bulkActions`.
+  Also new: `emptyText`, `getRowLabel`, and `sortValue` on a column.
+- **A table column's `width` left out its padding**, so columns rendered 24px wider than
+  asked. **Behaviour change:** `width` is now the whole column.
+- **`InfiniteList` could request the same page twice** when `onLoadMore` was an inline
+  function, and `rootMargin` did nothing inside a scrolling panel.
+- **`Pagination` used an ellipsis to hide a single page.** Its position label now sits
+  beside the buttons.
+- **`DataGrid` swallowed Space** for select-all, its toolbar and pagination buttons.
+- **Releasing a column resize sorted that column.**
+- **`Tabs` in manual mode** could not arrow past the tab next to the selected one.
+- **`Snackbar.dismiss(staleId)`** cancelled the current snackbar's timer.
+- **Cross-list `Sortable` never worked**: the list `id` was not passed to dnd-kit, so
+  `onMove` reported invented ids. An empty list now accepts a drop.
+- **`RelativeTime`** said "in 2880m" for two days ahead; it and `Timeline` threw on an
+  invalid date.
+
+### Fixed — keyboard reach and smaller items
+
+- **`Popover` and `HoverCard` content could not be reached by keyboard.** Tab from the
+  anchor now enters the portaled panel, Shift+Tab returns, and closing with focus
+  inside hands it back to the anchor. `ContextMenu` is a `menu` of `menuitem`s with
+  arrow, Home and End keys.
+- **`InlineEditField`** re-ran a failed save on every blur and pulled focus back from
+  wherever the user had gone. **Behaviour change:** an unedited value is not saved.
+- **`CopyToClipboard`** stopped copying when given an `onClick`, and called `onCopy`
+  before knowing the write had worked. **Behaviour change:** `onCopy` fires after success.
+- **`SearchAndFilters`** ignored `value` after mount, and left the parent's query set
+  after a suggestion was picked. Its input is now a `combobox`.
+- **Dropdowns** took Home, End and Enter from the focused text field.
+- **`useGridNavigation`** started from a stale cell after a click, and took arrow keys
+  from inputs inside cells.
+- **`Lightbox`** reopened on the last slide viewed. **`ActionSheet`** ran an action twice
+  on a double tap. **`Sheet`** was announced as "title Close".
+- **`Toggle`** kept a stale `aria-checked` when uncontrolled. **`StarRating`** arrow keys
+  did not move focus. **`Select` and `MultiSelect`** announced the placeholder instead of
+  their label, and dropped focus to `<body>` on close.
+- **`SegmentedControl`** fell out of the tab order when its selected option was disabled.
+- **`Coachmark`**'s Done did not close it or remember it, and blocked storage threw.
+- **`Breadcrumbs`** called `onClick` with an empty object from the keyboard.
+- **`RichText`** dropped a controlled value equal to the last one it had emitted.
+- **`Carousel`** left off-screen slides in the tab order, and could show a blank
+  viewport after slides were removed.
+- **`RollingNumber`** was empty to screen readers. **`useSortableTable`** set state inside
+  an updater. **`useLongPress`** and **`useResizableColumns`** could fire after unmount.
+- **`TablePagination`** rendered "1–0 of 0".
+
+### Fixed — theming
+
+- **The monochrome theme leaked amber.** Hard-coded amber values in `primitives.css`
+  now read tokens, and a new `--amber-edge` token covers the open DatePicker trigger.
+- **Portaled overlays lost a root theme in dark mode.** They were wrapped in a `.dark`
+  element that re-declared the default brand's tokens. The wrapper is now added only
+  for a scoped `.dark` container on a light page.
+- **Loading indicators froze under reduced motion**, the opposite of the documented intent.
+- **`NumberStepper` had no focus indicator**, and focus rings were faint inside a scoped
+  `.dark` container.
+
+### Fixed — component-by-component pass
+
+- **The monochrome accent looked like secondary text.** It is now near-black in light mode and
+  near-white in dark mode.
+- **`CommandPalette` could run a different command from the highlighted one** when a
+  group's items were not next to each other in `items`.
+- **`Modal`, `Sheet`, `BottomSheet` and `CommandPalette` closed on a drag** that started
+  inside the panel and ended on the backdrop, such as selecting text.
+- **`Tooltip` closed before the pointer could reach it**, replaced the trigger's own `ref`
+  and `aria-describedby`, and could cover its trigger near a window edge.
+- **`Lightbox` changed photo on a pinch**, and took Alt or Cmd with an arrow from the browser.
+- **`HoverCard` stayed behind** when its anchor scrolled.
+- **`BottomSheet`** had no way to close for a touch screen reader; an interrupted drag closed it.
+- **`RichText`'s toolbar did not follow the caret.** Its link box now closes on Escape or an
+  outside click, and adds `https://` to a bare domain.
+- **`Sortable` blocked scrolling on touch screens.** **Behaviour change:** dragging by touch
+  now starts after a short press and hold.
+- **`Toast` and `Snackbar` could disappear while being read.** They pause on hover and
+  focus, and a Snackbar action runs once.
+- **`SplitHero`** hid the top of a form taller than the window.
+- **`InlineEdit` and `InlineConfirm`** lost keyboard focus on finishing.
+- **Nested landmarks:** an `AppBar` or `Footer` inside `AppShell` is no longer a second one.
+- **Monochrome:** `Card`'s amber and dark surfaces and `Wizard`'s step number.
+- **Contrast:** the borders of `InlineAddRow`, the Snackbar action, and hover on `SplitButton`.
+
+### Added
+
+- `ariaLabel` on `Modal`, `Sheet`, `BottomSheet`, `HoverCard` and `SearchAndFilters`;
+  `trapFocus` on `Wizard`; `max` on the toast provider.
+- Every story and prop now has a plain-language description, and overlay stories only
+  show controls that do something.
+
+### Changed — packaging and repository
+
+- **`exports` uses `default` instead of `import`**, and exposes `./package.json`. The
+  package is still ESM-only; this lets `require`-condition resolvers find it.
+- **CI now runs on pull requests and on `main`** (`.github/workflows/ci.yaml`).
+- **`tests/visual-baselines/` is no longer tracked.** Nothing compared against it and
+  most of it was named for story ids that had been renamed. It remains the local,
+  git-ignored output of `npm run test:visual:capture`.
+- **README** component lists (Field and FilterNav were missing), stylesheet sizes and
+  hook signatures corrected. The lists are now checked by a test.
+
+### Visual baselines
+
+Re-recorded in both brands.
+
+---
+
+## 2.0.0-beta.3 — One blocking gap, two smaller ones, and a dark bar nobody had seen
+
+**A prerelease, published under the `next` dist-tag.** Nothing about
+`npm install @akhil-saxena/design-system` changes for anyone: npm caret ranges
+never match a prerelease, so `latest` has not moved. To try it:
+
+```
+npm install @akhil-saxena/design-system@2.0.0-beta.3
+```
+
+Each item was reproduced in a browser against `2.0.0-beta.2` — in this
+package's own Storybook **and** against the consumer's own build, at six device
+classes and both pointers — fixed, and re-measured. Every fix has a negative
+control that was run.
+
+### Added
+
+**1. `Button` accepts `as`, so a control can look like a button and navigate.**
+
+`ButtonProps` extended `ButtonHTMLAttributes<HTMLButtonElement>` and had no
+`as`; `Link` has had `as?: ElementType` all along. A hero call-to-action that
+navigates, or a "Download the PDF" that hands over a file, could not be built
+out of `Button` at all — every consumer meeting that case either dropped to a
+text link or hand-rolled the fill in app CSS.
+
+```tsx
+<Button as="a" href="/work" variant="primary" size="lg">See the work</Button>
+```
+
+Three props do not survive the element swap intact, and are handled rather than
+forwarded:
+
+- **`disabled`** — an anchor has no `disabled` attribute. React renders one, the
+  browser ignores it, and the control looks disabled while staying focusable,
+  clickable and navigable. That is worse than not offering `as` at all, so on
+  anything that is not a native `<button>` it becomes `aria-disabled="true"`,
+  the `href` is **dropped** (an anchor without one is not a link, is not
+  focusable, and has no link role), `tabIndex` is pinned to `-1`, and `onClick`
+  is withheld. Those four are applied after your own props, so spreading a
+  wrapper's props cannot re-arm a control that reads disabled.
+- **`type`** — suppressed on a non-button. The default `type="button"` exists so
+  a Button cannot submit an enclosing form; on an `<a>`, `type` is the MIME type
+  of the linked resource, so `"button"` there is a false claim about a file. An
+  explicit `type` is dropped with it, because `ButtonProps` types it as the
+  button union and none of those three values means anything on an anchor. If
+  you genuinely want `<a type="…">`, use `Link`.
+- **`loading`** — unchanged. `aria-busy` is a global ARIA attribute and carries
+  across the swap as-is.
+
+`primitives.css` learns the same distinction: `.ds-atom-btn:disabled` never
+matched an anchor, so a disabled one painted fully opaque and accepted clicks.
+It is now `:is(:disabled, [aria-disabled="true"])`, and the seven variant hover
+guards are `:not(:disabled, [aria-disabled="true"])` — both shapes hold the
+selectors at exactly the specificity they already had.
+
+`.ds-atom-btn` also gained `text-decoration: none`. A `<button>` has no
+underline, so nothing needed to say so until this class could land on an `<a>`:
+measured, the primary CTA painted the amber fill **and** a text underline.
+
+Measured on the consumer's own build at all six device classes and both
+pointers: two `<a>` elements, filled primary and outlined secondary, 46px tall
+against the 44px coarse floor, no underline, no `type` attribute, and 0px of
+horizontal overflow at 344px. `astro check` on that consumer reports 0 errors.
+
+### Fixed
+
+**2. `AppBarVariant` promised `minimal` and nothing implemented it.**
+
+`grep -c 'data-variant="minimal"' dist/primitives.css` returned **0**. The
+component did branch on the variant — a minimal bar renders different children —
+but it painted its chrome from an inline `style` object that made no
+distinction, so `layout-appbar--minimal` and `layout-appbar--default` computed
+the identical `rgba(255, 255, 255, 0.55)` background and the identical
+`blur(14px)`. Selecting it changed nothing you could see, with no way to find
+out why.
+
+It is implemented, not removed from the union: removing it would delete working
+branching and break any consumer already passing it, to fix a variant that was
+three-quarters built. A minimal bar now has no surface fill and no
+backdrop-filter **at rest**, and still takes the frosted treatment when you set
+`scrolled` — that prop is how you say there is content underneath the bar, and a
+minimal bar that stayed transparent through it would be one the reader cannot
+separate from what is moving under it. Its transparent 1px bottom border stays,
+because it is the `+1` in `--ds-appbar-h`'s `32 + 2×12 + 1 = 57`.
+
+**3. A scrolled `AppBar` in dark mode painted nearly white.**
+
+Found while fixing the above, and not previously reported by anyone.
+`.dark .ds-atom-appbar[data-scrolled="true"]` has declared
+`rgba(28, 25, 23, 0.92)` for as long as it has existed, and had never once
+applied — the inline chrome outranked it. Measured before: a scrolled bar in
+dark mode painted `rgba(255, 255, 255, 0.92)` across the top of a dark page. No
+story covers dark + scrolled, so no screenshot baseline was ever going to catch
+it.
+
+Both are the same root cause. `background`, `backdrop-filter`, `border-bottom`
+and `box-shadow` were assembled in JS and spread into the header's `style`
+attribute, while `primitives.css` declared all four identically and could never
+win. The chrome moved to the sheet; the values did not change, and light mode is
+unchanged at rest and scrolled.
+
+**4. `Link`'s `footer` and `action` underlines were invisible on a dark surface.**
+
+Both variants inlined `textDecorationColor: "rgba(0, 0, 0, 0.25)"` — a fixed
+black. On a `#0d0d0f` page that composites to `rgb(10, 10, 11)` against a
+`rgb(13, 13, 15)` surface: three parts in 255, which is not an underline. Read
+on the consumer's built site at all six device classes and both pointers.
+
+Swapping the literal for a token in place would have fixed the colour and left
+the mechanism intact. `primitives.css` **already** declared the right dark value
+and that rule had never applied, because an inline declaration cannot be beaten
+by any stylesheet rule at any specificity. So `color` and `text-decoration-color`
+moved into the sheet beside the rest of the variant, at (0,2,0) — reachable from
+your own stylesheet without `!important`, which is what the finding actually
+asked for.
+
+The mode difference lives in a new token, `--link-underline-quiet`
+(`currentColor` at 25% in light, 40% in dark), rather than in a `.dark` rule. A
+`.dark .ds-atom-link[data-variant]` override would be (0,3,0), would tie with
+the hover rule and win on file order, and dark-mode hover would silently stop
+deepening the underline. `currentColor` rather than `var(--ink)` so the
+underline tracks whatever ink the link is painted in, including your own.
+
+Re-measured on the consumer's rebuild, all six device classes: the underline is
+its ink at 40%, composited `rgb(105, 105, 107)` against `rgb(13, 13, 15)` — a
+delta of **91.6/255** where it was **3/255**.
+
+`fontSize` and `fontWeight` stay inline. They were never the finding, nothing
+competes for them, and moving type metrics would open a cascade contest this
+change has no reason to have.
+
+### Visual baselines
+
+**All 1,019 existing baselines are byte-identical**, verified by sha256 over
+every image before and after. Two were added, for the new
+`Inputs/Button → AsAnchor` story.
+
+`layout-appbar--minimal` does render differently — 70,441 pixels, 8% of the
+image, at zero tolerance — but the change is low-amplitude and sits under the
+suite's default per-pixel threshold, so its baseline still depicts the pre-fix
+chrome. Deliberately not re-recorded: the comparator cannot tell the two apart
+in either direction, so re-recording would buy no regression detection. The
+computed-style spec is what holds that fix.
+
+### Still open
+
+`Link`'s `inline` variant, `Text`, `Eyebrow` and `Button`'s own variant fills
+still set colour as inline styles (D-10, D-19, D-22). `Text` still has no lever
+for the display face. `Eyebrow`, `Chip` and `StatusPill` still have no `as`
+(D-6 is closed only for `Button`). `AppBar` still renders a `DefaultLogo`
+placeholder when `logo` is omitted, and a `Sign in` button when a `minimal`
+bar's `actions` slot is empty (D-23, and its sibling).
+
+---
+
+## 2.0.0-beta.2 — Five user-visible defects, each measured before and after
+
+**A prerelease, published under the `next` dist-tag.** Nothing about
+`npm install @akhil-saxena/design-system` changes for anyone: npm caret ranges
+never match a prerelease, so `latest` has not moved. To try it:
+
+```
+npm install @akhil-saxena/design-system@2.0.0-beta.2
+```
+
+Every item below was reproduced in a browser against the published
+`2.0.0-beta.1`, fixed, and re-measured. Five of the twenty-one findings a
+consumer's Phase 5 audit raised; the other sixteen are still open.
+
+### Fixed
+
+**1. `AppBar` overflowed a 344px viewport, and no consumer could compress it.**
+
+The bar's logo+nav lead, its nav group and its actions group are `<div>`s AppBar
+renders itself around your slot content. They carried `display`, `align-items`
+and `gap` as **inline styles**, which no stylesheet can beat at any specificity
+— so a site built on this bar reported `scrollWidth` **358** against a 344px
+viewport on every route, 14px of horizontal scroll with the theme toggle pushed
+off the edge, and the only lever available was `!important` reaching into
+internals it did not own.
+
+They now carry `.ds-atom-appbar-lead`, `.ds-atom-appbar-nav` and
+`.ds-atom-appbar-actions`, styled from `primitives.css`, and the sheet tightens
+both gaps below 380px. Measured after: 0px of overflow at 344 at both pointers,
+on all six routes, with 360, 375, 380, 390, 768, 841, 1024 and 1440 unchanged.
+Override either gap from your own sheet, no `!important` needed:
+
+```css
+.ds-atom-appbar-nav { gap: 8px; }
+```
+
+**2. `SegmentedControl` (and `FilterNav`) missed the 44px coarse-pointer floor.**
+
+All three sizes shipped under it — `sm` 28px, `md` 32px, `lg` 40px — because
+neither of the sheet's two `@media (pointer: coarse)` blocks mentioned this
+control. A `min-height: 44px` now applies to `.ds-atom-segmented-btn` under that
+query, which `FilterNav`'s anchors inherit because they carry the same class.
+
+Used height is `max(min-height, height)`, so this wins over the `[data-size]`
+height rule without a specificity contest and **the drawn geometry does not
+change**: at a fine pointer the three sizes still measure 28, 32 and 40.
+
+**3. `Lightbox`'s close, prev and next rendered at 32×32px.**
+
+A lost cascade contest, not a wrong number: the controls are `IconButton`s at
+`size="md"`, so `.ds-atom-iconbtn[data-size="md"]` at (0,2,0) beat the Lightbox's
+own 40px rule at (0,1,0). Measured at 390×844 coarse **and** 1440×900 fine —
+32×32 in both, so it was never touch-only.
+
+The size now sits at (0,3,0) and applies: **40×40** at a fine pointer, and
+**44×44** under `(pointer: coarse)`, where these are the only affordances for
+closing and navigating.
+
+**4. `--ds-appbar-h` was unreadable by the one element it exists for, and 10px
+short.**
+
+It was declared on `.ds-atom-appbar`. Custom properties inherit to descendants,
+not siblings — and the documented recipe,
+`min-height: calc(100svh - var(--ds-appbar-h))`, is for a section placed *under*
+the bar. Read from a sibling it resolved to the empty string and the `calc()`
+fell back to `auto`.
+
+It now lives on `:root` (as does its coarse-pointer re-declaration), and the
+value is **57px**, not 47: 47 described a bar holding nothing but the 22px logo
+mark, and was under-reported by every real composition including three of this
+library's own stories. 57 is `32 + 2×12 + 1`, where 32px is the height of the
+system's `md` controls, so the property is now the number the bar is floored at
+rather than a guess. `withSearch` reports 61px from its own selector.
+
+**Behavioural change worth knowing:** because the property is the bar's
+`min-height`, a bar whose content is shorter than 32px now paints 57px where it
+previously painted 47–53. Six of this library's AppBar stories moved by 4–10px.
+If you were relying on the shorter bar, set the property yourself —
+`:root { --ds-appbar-h: 47px }` — and the bar will follow it.
+
+**5. `Lightbox` had no swipe-to-dismiss.**
+
+A downward swipe did nothing: too little horizontal travel to navigate, and past
+the tap slop so backdrop-close had bailed too. On a phone that left a ≤10px
+backdrop tap and one button as the only ways out of a full-screen overlay.
+
+A downward swipe of 44px or more, at least 1.5× more vertical than horizontal,
+from anywhere on the overlay including the image, now closes it. It cannot
+collide with swipe-to-navigate: that needs `|dx| ≥ 1.5|dy|` and this needs
+`|dy| > 1.5|dx|`, and both at once would require `|dy| > 2.25|dy|`.
+
+The handler alone was not enough. `.ds-atom-lightbox-backdrop` declared
+`touch-action: pan-y`, which handed the vertical axis to the browser — measured
+with real touch input, the dismiss branch plus `pan-y` still left the overlay
+open. The declaration is now **`pinch-zoom`**, which claims both pan axes for the
+component and hands back only the two-finger gesture. `pan-x` was measured and
+rejected: it fixes the dismiss and breaks navigation. `pinch-zoom` rather than
+`none` because the overlay's subject is a photograph — dispatching a real pinch
+reads `visualViewport.scale` 1 under `none` and 5 under `pinch-zoom`, and the
+`pan-y` this replaces already forbade it.
+
+### Notes
+
+- No API changed. No prop was added, removed or renamed.
+- One `Lightbox` unit test was renamed: it asserted that a downward drag did
+  nothing, under a title describing behaviour the component no longer has.
+- 12 visual baselines were re-recorded, all `layout-appbar--*`, both brands,
+  for item 4. Verified by digest over all 1,019 recorded images: exactly those
+  12 changed and 1,007 are byte-identical.
+
+---
+
 ## 2.0.0-beta.1 — The monochrome brand, and a font layer you now import yourself
 
 **A prerelease, published under the `next` dist-tag.** Nothing about

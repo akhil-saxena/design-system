@@ -1,5 +1,5 @@
-import type { Meta, StoryObj } from "@storybook/react";
-import { useRef, useState } from "react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { type ComponentProps, useRef, useState } from "react";
 import { Coachmark } from ".";
 import { Button } from "../../inputs/Button";
 const meta: Meta<typeof Coachmark> = {
@@ -71,7 +71,7 @@ type Story = StoryObj<typeof Coachmark>;
 
 // ─── Single hint ──────────────────────────────────────────────────────────────
 
-function SingleHint() {
+function SingleHint(args: Partial<ComponentProps<typeof Coachmark>>) {
 	const ref = useRef<HTMLButtonElement>(null);
 	const [key, setKey] = useState(0);
 
@@ -90,9 +90,10 @@ function SingleHint() {
 			</Button>
 			<Coachmark
 				key={key}
-				anchorRef={ref}
 				title="Try the new export"
 				desc="Click here to export your data in CSV or PDF format."
+				{...args}
+				anchorRef={ref}
 			/>
 			<Button
 				variant="ghost"
@@ -106,8 +107,9 @@ function SingleHint() {
 	);
 }
 
+/** A single hint beside a control. */
 export const Default: Story = {
-	render: () => <SingleHint />,
+	render: (args) => <SingleHint {...args} />,
 };
 
 // ─── Multi-step ───────────────────────────────────────────────────────────────
@@ -165,14 +167,18 @@ function MultiStep() {
 	);
 }
 
+/** A short tour. Done or the cross ends it. */
 export const MultiStepStory: Story = {
+	parameters: { controls: { disable: true } },
 	name: "Multi-step",
 	render: () => <MultiStep />,
 };
 
 // ─── Dark mode ────────────────────────────────────────────────────────────────
 
+/** On a dark page. */
 export const DarkMode: Story = {
+	parameters: { controls: { disable: true } },
 	globals: { theme: "dark" },
 	decorators: [
 		(Story) => (

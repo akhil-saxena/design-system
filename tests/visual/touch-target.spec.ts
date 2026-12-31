@@ -76,7 +76,7 @@ async function probeBoxes(
 	await page.goto(
 		`/iframe.html?id=${encodeURIComponent(story)}&viewMode=story&globals=theme:${mode};brand:${brand}`,
 	);
-	await page.waitForSelector("#storybook-root", { state: "attached", timeout: 15_000 });
+	await page.waitForSelector("body.sb-show-main", { state: "attached", timeout: 30_000 });
 	await page.waitForFunction(
 		(arg: { brand: string | null; dark: boolean }) => {
 			const html = document.documentElement;
@@ -131,7 +131,7 @@ test.describe("coarse pointer", () => {
 
 	test("the touch emulation really does select (pointer: coarse)", async ({ page }) => {
 		await page.goto("/iframe.html?id=layout-appbar--anchor-navigation&viewMode=story");
-		await page.waitForSelector("#storybook-root", { state: "attached" });
+		await page.waitForSelector("body.sb-show-main", { state: "attached" });
 		const m = await page.evaluate(() => ({
 			coarse: matchMedia("(pointer: coarse)").matches,
 			fine: matchMedia("(pointer: fine)").matches,
@@ -271,7 +271,7 @@ test.describe("fine pointer", () => {
 
 	test("the emulation really does select (pointer: fine)", async ({ page }) => {
 		await page.goto("/iframe.html?id=layout-appbar--anchor-navigation&viewMode=story");
-		await page.waitForSelector("#storybook-root", { state: "attached" });
+		await page.waitForSelector("body.sb-show-main", { state: "attached" });
 		const m = await page.evaluate(() => ({
 			coarse: matchMedia("(pointer: coarse)").matches,
 			fine: matchMedia("(pointer: fine)").matches,

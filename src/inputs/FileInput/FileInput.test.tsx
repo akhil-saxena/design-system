@@ -1,4 +1,4 @@
-import { fireEvent, render } from "@testing-library/react";
+import { createEvent, fireEvent, render } from "@testing-library/react";
 import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { FileInput } from ".";
@@ -163,5 +163,94 @@ describe("FileInput — re-selecting the same file", () => {
 		render(<FileInput onSelect={() => {}} ref={ref} />);
 		expect(ref.current).toBeInstanceOf(HTMLInputElement);
 		expect(ref.current?.type).toBe("file");
+	});
+});
+
+describe("FileInput — accept and size", () => {
+	function choose(container: HTMLElement, file: File) {
+		const hidden = container.querySelector("input[type='file']") as HTMLInputElement;
+		fireEvent.change(hidden, { target: { files: [file] } });
+	}
+
+	it("accepts a file that matches a MIME wildcard", () => {
+		const onSelect = vi.fn();
+		const onError = vi.fn();
+		const { container } = render(
+			<FileInput accept="image/*" onSelect={onSelect} onError={onError} />,
+		);
+		choose(container, makeFile("photo.png", "image/png"));
+		expect(onError).not.toHaveBeenCalled();
+		expect(onSelect).toHaveBeenCalledTimes(1);
+	});
+
+	it("rejects a file outside the wildcard", () => {
+		const onSelect = vi.fn();
+		const onError = vi.fn();
+		const { container } = render(
+			<FileInput accept="image/*" onSelect={onSelect} onError={onError} />,
+		);
+		choose(container, makeFile("notes.pdf", "application/pdf"));
+		expect(onSelect).not.toHaveBeenCalled();
+		expect(onError).toHaveBeenCalledTimes(1);
+	});
+
+	it("names a limit under one megabyte in kilobytes", () => {
+		const onError = vi.fn();
+		const { container } = render(
+			<FileInput maxSizeBytes={500 * 1024} onSelect={() => {}} onError={onError} />,
+		);
+		choose(container, makeFile("big.bin", "application/octet-stream", 600 * 1024));
+		expect(onError).toHaveBeenCalledWith("File must be under 500 KB.");
+	});
+});
+
+describe("FileInput — naming, limits and drag state", () => {
+	it("is named by its visible text unless an ariaLabel is given", () => {
+		const { container, rerender } = render(<FileInput onSelect={() => {}} />);
+		expect(container.querySelector("button")).not.toHaveAttribute("aria-label");
+		rerender(<FileInput onSelect={() => {}} ariaLabel="Upload contract" />);
+		expect(container.querySelector("button")).toHaveAttribute("aria-label", "Upload contract");
+	});
+
+	it("states the accepted types and the size limit in the dropzone", () => {
+		const { getByText } = render(
+			<FileInput
+				onSelect={() => {}}
+				accept=".pdf,image/*"
+				maxSizeBytes={5 * 1024 * 1024}
+				multiple
+			/>,
+		);
+		expect(getByText("Drop files here, or click to upload")).toBeInTheDocument();
+		expect(getByText("PDF, image files · up to 5 MB")).toBeInTheDocument();
+	});
+
+	it("keeps the drag highlight while the pointer moves onto a child", () => {
+		const { container } = render(<FileInput onSelect={() => {}} />);
+		const zone = container.querySelector("button") as HTMLButtonElement;
+		fireEvent.dragOver(zone);
+		expect(zone).toHaveAttribute("data-state", "dragover");
+		// jsdom has no DragEvent, so relatedTarget is set on the event by hand.
+		const leaveTo = (target: Element | null) => {
+			const event = createEvent.dragLeave(zone);
+			Object.defineProperty(event, "relatedTarget", { value: target });
+			fireEvent(zone, event);
+		};
+		leaveTo(zone.querySelector("b"));
+		expect(zone).toHaveAttribute("data-state", "dragover");
+		leaveTo(document.body);
+		expect(zone).toHaveAttribute("data-state", "idle");
+	});
+
+	it("shows a label and marks the dropzone invalid", () => {
+		const { container, getByText } = render(
+			<FileInput
+				onSelect={() => {}}
+				label="Contract"
+				errorMessage="Only .pdf files are accepted."
+			/>,
+		);
+		expect(getByText("Contract").tagName).toBe("LEGEND");
+		expect((container.querySelector("button") as HTMLElement).style.border).toContain("var(--red)");
 	});
 });

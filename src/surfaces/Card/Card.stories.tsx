@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Briefcase, Check, MapPin, Star } from "lucide-react";
 import { Card } from ".";
 import { RollingNumber } from "../../display/RollingNumber";
@@ -81,15 +81,16 @@ const meta: Meta<typeof Card> = {
 			options: ["glass", "amber", "dark", "kanban"],
 			description: "Surface style variant controlling background, border, and hover behavior.",
 		},
-		children: { control: false },
-		className: { control: false },
-		style: { control: false },
+		children: { control: false, description: "Anything inside the card." },
+		className: { control: false, description: "Extra class on the card." },
+		style: { control: false, description: "Inline styles for the card." },
 	},
 };
 
 export default meta;
 type Story = StoryObj<typeof Card>;
 
+/** The standard surface. Try the others in the controls. */
 export const Default: Story = {
 	parameters: { docs: { source: { code: SRC.Default } } },
 	args: {
@@ -113,8 +114,9 @@ export const Default: Story = {
 	},
 };
 
+/** All four surfaces. */
 export const Variants: Story = {
-	parameters: { docs: { source: { code: SRC.Variants } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.Variants } } },
 	render: () => (
 		<div
 			style={{
@@ -186,8 +188,9 @@ export const Variants: Story = {
 	),
 };
 
+/** A card with a heading, text and actions. */
 export const Composed: Story = {
-	parameters: { docs: { source: { code: SRC.Composed } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.Composed } } },
 	render: () => (
 		<Card variant="glass" style={{ padding: 0, maxWidth: 480 }}>
 			<div
@@ -237,10 +240,17 @@ export const Composed: Story = {
 	),
 };
 
+/** A compact card that lifts on hover. */
 export const KanbanCard: Story = {
-	parameters: { docs: { source: { code: SRC.KanbanCard } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.KanbanCard } } },
 	render: () => (
-		<div style={{ display: "grid", gridTemplateColumns: "repeat(3, 220px)", gap: 12 }}>
+		<div
+			style={{
+				display: "grid",
+				gridTemplateColumns: "repeat(auto-fit, minmax(180px, 220px))",
+				gap: 12,
+			}}
+		>
 			<Card variant="kanban">
 				<div style={{ fontFamily: "var(--display)", fontWeight: 700, fontSize: 13 }}>Acme Corp</div>
 				<div style={{ fontSize: 11.5, color: "var(--ink-2)", marginTop: 1 }}>Staff Engineer</div>
@@ -259,8 +269,9 @@ export const KanbanCard: Story = {
 	),
 };
 
+/** A card for one record. */
 export const ApplicationCard: Story = {
-	parameters: { docs: { source: { code: SRC.ApplicationCard } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.ApplicationCard } } },
 	render: () => (
 		<Card variant="glass" style={{ maxWidth: 360, padding: 20 }}>
 			<div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
@@ -312,10 +323,17 @@ export const ApplicationCard: Story = {
 	),
 };
 
+/** A card around a number. */
 export const StatCard: Story = {
-	parameters: { docs: { source: { code: SRC.StatCard } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.StatCard } } },
 	render: () => (
-		<div style={{ display: "grid", gridTemplateColumns: "repeat(3, 220px)", gap: 12 }}>
+		<div
+			style={{
+				display: "grid",
+				gridTemplateColumns: "repeat(auto-fit, minmax(180px, 220px))",
+				gap: 12,
+			}}
+		>
 			<Card variant="glass">
 				<div
 					style={{
@@ -376,9 +394,10 @@ export const StatCard: Story = {
 	),
 };
 
+/** On a dark page. */
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
-	parameters: { docs: { source: { code: SRC.DarkMode } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.DarkMode } } },
 	decorators: [
 		(Story) => (
 			<div

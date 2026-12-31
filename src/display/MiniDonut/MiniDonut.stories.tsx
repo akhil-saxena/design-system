@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MiniDonut } from ".";
 
 const meta: Meta<typeof MiniDonut> = {
@@ -40,6 +40,7 @@ const meta: Meta<typeof MiniDonut> = {
 export default meta;
 type Story = StoryObj<typeof MiniDonut>;
 
+/** A share of 100, drawn clockwise from the top. */
 export const Default: Story = {
 	args: { value: 65 },
 };
@@ -149,6 +150,7 @@ export const EdgeCases: Story = {
 	},
 };
 
+/** On a dark surface. */
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
 	render: () => (

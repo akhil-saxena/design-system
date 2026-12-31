@@ -1,5 +1,5 @@
-import type { Meta, StoryObj } from "@storybook/react";
-import { useEffect, useState } from "react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { type ComponentProps, useEffect, useState } from "react";
 import { Check, Copy, Plus, Search, Star, Trash } from "../../icons";
 import { Button } from "../../inputs/Button";
 import { Kbd } from "../../inputs/Kbd";
@@ -24,7 +24,7 @@ useEffect(() => {
 return (
   <>
     <Button variant="secondary" onClick={() => setOpen(true)}>
-      Open Command Palette <Kbd size="sm">⌘K</Kbd>
+      Open Command Palette <Kbd size="sm" hint>⌘K</Kbd>
     </Button>
     <CommandPalette
       open={open}
@@ -142,7 +142,10 @@ const ICON_ITEMS: CommandPaletteItem[] = [
 
 // ─── Demo wrappers ────────────────────────────────────────────────────────────
 
-function CommandPaletteDemo({ items = PLAIN_ITEMS }: { items?: CommandPaletteItem[] }) {
+function CommandPaletteDemo({
+	items = PLAIN_ITEMS,
+	...args
+}: Partial<ComponentProps<typeof CommandPalette>>) {
 	const [open, setOpen] = useState(false);
 
 	useEffect(() => {
@@ -159,9 +162,12 @@ function CommandPaletteDemo({ items = PLAIN_ITEMS }: { items?: CommandPaletteIte
 	return (
 		<>
 			<Button variant="secondary" onClick={() => setOpen(true)}>
-				Open Command Palette <Kbd size="sm">⌘K</Kbd>
+				Open Command Palette{" "}
+				<Kbd size="sm" hint>
+					⌘K
+				</Kbd>
 			</Button>
-			<CommandPalette open={open} onClose={() => setOpen(false)} items={items} />
+			<CommandPalette {...args} open={open} onClose={() => setOpen(false)} items={items} />
 		</>
 	);
 }
@@ -204,33 +210,49 @@ const meta: Meta<typeof CommandPalette> = {
 			},
 		},
 	},
+	argTypes: {
+		open: { control: false, description: "Shows the palette. The button in the story sets it." },
+		onClose: { control: false, description: "Called when the palette wants to close." },
+		items: {
+			control: "object",
+			description: "The commands. Items with the same group are listed together.",
+		},
+		placeholder: { control: "text", description: "Hint in the empty search field." },
+		emptyText: { control: "text", description: "Shown when nothing matches." },
+		className: { control: false, description: "Extra class on the panel." },
+		style: { control: false, description: "Inline styles for the panel." },
+	},
 };
 export default meta;
 type Story = StoryObj<typeof CommandPalette>;
 
 // ─── Story exports ────────────────────────────────────────────────────────────
 
+/** Type to filter, arrow keys to move, Enter to run. Cmd or Ctrl and K opens it. */
 export const Default: Story = {
 	parameters: { docs: { source: { code: SRC.Default } } },
-	render: () => <CommandPaletteDemo />,
+	render: (args) => <CommandPaletteDemo {...args} />,
 };
 
+/** Icons and shortcuts beside the commands. */
 export const WithIcons: Story = {
 	name: "With icons",
-	parameters: { docs: { source: { code: SRC.WithIcons } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.WithIcons } } },
 	render: () => <CommandPaletteDemo items={ICON_ITEMS} />,
 };
 
+/** Type something that matches nothing to see the message. */
 export const FilteredEmpty: Story = {
 	name: "Filtered empty state",
-	parameters: { docs: { source: { code: SRC.FilteredEmpty } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.FilteredEmpty } } },
 	render: () => <FilteredEmptyDemo />,
 };
 
+/** On a dark page. */
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
 	name: "Dark Mode",
-	parameters: { docs: { source: { code: SRC.DarkMode } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.DarkMode } } },
 	decorators: [
 		(Story) => (
 			<div

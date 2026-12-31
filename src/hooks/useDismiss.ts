@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 /**
  * Stack of currently-open dismissable layers, innermost last.
@@ -45,6 +45,14 @@ export function useDismiss(
 	onDismiss: () => void,
 	{ modal = true }: UseDismissOptions = {},
 ): void {
+	// The callback is read through a ref so that a new function identity (the usual
+	// inline `onClose={() => setOpen(false)}`) does not re-run the effect. Re-running
+	// it popped the layer and pushed it back on top, and because React runs a child's
+	// effects before its parent's, a Sheet re-rendered by its own ConfirmDialog opening
+	// ended up above that dialog: Escape then closed the Sheet and took the dialog with it.
+	const onDismissRef = useRef(onDismiss);
+	onDismissRef.current = onDismiss;
+
 	useEffect(() => {
 		if (!active) return;
 
@@ -56,7 +64,7 @@ export function useDismiss(
 			// Only the innermost modal layer responds. Non-modal layers always do.
 			if (modal && stack[stack.length - 1] !== id) return;
 			e.preventDefault();
-			onDismiss();
+			onDismissRef.current();
 		}
 
 		document.addEventListener("keydown", handleKeyDown);
@@ -67,5 +75,5 @@ export function useDismiss(
 				if (i !== -1) stack.splice(i, 1);
 			}
 		};
-	}, [active, onDismiss, modal]);
+	}, [active, modal]);
 }

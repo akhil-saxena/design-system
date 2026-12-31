@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { IconButton } from ".";
 import { ChevronLeft, ChevronRight, Copy, Search, Trash2, X } from "../../icons";
 
@@ -46,7 +46,11 @@ const meta: Meta<typeof IconButton> = {
 			description: "Accessible name. Required — the icon alone cannot name the control.",
 			table: { type: { summary: "string" } },
 		},
-		icon: { control: false, table: { type: { summary: "ReactNode" } } },
+		icon: {
+			control: false,
+			description: "The glyph. Pass a sized icon, for example `<X size={16} />`.",
+			table: { type: { summary: "ReactNode" } },
+		},
 		variant: {
 			control: { type: "select" },
 			options: ["ghost", "secondary", "primary", "danger"],
@@ -55,10 +59,12 @@ const meta: Meta<typeof IconButton> = {
 		size: {
 			control: { type: "select" },
 			options: ["sm", "md", "lg"],
+			description: "`sm` 24px, `md` 32px, `lg` 40px. Size the icon to match: 12, 16 and 20.",
 			table: { defaultValue: { summary: "md" } },
 		},
 		loading: { control: "boolean" },
-		disabled: { control: "boolean" },
+		disabled: { control: "boolean", description: "Blocks interaction and dims the button." },
+		className: { control: false, description: "Extra class names for the button element." },
 	},
 	args: { label: "Close", icon: <X size={16} /> },
 };
@@ -69,12 +75,26 @@ const Row = ({ children }: { children: React.ReactNode }) => (
 	<div style={{ display: "flex", gap: 12, alignItems: "center" }}>{children}</div>
 );
 
+const describe = (story: string) => ({ description: { story } });
+
 export const Default: Story = {
-	parameters: { docs: { source: { code: SRC.Default } } },
+	parameters: {
+		docs: {
+			source: { code: SRC.Default },
+			...describe("Use the controls to try each variant, size and state."),
+		},
+	},
 };
 
 export const Variants: Story = {
-	parameters: { docs: { source: { code: SRC.Variants } } },
+	parameters: {
+		docs: {
+			source: { code: SRC.Variants },
+			...describe(
+				"`ghost` is the default, for toolbars and close buttons. `secondary` is outlined, `primary` is filled in the brand accent, and `danger` is for destructive actions.",
+			),
+		},
+	},
 	render: () => (
 		<Row>
 			<IconButton label="Close" icon={<X size={16} />} />
@@ -86,7 +106,14 @@ export const Variants: Story = {
 };
 
 export const Sizes: Story = {
-	parameters: { docs: { source: { code: SRC.Sizes } } },
+	parameters: {
+		docs: {
+			source: { code: SRC.Sizes },
+			...describe(
+				"Three square sizes: 24, 32 and 40 pixels. `sm` is the smallest that is still an adequate target.",
+			),
+		},
+	},
 	render: () => (
 		<Row>
 			<IconButton label="Close small" icon={<X size={12} />} size="sm" />
@@ -97,6 +124,11 @@ export const Sizes: Story = {
 };
 
 export const States: Story = {
+	parameters: {
+		docs: describe(
+			"Resting, disabled and loading. While loading, the spinner replaces the glyph and the button keeps its size and its accessible name.",
+		),
+	},
 	render: () => (
 		<Row>
 			<IconButton label="Next" icon={<ChevronRight size={16} />} />
@@ -110,6 +142,7 @@ export const States: Story = {
 
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
+	parameters: { docs: describe("The four variants on a dark surface.") },
 	render: () => (
 		<div style={{ background: "var(--cream-2)", padding: 24, borderRadius: 8 }}>
 			<Row>

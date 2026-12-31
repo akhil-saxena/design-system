@@ -262,22 +262,22 @@ describe("DataGrid", () => {
 
 		it("ArrowDown advances focused cell", () => {
 			const { container } = render(<DataGrid columns={COLS} rows={ROWS} />);
-			const wrapper = container.querySelector<HTMLDivElement>(".ds-atom-datagrid");
+			const wrapper = container.querySelector<HTMLElement>("thead th");
 			expect(wrapper).not.toBeNull();
 			// Should not throw; preventDefault path executes
-			fireEvent.keyDown(wrapper as HTMLDivElement, { key: "ArrowDown" });
-			fireEvent.keyDown(wrapper as HTMLDivElement, { key: "ArrowRight" });
+			fireEvent.keyDown(wrapper as HTMLElement, { key: "ArrowDown" });
+			fireEvent.keyDown(wrapper as HTMLElement, { key: "ArrowRight" });
 			// The handler doesn't expose state but we assert no error and DOM remains intact
 			expect(container.querySelectorAll("tbody tr").length).toBe(ROWS.length);
 		});
 
 		it("ArrowDown into the checkbox column focuses the inner checkbox input (not the td)", () => {
 			const { container } = render(<DataGrid columns={COLS} rows={ROWS} />);
-			const wrapper = container.querySelector<HTMLDivElement>(".ds-atom-datagrid");
+			const wrapper = container.querySelector<HTMLElement>("thead th");
 			expect(wrapper).not.toBeNull();
 			// Start at header row col 1; ArrowLeft → checkbox column (col 0), ArrowDown → first body row.
-			fireEvent.keyDown(wrapper as HTMLDivElement, { key: "ArrowLeft" });
-			fireEvent.keyDown(wrapper as HTMLDivElement, { key: "ArrowDown" });
+			fireEvent.keyDown(wrapper as HTMLElement, { key: "ArrowLeft" });
+			fireEvent.keyDown(wrapper as HTMLElement, { key: "ArrowDown" });
 			const active = document.activeElement as HTMLElement;
 			expect(active.tagName).toBe("INPUT");
 			expect((active as HTMLInputElement).type).toBe("checkbox");
@@ -288,21 +288,47 @@ describe("DataGrid", () => {
 			const { container } = render(
 				<DataGrid columns={COLS} rows={ROWS} onSelectionChange={onSelectionChange} />,
 			);
-			const wrapper = container.querySelector<HTMLDivElement>(".ds-atom-datagrid");
-			fireEvent.keyDown(wrapper as HTMLDivElement, { key: "ArrowLeft" });
-			fireEvent.keyDown(wrapper as HTMLDivElement, { key: "ArrowDown" });
+			const wrapper = container.querySelector<HTMLElement>("thead th");
+			fireEvent.keyDown(wrapper as HTMLElement, { key: "ArrowLeft" });
+			fireEvent.keyDown(wrapper as HTMLElement, { key: "ArrowDown" });
 			const active = document.activeElement as HTMLElement;
-			fireEvent.keyDown(active, { key: " " });
-			expect(onSelectionChange).toHaveBeenCalled();
+			// The checkbox handles Space itself, so the grid must leave the key alone
+			// (a cancelled keydown stops the browser from activating the checkbox)...
+			const leftToTheCheckbox = fireEvent.keyDown(active, { key: " " });
+			expect(leftToTheCheckbox).toBe(true);
+			// ...and the activation that follows toggles the row exactly once.
+			fireEvent.click(active);
+			expect(onSelectionChange).toHaveBeenCalledTimes(1);
+		});
+
+		it("Space on select-all, a toolbar button or a cell input is not swallowed", () => {
+			const { container } = render(<DataGrid columns={COLS} rows={ROWS} />);
+			const selectAll = container.querySelector<HTMLInputElement>("thead input[type='checkbox']");
+			expect(selectAll).not.toBeNull();
+			expect(fireEvent.keyDown(selectAll as HTMLInputElement, { key: " " })).toBe(true);
+
+			for (const button of container.querySelectorAll("button")) {
+				expect(fireEvent.keyDown(button, { key: " " })).toBe(true);
+			}
+		});
+
+		it("Space on a body cell toggles that row", () => {
+			const onSelectionChange = vi.fn();
+			const { container } = render(
+				<DataGrid columns={COLS} rows={ROWS} onSelectionChange={onSelectionChange} />,
+			);
+			const cell = container.querySelector("tbody tr td:last-child") as HTMLElement;
+			expect(fireEvent.keyDown(cell, { key: " " })).toBe(false);
+			expect(onSelectionChange).toHaveBeenCalledTimes(1);
 		});
 
 		it("ArrowUp from the first body row moves focus into the columnheader row", () => {
 			const { container } = render(<DataGrid columns={COLS} rows={ROWS} />);
-			const wrapper = container.querySelector<HTMLDivElement>(".ds-atom-datagrid");
-			// Default focused cell is the header row (col 1, a sortable column).
+			const wrapper = container.querySelector<HTMLElement>("thead th:nth-child(2)");
+			// Start on the Company header, a sortable column.
 			// Move down into the body, then back up into the header row.
-			fireEvent.keyDown(wrapper as HTMLDivElement, { key: "ArrowDown" });
-			fireEvent.keyDown(wrapper as HTMLDivElement, { key: "ArrowUp" });
+			fireEvent.keyDown(wrapper as HTMLElement, { key: "ArrowDown" });
+			fireEvent.keyDown(wrapper as HTMLElement, { key: "ArrowUp" });
 			const active = document.activeElement as HTMLElement;
 			// Focus should now be on a columnheader cell in the header row.
 			expect(active.closest("thead")).not.toBeNull();
@@ -311,10 +337,10 @@ describe("DataGrid", () => {
 
 		it("Enter on a focused sortable columnheader triggers a sort", () => {
 			const { container } = render(<DataGrid columns={COLS} rows={ROWS} />);
-			const wrapper = container.querySelector<HTMLDivElement>(".ds-atom-datagrid");
-			// Header row col 1 (Company, sortable) is the initial roving cell.
-			fireEvent.keyDown(wrapper as HTMLDivElement, { key: "ArrowDown" });
-			fireEvent.keyDown(wrapper as HTMLDivElement, { key: "ArrowUp" });
+			const wrapper = container.querySelector<HTMLElement>("thead th:nth-child(2)");
+			// Start on the Company header, a sortable column.
+			fireEvent.keyDown(wrapper as HTMLElement, { key: "ArrowDown" });
+			fireEvent.keyDown(wrapper as HTMLElement, { key: "ArrowUp" });
 			const header = document.activeElement as HTMLElement;
 			expect(header.getAttribute("role")).toBe("columnheader");
 			fireEvent.keyDown(header, { key: "Enter" });
@@ -392,12 +418,12 @@ describe("DataGrid", () => {
 					onSelectionChange={onSelectionChange}
 				/>,
 			);
-			const wrapper = container.querySelector<HTMLDivElement>(".ds-atom-datagrid");
+			const wrapper = container.querySelector<HTMLElement>("thead th");
 			const cell = (container.querySelectorAll("tbody tr")[0] as HTMLElement)
 				.children[0] as HTMLElement;
 			cell.focus();
 			fireEvent.keyDown(cell, { key: " " });
-			fireEvent.keyDown(wrapper as HTMLDivElement, { key: " " });
+			fireEvent.keyDown(wrapper as HTMLElement, { key: " " });
 			expect(onSelectionChange).not.toHaveBeenCalled();
 			expect(container.querySelector(".ds-atom-datagrid-bulkbar")).toBeNull();
 		});
@@ -406,8 +432,8 @@ describe("DataGrid", () => {
 			// The +1 offset in the roving model is the checkbox column. With it gone
 			// the offset must go too, or every arrow key lands one column right.
 			const { container } = render(<DataGrid columns={COLS} rows={ROWS} selectable={false} />);
-			const wrapper = container.querySelector<HTMLDivElement>(".ds-atom-datagrid");
-			fireEvent.keyDown(wrapper as HTMLDivElement, { key: "ArrowDown" });
+			const wrapper = container.querySelector<HTMLElement>("thead th");
+			fireEvent.keyDown(wrapper as HTMLElement, { key: "ArrowDown" });
 			const active = document.activeElement as HTMLElement;
 			expect(active.tagName).toBe("TD");
 			expect(active.textContent).toBe("Stripe");
@@ -605,5 +631,104 @@ describe("DataGrid", () => {
 			render(<DataGrid columns={cols} rows={[{ id: 1, status: "published" }]} />);
 			expect(screen.getByText("published")).toBeInTheDocument();
 		});
+	});
+
+	describe("bulkActions", () => {
+		it("renders the consumer's actions with the selected ids, and none of its own", () => {
+			const onArchive = vi.fn();
+			render(
+				<DataGrid
+					columns={COLS}
+					rows={ROWS}
+					bulkActions={(ids, clear) => (
+						<button
+							type="button"
+							onClick={() => {
+								onArchive(ids);
+								clear();
+							}}
+						>
+							Move
+						</button>
+					)}
+				/>,
+			);
+			fireEvent.click(screen.getByLabelText("Select Linear"));
+			expect(screen.queryByText("Export")).toBeNull();
+			expect(screen.queryByText("Archive")).toBeNull();
+			fireEvent.click(screen.getByText("Move"));
+			expect(onArchive).toHaveBeenCalledWith([2]);
+			expect(screen.queryByText("1 selected")).toBeNull();
+		});
+	});
+
+	describe("empty and single-row states", () => {
+		it("says so when there are no rows", () => {
+			const { container } = render(<DataGrid columns={COLS} rows={[]} emptyText="No matches" />);
+			const cell = screen.getByText("No matches");
+			expect(cell.getAttribute("colspan")).toBe(String(COLS.length + 1));
+			expect(container.querySelectorAll("tbody input").length).toBe(0);
+		});
+
+		it("counts one row in the singular", () => {
+			render(<DataGrid columns={COLS} rows={ROWS.slice(0, 1)} />);
+			expect(screen.getByText("1 row")).toBeInTheDocument();
+		});
+	});
+
+	it("leaves arrow keys alone outside the table", () => {
+		const { container } = render(<DataGrid columns={COLS} rows={ROWS} totalPages={3} />);
+		const pager = container.querySelector("nav button:not(:disabled)") as HTMLElement;
+		pager.focus();
+		expect(fireEvent.keyDown(pager, { key: "ArrowDown" })).toBe(true);
+		expect(document.activeElement).toBe(pager);
+	});
+
+	it("keeps one tab stop in the table when the focused row goes away", () => {
+		const { container, rerender } = render(<DataGrid columns={COLS} rows={ROWS} />);
+		const last = container.querySelector("tbody tr:last-child td:last-child") as HTMLElement;
+		fireEvent.keyDown(last, { key: "ArrowLeft" });
+		rerender(<DataGrid columns={COLS} rows={ROWS.slice(0, 1)} />);
+		const stops = [...container.querySelectorAll<HTMLElement>("table *")].filter(
+			(el) => el.tabIndex === 0,
+		);
+		expect(stops).toHaveLength(1);
+	});
+
+	it("sorts by sortValue when a column has one", () => {
+		const rows = [
+			{ id: 1, when: "Mar 2" },
+			{ id: 2, when: "Mar 12" },
+			{ id: 3, when: "Feb 28" },
+		];
+		const order: Record<number, number> = { 1: 302, 2: 312, 3: 228 };
+		const { container } = render(
+			<DataGrid
+				columns={[
+					{
+						key: "when",
+						label: "When",
+						width: 100,
+						sortable: true,
+						sortValue: (r) => order[r.id as number] as number,
+					},
+				]}
+				rows={rows}
+				selectable={false}
+			/>,
+		);
+		fireEvent.click(screen.getByText("When"));
+		expect([...container.querySelectorAll("tbody td")].map((c) => c.textContent)).toEqual([
+			"Feb 28",
+			"Mar 2",
+			"Mar 12",
+		]);
+	});
+
+	it("only claims multi-selection when rows can be selected", () => {
+		const { container } = render(<DataGrid columns={COLS} rows={ROWS} selectable={false} />);
+		const table = container.querySelector("table");
+		expect(table?.getAttribute("role")).toBe("grid");
+		expect(table?.hasAttribute("aria-multiselectable")).toBe(false);
 	});
 });

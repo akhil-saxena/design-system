@@ -97,6 +97,18 @@ async function measurePills(page: import("@playwright/test").Page, story: string
 					const n = Number.parseInt(h, 16);
 					return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255, a: 1 };
 				}
+				// `color-mix()` computes to `color(srgb r g b / a)`, with channels in 0-1.
+				const sr = /^color\(srgb ([\d.e+-]+) ([\d.e+-]+) ([\d.e+-]+)(?: \/ ([\d.e+-]+))?\)$/.exec(
+					t,
+				);
+				if (sr) {
+					return {
+						r: Number(sr[1]) * 255,
+						g: Number(sr[2]) * 255,
+						b: Number(sr[3]) * 255,
+						a: sr[4] === undefined ? 1 : Number(sr[4]),
+					};
+				}
 				const m = /^rgba?\(([^)]*)\)$/.exec(t);
 				if (!m) throw new Error(`unparseable colour ${JSON.stringify(s)}`);
 				const p = (m[1] ?? "")
@@ -252,8 +264,8 @@ for (const cell of CELLS) {
 			).toBe(
 				cell.brand === "monochrome"
 					? cell.mode === "dark"
-						? "#a8a8ae"
-						: "#525258"
+						? "#d8d8de"
+						: "#2a2a30"
 					: cell.mode === "dark"
 						? "#f5c56b"
 						: "#92400e",

@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 
 export interface LongPressHandlers {
 	onPointerDown: (e: React.PointerEvent) => void;
@@ -19,11 +19,22 @@ export interface LongPressHandlers {
  */
 export function useLongPress(onLongPress: () => void, ms = 600): LongPressHandlers {
 	const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+	const onLongPressRef = useRef(onLongPress);
+	onLongPressRef.current = onLongPress;
+
+	// A press still held when the element unmounts must not fire afterwards.
+	useEffect(
+		() => () => {
+			if (timer.current) clearTimeout(timer.current);
+		},
+		[],
+	);
 
 	const start = () => {
 		if (timer.current) clearTimeout(timer.current);
 		timer.current = setTimeout(() => {
-			onLongPress();
+			timer.current = null;
+			onLongPressRef.current();
 		}, ms);
 	};
 	const cancel = () => {

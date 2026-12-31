@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { FieldError, FormErrorSummary, PasswordStrength } from ".";
 import { SegmentedControl } from "../../data-display/SegmentedControl";
@@ -47,12 +47,12 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
+/** The bar at every score. */
 export const PasswordStrengthAll: Story = {
+	parameters: { controls: { disable: true } },
 	name: "PasswordStrength - all scores",
 	render: () => (
-		<div
-			style={{ display: "flex", flexDirection: "column", gap: 16, maxWidth: 220, width: "100%" }}
-		>
+		<div style={{ display: "flex", flexDirection: "column", gap: 16, width: 220 }}>
 			{([0, 1, 2, 3, 4] as const).map((score) => (
 				<PasswordStrength key={score} score={score} />
 			))}
@@ -130,12 +130,16 @@ function RequiredDemo() {
 	);
 }
 
+/** The bar follows what you type. */
 export const PasswordStrengthLive: Story = {
+	parameters: { controls: { disable: true } },
 	name: "PasswordStrength - live input",
 	render: () => <PasswordDemo />,
 };
 
+/** A message under a field. */
 export const FieldErrorStory: Story = {
+	parameters: { controls: { disable: true } },
 	name: "FieldError",
 	render: () => (
 		<div style={{ display: "flex", flexDirection: "column", gap: 8, maxWidth: 260, width: "100%" }}>
@@ -145,7 +149,9 @@ export const FieldErrorStory: Story = {
 	),
 };
 
+/** Every problem listed at the top of a form. */
 export const FormErrorSummaryStory: Story = {
+	parameters: { controls: { disable: true } },
 	name: "FormErrorSummary",
 	render: () => (
 		<div style={{ maxWidth: 320, width: "100%" }}>
@@ -163,6 +169,7 @@ export const FormErrorSummaryStory: Story = {
 export const FieldErrorSeverity: Story = {
 	name: "FieldError - error vs warning (E11)",
 	parameters: {
+		controls: { disable: true },
 		docs: {
 			description: {
 				story:
@@ -183,6 +190,7 @@ export const FieldErrorSeverity: Story = {
 export const FieldRequiredMarker: Story = {
 	name: "Field - required marker (E15)",
 	parameters: {
+		controls: { disable: true },
 		docs: {
 			description: {
 				story:
@@ -196,6 +204,7 @@ export const FieldRequiredMarker: Story = {
 export const AnchoredErrorSummary: Story = {
 	name: "FormErrorSummary - anchored entries (G-6)",
 	parameters: {
+		controls: { disable: true },
 		docs: {
 			description: {
 				story:
@@ -216,7 +225,9 @@ export const AnchoredErrorSummary: Story = {
 	),
 };
 
+/** On a dark page. */
 export const DarkMode: Story = {
+	parameters: { controls: { disable: true } },
 	globals: { theme: "dark" },
 	decorators: [
 		(Story) => (

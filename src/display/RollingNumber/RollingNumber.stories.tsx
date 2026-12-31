@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
 import { RollingNumber } from ".";
 // ─── Hooks ────────────────────────────────────────────────────────────────────
@@ -228,8 +228,8 @@ const meta: Meta<typeof RollingNumber> = {
 			control: "text",
 			description: "Accessible label; defaults to the rendered string.",
 		},
-		className: { control: false },
-		style: { control: false },
+		className: { control: false, description: "Class name added to the root `<span>`." },
+		style: { control: false, description: "Inline styles for the root `<span>`." },
 	},
 };
 

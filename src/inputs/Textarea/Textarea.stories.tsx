@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Textarea } from ".";
 const W = 400; // consistent width for non-playground stories
 
@@ -26,7 +26,7 @@ const meta: Meta<typeof Textarea> = {
 		docs: {
 			description: {
 				component:
-					"Multi-line text area with vertically resizable handle, error state styling, and full pass-through of native textarea attributes. Always fills its parent container width.",
+					"Multi-line text field. `label`, `hint` and `errorMessage` are wired to the field for screen readers. `maxLength` adds a character counter that turns red at the limit. The field fills its container and resizes vertically.",
 			},
 		},
 	},
@@ -43,8 +43,15 @@ const meta: Meta<typeof Textarea> = {
 		},
 		placeholder: { control: "text", description: "Placeholder text shown when empty." },
 		rows: { control: "number", description: "Number of visible text rows." },
-		className: { control: false },
-		style: { control: false },
+		readOnly: { control: "boolean", description: "Shows the value without allowing edits." },
+		label: { control: "text", description: "Visible label, wired to the field." },
+		hint: { control: "text", description: "Help text under the field, announced with it." },
+		errorMessage: {
+			control: "text",
+			description: "Error text under the field. Setting it also puts the field in the error state.",
+		},
+		className: { control: false, description: "Extra class names for the textarea element." },
+		style: { control: false, description: "Inline styles for the textarea element." },
 	},
 };
 
@@ -55,7 +62,7 @@ export const Default: Story = {
 	parameters: { docs: { source: { code: SRC.Default } } },
 	decorators: [
 		(S) => (
-			<div style={{ width: W }}>
+			<div style={{ width: W, maxWidth: "calc(100vw - 64px)" }}>
 				<S />
 			</div>
 		),
@@ -66,7 +73,7 @@ export const WithValue: Story = {
 	parameters: { docs: { source: { code: SRC.WithValue } } },
 	decorators: [
 		(S) => (
-			<div style={{ width: W }}>
+			<div style={{ width: W, maxWidth: "calc(100vw - 64px)" }}>
 				<S />
 			</div>
 		),
@@ -77,7 +84,7 @@ export const WithCounter: Story = {
 	parameters: { docs: { source: { code: SRC.WithCounter } } },
 	decorators: [
 		(S) => (
-			<div style={{ width: W }}>
+			<div style={{ width: W, maxWidth: "calc(100vw - 64px)" }}>
 				<S />
 			</div>
 		),
@@ -88,7 +95,7 @@ export const ErrorState: Story = {
 	parameters: { docs: { source: { code: SRC.ErrorState } } },
 	decorators: [
 		(S) => (
-			<div style={{ width: W }}>
+			<div style={{ width: W, maxWidth: "calc(100vw - 64px)" }}>
 				<S />
 			</div>
 		),
@@ -99,11 +106,53 @@ export const Disabled: Story = {
 	parameters: { docs: { source: { code: SRC.Disabled } } },
 	decorators: [
 		(S) => (
-			<div style={{ width: W }}>
+			<div style={{ width: W, maxWidth: "calc(100vw - 64px)" }}>
 				<S />
 			</div>
 		),
 	],
+};
+
+// The same column the other stories sit in. Centred with no width, a labelled field
+// shrink-wraps to its label and looks like a different, narrower component.
+const inColumn = (S: () => React.ReactNode) => (
+	<div style={{ width: W, maxWidth: "calc(100vw - 64px)" }}>
+		<S />
+	</div>
+);
+
+export const WithLabel: Story = {
+	decorators: [inColumn],
+	args: {
+		label: "Cover note",
+		hint: "A few sentences is plenty.",
+		placeholder: "Why this role?",
+		rows: 4,
+	},
+};
+
+export const WithErrorMessage: Story = {
+	decorators: [inColumn],
+	args: {
+		label: "Cover note",
+		errorMessage: "Add a note before you send the application.",
+		rows: 3,
+	},
+};
+
+export const CounterAtLimit: Story = {
+	decorators: [inColumn],
+	args: {
+		label: "Headline",
+		maxLength: 40,
+		defaultValue: "Exactly forty characters fit in this one",
+		rows: 2,
+	},
+};
+
+export const ReadOnly: Story = {
+	decorators: [inColumn],
+	args: { label: "Submitted note", readOnly: true, defaultValue: "Sent on 3 March.", rows: 2 },
 };
 
 export const DarkMode: Story = {
@@ -111,17 +160,46 @@ export const DarkMode: Story = {
 	parameters: { docs: { source: { code: SRC.DarkMode } } },
 	decorators: [
 		(Story) => (
-			<div style={{ background: "var(--cream-2)", padding: 16, borderRadius: 8, width: W + 32 }}>
+			<div
+				style={{
+					background: "var(--cream-2)",
+					padding: 16,
+					borderRadius: 8,
+					width: W + 32,
+					maxWidth: "calc(100vw - 64px)",
+				}}
+			>
 				<Story />
 			</div>
 		),
 	],
 	// `render` bypasses the meta-level args, so each field needs its own name.
 	render: () => (
-		<div style={{ display: "flex", flexDirection: "column", gap: 8, width: W }}>
+		<div style={{ display: "flex", flexDirection: "column", gap: 8, width: W, maxWidth: "100%" }}>
 			<Textarea label="Default" placeholder="Default" rows={3} />
 			<Textarea label="With value" defaultValue="With value content here." rows={3} />
 			<Textarea label="Error state" defaultValue="Error state" error rows={3} />
 		</div>
 	),
 };
+
+// Story notes for the docs page, kept in one place so they read as a set.
+const NOTES: Array<[{ parameters?: Record<string, unknown> }, string]> = [
+	[Default, "A bare field. Use the controls to try each state."],
+	[WithValue, "With a value."],
+	[
+		WithCounter,
+		"`maxLength` adds a counter in the corner. The field leaves room for it, so text never runs underneath.",
+	],
+	[ErrorState, "`error` alone turns the border red."],
+	[Disabled, "Disabled: dimmed and out of the tab order."],
+	[WithLabel, "`label` and `hint`, both announced with the field."],
+	[WithErrorMessage, "`errorMessage` shows under the field and marks it invalid."],
+	[CounterAtLimit, "At the limit the counter turns red."],
+	[ReadOnly, "Read-only: selectable, not editable, on a tinted fill."],
+	[DarkMode, "The states on a dark surface."],
+];
+for (const [story, note] of NOTES) {
+	const docs = (story.parameters?.docs ?? {}) as Record<string, unknown>;
+	story.parameters = { ...story.parameters, docs: { ...docs, description: { story: note } } };
+}

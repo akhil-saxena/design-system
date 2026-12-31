@@ -210,6 +210,7 @@
 	--cream-2: #fdfdfe;
 	--paper: var(--cream-2);
 	--cream-3: #f4f4f6;
+	--card-dark: #18181b;
 	--panel2: var(--cream-3);
 
 	/* Accent. THE ACCENT IS THE INK, in both modes, and it is written as an
@@ -240,19 +241,16 @@
 	   one. The chips and the snackbar now read the mode-stable vivid step, which
 	   is what that token is for, and the filled controls read --ink-inverse,
 	   which now inverts with them.
-	   The accent TEXT step below is UNCHANGED, and that is a measured decision
-	   rather than an oversight. As a hover fill it is now a LIFT off a near-black
-	   base instead of a darkening of a mid one, and the step it makes measures
-	   37.40 in L* against dark's 33.67 - so leaving it where it is makes the two
-	   modes MORE symmetric than carrying it down would have, which was the whole
-	   reason to consider moving it. It reads 5.63 / 5.78 / 5.35 as text and
-	   carries white at 5.88 as a hover fill. The strong step is 7.92 / 8.13 /
-	   7.52, reserved for accent TEXT at or below 22px. */
+	   The accent TEXT step sits just inside the ink, darker than every muted
+	   step, because accent text that reads lighter than body text does not read
+	   as an accent. It was #64646a, close to --ink-3, and links, accent chips and
+	   accent text all looked secondary. As a hover fill it is a small lift off
+	   the near-black base, and carries white at 14:1. */
 	--amber: var(--ink);
-	--amber-d: #64646a;
+	--amber-d: #2a2a30;
 	--ochre: var(--amber);
 	--ochre-d: var(--amber-d);
-	--ochre-d-strong: #4e4e54;
+	--ochre-d-strong: #1e1e23;
 
 	/* Borders are two tokens with two different jobs. If the border is the ONLY
 	   thing telling you where a control starts, it is --wire and it must clear
@@ -288,6 +286,7 @@
 	   the border is. */
 	--focus: var(--ink);
 	--focus-ring-soft: 0 0 0 3px color-mix(in srgb, var(--focus) 22%, transparent);
+	--amber-edge: var(--wire);
 
 	/* Elevation. Geometry accents sit on the theme side of the ownership line,
 	   so monochrome owns them. Light mode keeps the design system's black-alpha
@@ -348,7 +347,19 @@
 	   badge composites it over - rgba(245,158,11,0.15) - it reads 6.67 / 6.82 /
 	   6.37, composited by hand rather than read from getComputedStyle, which does
 	   not composite alpha at all. */
-	--amber-ink: var(--ink-3);
+	--amber-ink: var(--amber-d);
+	/* WARNING, without a hue. The brief admits no accent colour, so warning cannot be
+	   amber here; but as a wash of the mid-grey accent it was indistinguishable from
+	   the neutral tone beside it. It is told apart by WEIGHT instead: a clearly darker
+	   fill than any neutral surface, the full-strength ink for its text and marker,
+	   and a solid edge where the component draws one. */
+	--warning-wash: color-mix(in srgb, var(--ink) 14%, transparent);
+	--warning-edge: var(--ink-3);
+	--warning-ink: var(--ink);
+	--warning-mark: var(--ink);
+	/* The accent fill is --ink, which is near-white in dark mode: a white thumb
+	   vanished into the track. --ink-inverse is the ink that sits on that fill. */
+	--toggle-thumb-on: var(--ink-inverse);
 	--amber-l: #e4e4ea;
 	--amber-soft: var(--amber-l);
 	--amber-vivid: #8e8e97;
@@ -449,6 +460,7 @@
 	--cream-2: #17171a;
 	--paper: var(--cream-2);
 	--cream-3: #1e1e22;
+	--card-dark: #18181b;
 	--panel2: var(--cream-3);
 
 	/* Accent, dark. The fill is the candidate palette's accent value, adopted
@@ -465,19 +477,14 @@
 	   mode-stable vivid step and read 5.26 and 5.38 in BOTH modes. The chips lost
 	   contrast in this mode and gained the property they actually needed, which
 	   is a foreground that does not invert underneath a background that cannot.
-	   The accent TEXT step does NOT follow the fill upward, and that is
-	   deliberate. It measures 6.52 / 6.01 / 5.58. Pushing it to near-white would
-	   read better as text and break it as a fill: the primary button's hover rule
-	   hardcodes a white label over this token, so a near-white value puts white
-	   on white. At this value that pairing reads 2.98, which the repair holds
-	   level rather than deepening - see the SUMMARY, which records it as an
-	   unreached literal rather than pretending it is fixed. The strong step is
-	   9.00 / 8.29 / 7.70. */
+	   The accent TEXT step mirrors the light block: just inside the ink and
+	   brighter than every muted step. Anything filling from it must take
+	   --ink-inverse as its label, never a literal white. */
 	--amber: var(--ink);
-	--amber-d: #95959b;
+	--amber-d: #d8d8de;
 	--ochre: var(--amber);
 	--ochre-d: var(--amber-d);
-	--ochre-d-strong: #b0b0b6;
+	--ochre-d-strong: #e4e4e9;
 
 	/* Borders, dark. --wire clears the non-text floor at 3.78 / 3.48 / 3.23;
 	   --rule is decorative at 1.36 and is a hairline only. */
@@ -495,6 +502,7 @@
 	   the warm accent, where the same treatment measured 1.63. */
 	--focus: var(--ink);
 	--focus-ring-soft: 0 0 0 3px color-mix(in srgb, var(--focus) 30%, transparent);
+	--amber-edge: var(--wire);
 
 	/* Elevation, dark - surface plus hairline, never shadow. The design
 	   system's --shadow-1/2/3 are black-alpha and are therefore INVISIBLE on a
@@ -539,7 +547,19 @@
 	   foreground on a PINNED background needs and what an inverting accent by
 	   definition cannot offer. The light block lists the three consumers it
 	   gained and what each of them measures. */
-	--amber-ink: var(--ink-3);
+	--amber-ink: var(--amber-d);
+	/* WARNING, without a hue. The brief admits no accent colour, so warning cannot be
+	   amber here; but as a wash of the mid-grey accent it was indistinguishable from
+	   the neutral tone beside it. It is told apart by WEIGHT instead: a clearly darker
+	   fill than any neutral surface, the full-strength ink for its text and marker,
+	   and a solid edge where the component draws one. */
+	--warning-wash: color-mix(in srgb, var(--ink) 14%, transparent);
+	--warning-edge: var(--ink-3);
+	--warning-ink: var(--ink);
+	--warning-mark: var(--ink);
+	/* The accent fill is --ink, which is near-white in dark mode: a white thumb
+	   vanished into the track. --ink-inverse is the ink that sits on that fill. */
+	--toggle-thumb-on: var(--ink-inverse);
 	--amber-l: #26262c;
 	--amber-soft: var(--amber-l);
 	--amber-vivid: #8e8e97;

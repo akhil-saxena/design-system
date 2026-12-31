@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Avatar, type AvatarPresencePosition, AvatarStack } from ".";
 import { storyAvatar } from "../../_internals/storyImage";
 const SRC = {
@@ -112,8 +112,8 @@ const meta: Meta<typeof Avatar> = {
 			description: "Presence dot at bottom-right edge.",
 		},
 		children: { control: false },
-		className: { control: false },
-		style: { control: false },
+		className: { control: false, description: "Class name added to the root element." },
+		style: { control: false, description: "Inline styles for the root element." },
 	},
 };
 

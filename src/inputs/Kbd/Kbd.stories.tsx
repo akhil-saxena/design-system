@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Kbd } from ".";
 
 const SRC = {
@@ -15,7 +15,7 @@ const meta: Meta<typeof Kbd> = {
 		docs: {
 			description: {
 				component:
-					"Semantic keyboard key label rendered as a <kbd> element. Supports two size variants and composes naturally in inline text.",
+					"A keyboard key, rendered as a real `<kbd>` element so it is announced as a key. Use it for shortcut hints in menus, tooltips and help text. Two sizes; it sits on the text baseline inside a sentence.",
 			},
 		},
 	},
@@ -26,9 +26,17 @@ const meta: Meta<typeof Kbd> = {
 			options: ["sm", "md"],
 			description: "Size variant. 'sm' for inline hints (9.5px); 'md' default (11px).",
 		},
-		children: { control: false },
-		className: { control: false },
-		style: { control: false },
+		children: {
+			control: "text",
+			description:
+				"The key or keys. Use the symbol the platform prints: \u2318, \u21e7, \u2325, Esc.",
+		},
+		hint: {
+			control: "boolean",
+			description: "Hides the key on touch devices. Use it for shortcut hints.",
+		},
+		className: { control: false, description: "Extra class names for the kbd element." },
+		style: { control: false, description: "Inline styles for the kbd element." },
 	},
 };
 
@@ -138,3 +146,23 @@ export const DarkMode: Story = {
 		),
 	],
 };
+
+// Story notes for the docs page, kept in one place so they read as a set.
+const NOTES: Array<[{ parameters?: Record<string, unknown> }, string]> = [
+	[Default, "A single shortcut."],
+	[
+		ModifierKeys,
+		"The modifier and navigation keys. A symbol on its own is read inconsistently by screen readers, so give it a name with `aria-label` where the symbol is the whole hint.",
+	],
+	[
+		Combinations,
+		"A combination is several keys with a plus between them, not one key with a long label.",
+	],
+	[SmSize, "`sm` for dense places: menu rows and tooltips."],
+	[InlineInText, "Inside a sentence the key keeps the line height of the text around it."],
+	[DarkMode, "On a dark surface."],
+];
+for (const [story, note] of NOTES) {
+	const docs = (story.parameters?.docs ?? {}) as Record<string, unknown>;
+	story.parameters = { ...story.parameters, docs: { ...docs, description: { story: note } } };
+}

@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { RICHTEXT_DEFAULT_FEATURES, RichText, type RichTextProps } from ".";
 import type { RichTextSegment, RichTextSerializeLoss } from "./segments";
@@ -208,8 +208,8 @@ const meta: Meta<typeof RichText> = {
 			description: "Replace the default toolbar with a custom ReactNode.",
 		},
 		ariaLabel: { control: "text", description: "Accessible label for the editor region." },
-		className: { control: false },
-		style: { control: false },
+		className: { control: false, description: "Extra class on the root element." },
+		style: { control: false, description: "Inline styles for the root element." },
 		inline: {
 			control: "boolean",
 			description:

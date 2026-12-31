@@ -116,12 +116,19 @@ export const Text = forwardRef<HTMLElement, TextProps>(function Text(
 	// picked here at all — the stylesheet owns every path to it except the
 	// deprecated `color` prop below.
 	const variantBase = variantStyles[variant];
+	// Inline styles outrank every data-attr rule, so each one is emitted only when the
+	// prop that competes with it is absent. Two were emitted regardless and silently
+	// disabled their prop: `fontFamily` beat `mono`, so `mono` never changed the
+	// family, and the legal variant's `lineHeight` beat `leading`.
 	const variantPick: CSSProperties = {
 		...(size ? null : { fontSize: variantBase.fontSize }),
-		...(variantBase.lineHeight !== undefined ? { lineHeight: variantBase.lineHeight } : null),
+		...(variantBase.lineHeight !== undefined && !leading
+			? { lineHeight: variantBase.lineHeight }
+			: null),
 	};
 	const composed: CSSProperties = {
 		...baseStyle,
+		fontFamily: mono ? undefined : baseStyle.fontFamily,
 		lineHeight: leading ? undefined : "var(--lh-relaxed)",
 		...variantPick,
 		...(color ? { color } : null),

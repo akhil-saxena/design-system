@@ -1,6 +1,7 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { Badge } from "../../inputs/Badge";
+import { Button } from "../../inputs/Button";
 import { DataGrid, type DataGridColumn, type DataGridRow, dataGridPresets } from "./index";
 
 // ── Sample data ───────────────────────────────────────────────────────────────
@@ -10,7 +11,13 @@ const COLS: DataGridColumn[] = [
 	{ key: "role", label: "Role", width: 200, sortable: true },
 	{ key: "status", label: "Status", width: 120, render: dataGridPresets.statusBadge },
 	{ key: "salary", label: "Salary", width: 110, sortable: true, align: "right" },
-	{ key: "applied", label: "Applied", width: 110, sortable: true },
+	{
+		key: "applied",
+		label: "Applied",
+		width: 110,
+		sortable: true,
+		sortValue: (row) => Date.parse(`${row.applied} 2026`),
+	},
 	{ key: "priority", label: "Priority", width: 110, render: dataGridPresets.priorityDot },
 ];
 
@@ -118,6 +125,16 @@ function DataGridSelectionDemo() {
 				totalPages={3}
 				onPageChange={setPage}
 				onSelectionChange={setSelected}
+				bulkActions={(_ids, clear) => (
+					<>
+						<Button variant="secondary" size="xs">
+							Export
+						</Button>
+						<Button variant="danger" size="xs" onClick={clear}>
+							Archive
+						</Button>
+					</>
+				)}
 			/>
 		</div>
 	);
@@ -128,13 +145,28 @@ function DataGridSelectionDemo() {
 const meta: Meta<typeof DataGrid> = {
 	title: "Data Display/DataGrid",
 	component: DataGrid,
+	argTypes: {
+		columns: {
+			control: false,
+			description:
+				"The columns: `key`, `label`, `width`, and optional `sortable`, `align`, `render` and `sortValue`.",
+		},
+		rows: { control: false, description: "The rows. Each needs a unique `id`." },
+		bulkActions: { control: false },
+		getRowLabel: { control: false },
+		emptyText: { control: "text" },
+		onPageChange: { control: false },
+		onSelectionChange: { control: false },
+		className: { control: false, description: "Class name added to the root element." },
+		style: { control: false, description: "Inline styles for the root element." },
+	},
 	tags: ["autodocs"],
 	parameters: {
 		layout: "padded",
 		docs: {
 			description: {
 				component:
-					"DataGrid composes Table + three table hooks (sort, resize, selection) with status badges, priority dots, a bulk-action bar, and a footer Pagination component. The footer Pagination is rendered as a SIBLING of the inner table — `<nav>` inside `<table>` is invalid HTML.",
+					"A table you describe with `columns` and `rows`, with sorting, resizable columns, row selection and a footer pager built in. Use it when the data is an array; use `Table` when you need to lay out the cells yourself. The grid is one tab stop: arrow keys, Home and End move between cells, Enter sorts a focused header, and Space selects a row. Sorting orders the rows you pass in, so a server-paged grid sorts only the current page.",
 			},
 		},
 	},
@@ -150,7 +182,7 @@ export const Default: Story = {
 		docs: {
 			description: {
 				story:
-					"Default DataGrid with 7 job-application rows. Demonstrates layout, status badges, and priority dots.",
+					"Seven rows, with a badge column and a coloured-dot column drawn by `dataGridPresets`.",
 			},
 		},
 	},
@@ -162,7 +194,7 @@ export const Sortable: Story = {
 		docs: {
 			description: {
 				story:
-					"Click any sortable header (Company, Role, Salary, Applied) to toggle asc/desc. The active column shows an amber ▲/▼ indicator.",
+					"Click any sortable header (Company, Role, Salary, Applied) to toggle asc/desc. The active column shows ▲ or ▼. Applied sorts by date, not by its text, through `sortValue`.",
 			},
 		},
 	},
@@ -175,7 +207,7 @@ export const WithSelection: Story = {
 		docs: {
 			description: {
 				story:
-					"Check rows to reveal the bulk-action bar (Export / Archive / Clear). The select-all header checkbox toggles all rows.",
+					"Check a row to show the bar above the table. Its buttons come from `bulkActions`, which receives the selected ids; the count and Clear are built in.",
 			},
 		},
 	},
@@ -201,24 +233,18 @@ export const DarkMode: Story = {
 	parameters: {
 		docs: {
 			description: {
-				story:
-					"DataGrid tokens follow dark surface — header, row hover, sort indicator, bulk-bar amber tint.",
+				story: "On a dark surface.",
 			},
 		},
 	},
 	render: () => <DataGridDemo />,
 };
 
-// ── 01-14: the four new props, plus a ReactNode cell ─────────────────────────
+// ── Compact ──────────────────────────────────────────────────────────────────
 
-/**
- * Columns for the compact story. Two things are being shown that were
- * impossible before: a Badge in a column NOT keyed `status`, and a cell whose
- * VALUE is a React element rather than a string.
- */
 const COMPACT_COLS: DataGridColumn[] = [
 	{ key: "company", label: "Company", width: 160, sortable: true },
-	{ key: "role", label: "Role", width: 200, sortable: true },
+	{ key: "role", label: "Role", width: 200 },
 	{
 		key: "stage",
 		label: "Stage",
@@ -231,7 +257,6 @@ const COMPACT_COLS: DataGridColumn[] = [
 const COMPACT_ROWS: DataGridRow[] = ROWS.slice(0, 5).map((r) => ({
 	...r,
 	stage: "shortlist",
-	// A raw ReactNode value, which used to render as "[object Object]".
 	role: <em style={{ fontStyle: "italic" }}>{String(r.role)}</em>,
 }));
 
@@ -241,7 +266,7 @@ export const CompactUnselectable: Story = {
 		docs: {
 			description: {
 				story:
-					'The four props E7 and F-13-1/2/3 added, together: `density="cozy"` for a 32px row target, `selectable={false}` so the 22px checkbox label stops setting the row content floor, a real `ariaLabel`, and `pagination={false}` for a single-page grid. The Stage column proves a Badge no longer needs a column keyed `status`, and the Role cells hold React elements rather than strings.',
+					'`density="cozy"` with `selectable={false}` gives 32px rows, and `pagination={false}` suits a list that fits on one page. Cells can hold any React element: Stage uses `render`, and Role passes an element as its value.',
 			},
 		},
 	},
@@ -254,5 +279,33 @@ export const CompactUnselectable: Story = {
 			pagination={false}
 			ariaLabel="Shortlisted candidates"
 		/>
+	),
+};
+
+export const Empty: Story = {
+	parameters: {
+		docs: { description: { story: "With no rows, the body shows `emptyText`." } },
+	},
+	render: () => (
+		<DataGrid
+			columns={COLS}
+			rows={[]}
+			pagination={false}
+			ariaLabel="Applications"
+			emptyText="No applications match these filters"
+		/>
+	),
+};
+
+export const Loading: Story = {
+	parameters: {
+		docs: {
+			description: {
+				story: "While `loading` is on, the body shows `loadingText` instead of rows.",
+			},
+		},
+	},
+	render: () => (
+		<DataGrid columns={COLS} rows={[]} loading pagination={false} ariaLabel="Applications" />
 	),
 };

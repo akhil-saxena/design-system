@@ -1,4 +1,5 @@
-import { type CSSProperties, type ReactNode, forwardRef } from "react";
+import { type CSSProperties, type ReactNode, forwardRef, useContext } from "react";
+import { ShellSlotContext } from "../../_internals/shellSlot";
 import { Button } from "../../inputs/Button";
 import { TextInput } from "../../inputs/TextInput";
 export type AppBarVariant = "minimal" | "withSearch" | "default" | "centered";
@@ -28,6 +29,7 @@ const DefaultLogo = () => (
 			style={{
 				width: 22,
 				height: 22,
+				flexShrink: 0,
 				borderRadius: 6,
 				// Fixed dark chip, not var(--ink): --ink is a theme-aware *text* token
 				// that becomes #ededed in dark mode, so the amber mark on it dropped to
@@ -75,6 +77,57 @@ const DefaultLogo = () => (
  * Provides 4 variants: minimal, withSearch, default, centered.
  * Consumer-driven `scrolled` prop applies frosted-glass background + shadow transition.
  *
+ * ## The bar's CHROME is styled, not inline — and that is what makes `minimal` real
+ *
+ * `background`, `backdrop-filter`, `border-bottom` and `box-shadow` used to be
+ * built here, in JS, as a `scrolledStyles` object spread into the header's `style`
+ * attribute. primitives.css declared all four as well, identically, plus the
+ * scrolled state and a dark-mode scrolled override — and NONE OF THE STYLESHEET
+ * EVER APPLIED, because an inline declaration outranks every rule at every
+ * specificity. Two things followed from that, both measured in Chromium:
+ *
+ *   1. `variant="minimal"` painted the same chrome as `variant="default"` —
+ *      `rgba(255, 255, 255, 0.55)` background and `blur(14px)`, byte for byte.
+ *      The variant existed in the type union and in this file's branching, so it
+ *      changed the bar's CONTENT, but there was no CSS keyed on
+ *      `[data-variant="minimal"]` anywhere in the package (`grep -c` returned 0)
+ *      and no inline branch for it either. A consumer selecting it saw the bar it
+ *      already had, with no way to find out why.
+ *   2. A scrolled bar in dark mode painted `rgba(255, 255, 255, 0.92)` — very
+ *      nearly white. `.dark .ds-atom-appbar[data-scrolled="true"]` has declared
+ *      `rgba(28, 25, 23, 0.92)` for exactly this case all along, and was dead.
+ *
+ * The values in primitives.css are the same values this file used to inline, so
+ * moving them paints no differently at rest or scrolled in light mode. What moves
+ * is what was already broken: dark + scrolled, and `minimal`.
+ *
+ * `minimal` is now `[data-variant="minimal"][data-scrolled="false"]` — no
+ * background, no backdrop-filter. Scoped to the un-scrolled state ON PURPOSE:
+ * `scrolled` is the consumer's signal that the bar has content behind it, and a
+ * minimal bar that stayed transparent through that would be a bar you cannot find.
+ * Written as (0,3,0) rather than a (0,2,0) that ties with
+ * `[data-scrolled="true"]` and is settled by file order.
+ *
+ * The transparent 1px bottom border STAYS on a minimal bar. It paints nothing, and
+ * it is one of the three terms in --ds-appbar-h (32 + 2x12 + 1 = 57); dropping it
+ * would silently make every minimal bar a pixel shorter than the property says.
+ *
+ * ## The bar's layout groups are styled, not inline (D-21)
+ *
+ * The logo+nav lead, the nav group inside it and the actions group are rendered
+ * by AppBar, not passed in — so a consumer has no element to select and no prop
+ * to reach them with. They used to carry `display`, `align-items` and `gap` as
+ * INLINE styles, which no consumer stylesheet can beat at any specificity, and
+ * a site built on this bar consequently overflowed a 344px viewport by 14px on
+ * every route with no lever short of `!important` reaching into the component's
+ * internals. They now carry `.ds-atom-appbar-lead`, `.ds-atom-appbar-nav` and
+ * `.ds-atom-appbar-actions`, styled from primitives.css, and the stylesheet
+ * tightens both gaps below 380px. Override either from your own sheet:
+ *
+ * ```css
+ * .ds-atom-appbar-nav { gap: 8px; }
+ * ```
+ *
  * ## Reading the bar's height: `--ds-appbar-h`
  *
  * A full-viewport section placed under the bar has to subtract the bar's height,
@@ -92,22 +145,36 @@ const DefaultLogo = () => (
  * A bare `100svh` there is not "close enough": it pushes the section's bottom
  * edge below the fold by exactly the height of the bar above it.
  *
- * The property is declared on `.ds-atom-appbar` in primitives.css — on the
- * class, not inline on the element. That is deliberate and it is the whole point:
- * an inline custom property is fixed at construction, so no media query can
- * drive it. Because this one lives on the class, the coarse-pointer touch-target
- * block re-declares it when the 44px floor grows the bar, and a consumer can
- * override it for their own bar with `.my-bar { --ds-appbar-h: 64px }`.
+ * The property is declared on `:root` in primitives.css — not inline on the
+ * element, and no longer on `.ds-atom-appbar` either.
  *
- * ### The one thing it does not promise
+ * Not inline, because an inline custom property is fixed at construction and no
+ * media query can drive it; the coarse-pointer block re-declares this one when
+ * the 44px touch floor grows the bar.
  *
- * `--ds-appbar-h` is the bar's **floor**, applied as `min-height`, and it is the
- * bar's exact height whenever the `logo`, `nav` and `actions` slots fit on one
- * row — which is what a topbar is. It cannot be an oracle: those three slots take
- * arbitrary `ReactNode`s, so the rendered height is content-determined, and CSS
- * custom properties are inputs to layout rather than readings of it. Overfill a
- * slot until the row wraps and the bar will be taller than the property says.
- * If you need the guarantee, constrain your slot content — or set
+ * Not on `.ds-atom-appbar`, because custom properties inherit to DESCENDANTS and
+ * not to siblings — and the recipe above is for a section placed UNDER the bar,
+ * which is a sibling. Declared on the bar, `var(--ds-appbar-h)` resolved to
+ * nothing at the one call site the property exists for, and the `calc()` fell
+ * back to `auto`. That was measured on a real consumer, on every route, twice.
+ *
+ * A consumer overriding it should do so at a scope their own sibling can also
+ * reach: `:root { --ds-appbar-h: 64px }`, not `.my-bar { … }`.
+ *
+ * ### What it promises, and what it does not
+ *
+ * `--ds-appbar-h` is the bar's **floor**, applied as `min-height`, so the bar
+ * paints exactly this value whenever every slot child is 32px or shorter — 32px
+ * being the height of the system's own md controls, which is what the value is
+ * derived from (32 + 2x12 padding + the 1px border = 57). Two compositions taller
+ * than that are handled because the stylesheet can detect them: the `withSearch`
+ * variant's own 36px input (61px), and the coarse-pointer anchor floor (69px).
+ *
+ * It cannot be an oracle. The three slots take arbitrary `ReactNode`s, so the
+ * rendered height is content-determined and CSS custom properties are inputs to
+ * layout rather than readings of it. Put something taller than 32px in a slot, or
+ * squeeze the row until it wraps, and the bar will be taller than the property
+ * says. If you need the guarantee, constrain your slot content — or set
  * `--ds-appbar-h` yourself and let the bar follow it.
  */
 export const AppBar = forwardRef<HTMLElement, AppBarProps>(
@@ -125,30 +192,18 @@ export const AppBar = forwardRef<HTMLElement, AppBarProps>(
 		},
 		ref,
 	) => {
-		const scrolledStyles: CSSProperties = scrolled
-			? {
-					background: "rgba(255, 255, 255, 0.92)",
-					backdropFilter: "blur(14px)",
-					borderBottom: "1px solid var(--rule)",
-					boxShadow: "0 4px 16px rgba(0, 0, 0, 0.04)",
-				}
-			: {
-					background: "var(--surf-2)",
-					backdropFilter: "blur(14px)",
-					borderBottom: "1px solid transparent",
-					boxShadow: "none",
-				};
-
+		const role = useContext(ShellSlotContext) ? "none" : undefined;
 		const logoNode = logo ?? <DefaultLogo />;
 
 		if (variant === "minimal") {
 			return (
 				<header
 					ref={ref}
+					role={role}
 					className={`ds-atom-appbar${className ? ` ${className}` : ""}`}
 					data-variant="minimal"
 					data-scrolled={String(scrolled)}
-					style={{ ...scrolledStyles, ...style }}
+					style={style}
 				>
 					{logoNode}
 					{actions ?? <Button size="sm">Sign in</Button>}
@@ -160,11 +215,11 @@ export const AppBar = forwardRef<HTMLElement, AppBarProps>(
 			return (
 				<header
 					ref={ref}
+					role={role}
 					className={`ds-atom-appbar${className ? ` ${className}` : ""}`}
 					data-variant="centered"
 					data-scrolled={String(scrolled)}
 					style={{
-						...scrolledStyles,
 						justifyContent: "center",
 						position: "relative",
 						...style,
@@ -172,7 +227,7 @@ export const AppBar = forwardRef<HTMLElement, AppBarProps>(
 				>
 					{logoNode}
 					{(nav || actions) && (
-						<div style={{ position: "absolute", right: 20, display: "flex", gap: 6 }}>
+						<div className="ds-atom-appbar-actions">
 							{nav}
 							{actions}
 						</div>
@@ -185,23 +240,23 @@ export const AppBar = forwardRef<HTMLElement, AppBarProps>(
 			return (
 				<header
 					ref={ref}
+					role={role}
 					className={`ds-atom-appbar${className ? ` ${className}` : ""}`}
 					data-variant="withSearch"
 					data-scrolled={String(scrolled)}
-					style={{ ...scrolledStyles, ...style }}
+					style={style}
 				>
-					<div style={{ display: "flex", alignItems: "center", gap: 24 }}>
+					<div className="ds-atom-appbar-lead">
 						{logoNode}
 						<TextInput
 							type="search"
 							className="ds-atom-appbar-search"
 							placeholder={searchPlaceholder}
+							aria-label={searchPlaceholder}
 							onChange={(e) => onSearchChange?.(e.target.value)}
 						/>
 					</div>
-					{actions && (
-						<div style={{ display: "flex", gap: 8, alignItems: "center" }}>{actions}</div>
-					)}
+					{actions && <div className="ds-atom-appbar-actions">{actions}</div>}
 				</header>
 			);
 		}
@@ -210,16 +265,17 @@ export const AppBar = forwardRef<HTMLElement, AppBarProps>(
 		return (
 			<header
 				ref={ref}
+				role={role}
 				className={`ds-atom-appbar${className ? ` ${className}` : ""}`}
 				data-variant="default"
 				data-scrolled={String(scrolled)}
-				style={{ ...scrolledStyles, ...style }}
+				style={style}
 			>
-				<div style={{ display: "flex", alignItems: "center", gap: 28 }}>
+				<div className="ds-atom-appbar-lead">
 					{logoNode}
-					{nav && <div style={{ display: "flex", gap: 18 }}>{nav}</div>}
+					{nav && <div className="ds-atom-appbar-nav">{nav}</div>}
 				</div>
-				{actions && <div style={{ display: "flex", gap: 8, alignItems: "center" }}>{actions}</div>}
+				{actions && <div className="ds-atom-appbar-actions">{actions}</div>}
 			</header>
 		);
 	},

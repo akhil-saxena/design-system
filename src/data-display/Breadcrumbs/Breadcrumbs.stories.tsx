@@ -1,4 +1,5 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { type BreadcrumbItem, Breadcrumbs } from ".";
 const SRC = {
 	Default: `<Breadcrumbs
@@ -90,8 +91,8 @@ const meta: Meta<typeof Breadcrumbs> = {
 			description: "Maximum items shown before collapsing middle items into a '…' overflow menu.",
 		},
 		ariaLabel: { control: "text", description: "Accessible label for the nav landmark." },
-		className: { control: false },
-		style: { control: false },
+		className: { control: false, description: "Class name added to the `<nav>` element." },
+		style: { control: false, description: "Inline styles for the `<nav>` element." },
 	},
 };
 export default meta;
@@ -136,7 +137,9 @@ const MIXED_ITEMS: BreadcrumbItem[] = [
 /** Default 3-item path - Home / Section / Current Page */
 export const Default: Story = {
 	parameters: { docs: { source: { code: SRC.Default } } },
-	render: () => <Breadcrumbs items={THREE_ITEMS} />,
+	// Args-driven, so the maxVisible and ariaLabel controls apply to it.
+	args: { items: THREE_ITEMS, maxVisible: 4, ariaLabel: "Breadcrumb" },
+	render: (args) => <Breadcrumbs {...args} />,
 };
 
 /** Short 2-item path - Home / Current Page */
@@ -199,6 +202,42 @@ export const AllLinks: Story = {
 export const MixedLinkPlain: Story = {
 	parameters: { docs: { source: { code: SRC.MixedLinkPlain } } },
 	render: () => <Breadcrumbs items={MIXED_ITEMS} />,
+};
+
+/** A long crumb ends in an ellipsis; the current page gets more room than its ancestors. */
+export const LongLabels: Story = {
+	render: () => (
+		<div style={{ maxWidth: 560 }}>
+			<Breadcrumbs
+				items={[
+					{ label: "Home", href: "/" },
+					{
+						label: "Quarterly planning and budget reviews for the platform team",
+						href: "/planning",
+					},
+					{
+						label: "A document with a very long title that would not fit on one line of the trail",
+					},
+				]}
+			/>
+		</div>
+	),
+};
+
+/**
+ * Crumbs with `onClick` and no `href`, for a client-side router. Each is a button,
+ * so it works from the keyboard. Click one and the trail shortens to it.
+ */
+export const ClickOnly: Story = {
+	render: function ClickOnlyStory() {
+		const all = ["Home", "Workspace", "Projects", "Sprint 12"];
+		const [depth, setDepth] = useState(all.length);
+		return (
+			<Breadcrumbs
+				items={all.slice(0, depth).map((label, i) => ({ label, onClick: () => setDepth(i + 1) }))}
+			/>
+		);
+	},
 };
 
 /** Dark mode variant */

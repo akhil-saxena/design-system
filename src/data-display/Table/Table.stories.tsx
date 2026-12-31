@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { Table } from ".";
 import { useResizableColumns } from "../../hooks/useResizableColumns";
@@ -543,9 +543,9 @@ const meta: Meta<typeof Table.Root> = {
 		},
 		sticky: { control: "boolean", description: "Pin the header row on scroll." },
 		multiSelectable: { control: "boolean", description: "Enable multi-row checkbox selection." },
-		ariaLabel: { control: "text" },
-		style: { control: false },
-		children: { control: false },
+		ariaLabel: { control: "text", description: "Name of the table for screen readers." },
+		style: { control: false, description: "Inline styles for the table." },
+		children: { control: false, description: "The table header and body." },
 	},
 };
 

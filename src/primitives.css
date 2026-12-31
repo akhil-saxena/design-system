@@ -49,6 +49,15 @@
    primary / ghost / danger still set border-color inline, so they are unchanged. */
 .ds-atom-btn {
 	border: 1px solid var(--rule);
+	/* A <button> has no underline, so nothing here ever needed to say so — until
+	   `as` let this class land on an <a>, which brings one from the UA stylesheet.
+	   Measured on `inputs-button--as-anchor` before this line: the primary CTA
+	   painted the amber fill AND a text underline, so the control that exists to
+	   stop looking like a link looked like a link. This is the mirror image of the
+	   reset .ds-atom-link already carries for `Link as="button"`, and for the same
+	   reason: a polymorphic primitive has to neutralise the chrome of every
+	   element it can become, not just the one it started as. */
+	text-decoration: none;
 	transition:
 		transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1),
 		background-color 120ms ease,
@@ -69,7 +78,19 @@
 		transform: none;
 	}
 }
-.ds-atom-btn:disabled {
+/* `:is(:disabled, [aria-disabled="true"])`, not `:disabled` alone — Button can
+   now render as something other than a native <button> (D-5), and an <a> matches
+   `:disabled` never. Without the second clause a disabled `Button as="a"` painted
+   at full opacity and stayed clickable, which is the exact failure the `as` prop
+   is written to avoid.
+
+   `:is()` rather than a second selector in the list: `:is()` takes the specificity
+   of its most specific argument, and both arguments here are (0,1,0), so this
+   selector stays at (0,2,0) — byte-for-byte the weight `.ds-atom-btn:disabled`
+   carried. A comma-separated list would have been identical too; `:is()` is used
+   so the SAME shape can be reused inside the `:not()`s below, where a list would
+   NOT be equivalent and would quietly change the hover rules' specificity. */
+.ds-atom-btn:is(:disabled, [aria-disabled="true"]) {
 	opacity: 0.4;
 	cursor: not-allowed;
 	pointer-events: none;
@@ -79,15 +100,15 @@
 	box-shadow: var(--focus-ring);
 }
 /* Primary = brand amber. Hover darkens to amber-d. */
-.ds-atom-btn[data-variant="primary"]:hover:not(:disabled) {
+.ds-atom-btn[data-variant="primary"]:hover:not(:disabled, [aria-disabled="true"]) {
 	background: var(--amber-d);
 	color: #fff;
 }
 /* THE HOVER INK, and why it is scoped to .dark rather than replaced outright.
    The hover fill is --amber-d, which does not merely darken across modes -- it
    INVERTS. It is a dark orange in default light (#b45309) but a bright yellow in
-   default dark (#fbbf24); a mid grey in monochrome light (#64646a) but a light
-   grey in monochrome dark (#95959b). No single ink serves both ends, and that is
+   default dark (#fbbf24); a near-black in monochrome light (#2a2a30) but a light
+   grey in monochrome dark (#d8d8de). No single ink serves both ends, and that is
    measured rather than asserted: #fff reads 5.02 / 5.88 in the two light cells
    and 1.67 / 2.98 in the two dark ones. --ink-inverse is the ink-on-accent-fill
    token and is correct in BOTH dark cells (10.48 default, 6.52 monochrome).
@@ -102,7 +123,7 @@
    paints -- the primary button does not darken on hover today, and its #fff was
    dead code. This rule is here so that if those inline styles are ever lifted
    into the stylesheet, the hover does not silently ship a 1.67:1 label. */
-.dark .ds-atom-btn[data-variant="primary"]:hover:not(:disabled) {
+.dark .ds-atom-btn[data-variant="primary"]:hover:not(:disabled, [aria-disabled="true"]) {
 	color: var(--ink-inverse);
 }
 /* Rule C-3: secondary is an outlined surface on a near-page fill, so its border
@@ -114,15 +135,15 @@
 /* No border-color on hover: the 1.09:1 rgba that used to be declared here never
    actually applied (the inline --wire outranked it), and applying it now would
    drop the boundary below the 3:1 floor on hover only. The border stays --wire. */
-.ds-atom-btn[data-variant="secondary"]:hover:not(:disabled) {
+.ds-atom-btn[data-variant="secondary"]:hover:not(:disabled, [aria-disabled="true"]) {
 	background: var(--cream-2);
 }
-.ds-atom-btn[data-variant="ghost"]:hover:not(:disabled) {
+.ds-atom-btn[data-variant="ghost"]:hover:not(:disabled, [aria-disabled="true"]) {
 	background: rgba(0, 0, 0, 0.04);
 }
 /* Danger hover: stay on the --red token, just darken via filter so the
    color stays semantically tied to the system token rather than a one-off hex. */
-.ds-atom-btn[data-variant="danger"]:hover:not(:disabled) {
+.ds-atom-btn[data-variant="danger"]:hover:not(:disabled, [aria-disabled="true"]) {
 	filter: brightness(0.88);
 }
 .ds-atom-btn[data-loading="true"] {
@@ -134,7 +155,7 @@
 .dark .ds-atom-btn[data-variant="ghost"] {
 	color: var(--ink);
 }
-.dark .ds-atom-btn[data-variant="ghost"]:hover:not(:disabled) {
+.dark .ds-atom-btn[data-variant="ghost"]:hover:not(:disabled, [aria-disabled="true"]) {
 	background: rgba(255, 255, 255, 0.06);
 }
 .dark .ds-atom-btn[data-variant="secondary"] {
@@ -143,7 +164,7 @@
 /* v0.5.5 - secondary hover in dark mode: keep bg translucent-light over the
    dark surface so text stays readable. The light-mode rule uses var(--cream-2)
    which flips to a near-black in dark mode, causing text-on-bg contrast loss. */
-.dark .ds-atom-btn[data-variant="secondary"]:hover:not(:disabled) {
+.dark .ds-atom-btn[data-variant="secondary"]:hover:not(:disabled, [aria-disabled="true"]) {
 	background: rgba(255, 255, 255, 0.08);
 	color: var(--ink);
 }
@@ -170,8 +191,11 @@ fieldset.ds-atom-field {
 	padding: 0;
 	min-width: 0;
 }
+/* A rendered <legend> is not a flex item, so the field's `gap` never reaches it
+   and the group label sat flush against the first option. The margin is that gap. */
 .ds-atom-field > legend.ds-atom-field-label {
 	padding: 0;
+	margin-bottom: var(--space-1);
 }
 .ds-atom-field-label {
 	font-family: var(--font-body);
@@ -272,6 +296,11 @@ fieldset.ds-atom-field {
 }
 .ds-atom-iconbtn[data-loading="true"] {
 	pointer-events: none;
+	/* Loading sets `disabled`, so without this the :disabled rule above dimmed it to
+	   0.4: a busy button looked switched off and its spinner was hard to see. 0.8
+	   matches Button. Declared after :disabled at the same specificity, so it wins. */
+	opacity: 0.8;
+	cursor: progress;
 }
 .ds-atom-iconbtn[data-variant="secondary"] {
 	background: var(--panel);
@@ -343,6 +372,32 @@ fieldset.ds-atom-field {
 	transition: border-color 0.15s, box-shadow 0.15s;
 	box-sizing: border-box;
 }
+/* The wrapper is the visible field, so it has to carry the states the bare input
+   shows by itself. It carried neither: a disabled input with an icon or a prefix
+   looked exactly like an enabled one, because only the chrome-less inner input was
+   :disabled and the border and fill belong to the wrapper. */
+/* A caller's own `kbd` element. Takes no box of its own, and goes on touch. */
+.ds-atom-input-kbd {
+	display: contents;
+}
+@media (pointer: coarse) {
+	.ds-atom-input-kbd {
+		display: none;
+	}
+}
+.ds-atom-input-wrap:has(input:disabled) {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+.ds-atom-input-wrap:has(input:disabled) .ds-atom-input-inner {
+	cursor: not-allowed;
+}
+/* Read-only: still focusable and selectable, so it keeps the focus ring, but it sits
+   on the panel tint so it does not look like a field waiting to be typed in. */
+.ds-atom-input[readonly],
+.ds-atom-input-wrap:has(input[readonly]) {
+	background: var(--cream-2);
+}
 /* The inner control inside a decorated wrapper is chrome-less: the wrapper draws
    the border and focus ring, the input just holds the text. */
 .ds-atom-input-wrap .ds-atom-input-inner {
@@ -360,7 +415,7 @@ fieldset.ds-atom-field {
 }
 
 .ds-atom-input:focus {
-	border-color: var(--focus);
+	border-color: var(--focus-field);
 	box-shadow: var(--focus-ring-soft);
 }
 .ds-atom-input:disabled {
@@ -379,7 +434,7 @@ fieldset.ds-atom-field {
 	border-color: var(--wire);
 }
 .dark .ds-atom-input:focus {
-	border-color: var(--focus);
+	border-color: var(--focus-field);
 	box-shadow: var(--focus-ring-soft);
 }
 .dark .ds-atom-input[data-error="true"] {
@@ -388,7 +443,7 @@ fieldset.ds-atom-field {
 }
 
 .ds-atom-input-wrap:focus-within {
-	border-color: var(--focus);
+	border-color: var(--focus-field);
 	box-shadow: var(--focus-ring-soft);
 }
 .ds-atom-input-wrap[data-error="true"] {
@@ -399,7 +454,7 @@ fieldset.ds-atom-field {
 	color: var(--ink-3);
 }
 .dark .ds-atom-input-wrap:focus-within {
-	border-color: var(--focus);
+	border-color: var(--focus-field);
 	box-shadow: var(--focus-ring-soft);
 }
 .dark .ds-atom-input-wrap[data-error="true"] {
@@ -410,7 +465,7 @@ fieldset.ds-atom-field {
 /* ─── DS atom: Textarea ──────────────────────────────────────────────────
    Same token-flip pattern as TextInput. */
 .ds-atom-textarea:focus {
-	border-color: var(--focus);
+	border-color: var(--focus-field);
 	box-shadow: var(--focus-ring-soft);
 }
 .ds-atom-textarea:disabled {
@@ -424,8 +479,21 @@ fieldset.ds-atom-field {
 .ds-atom-textarea::placeholder {
 	color: var(--ink-3);
 }
+/* The character counter, in the textarea's bottom-right corner. Red at the limit. */
+.ds-atom-textarea-count {
+	position: absolute;
+	right: 10px;
+	bottom: 8px;
+	font-family: var(--mono);
+	font-size: 10px;
+	color: var(--ink-3);
+	pointer-events: none;
+}
+.ds-atom-textarea-count[data-at-limit="true"] {
+	color: var(--red);
+}
 .dark .ds-atom-textarea:focus {
-	border-color: var(--focus);
+	border-color: var(--focus-field);
 	box-shadow: var(--focus-ring-soft);
 }
 .dark .ds-atom-textarea[data-error="true"] {
@@ -500,11 +568,11 @@ fieldset.ds-atom-field {
 	background: var(--green-vivid);
 }
 .ds-atom-badge[data-tone="warning"] {
-	background: rgba(245, 158, 11, 0.15);
-	color: var(--amber-ink);
+	background: var(--warning-wash);
+	color: var(--warning-ink);
 }
 .ds-atom-badge[data-tone="warning"] .ds-atom-badge-dot {
-	background: var(--amber-vivid);
+	background: var(--warning-mark);
 }
 .ds-atom-badge[data-tone="error"] {
 	background: rgba(239, 68, 68, 0.12);
@@ -628,13 +696,60 @@ fieldset.ds-atom-field {
 /* ─── DS atom: Checkbox ──────────────────────────────────────────────────
    Native input visually hidden + sibling-selector CSS for :checked /
    :disabled (D-130 / D-131). Source: handoff .ds-checkbox rule. */
-.ds-atom-checkbox-input:checked + .ds-atom-checkbox-box {
+/* An inline-flex label takes its baseline from its first item, the box, and that
+   baseline moves when the tick or dash appears inside it: the row shifted by a
+   pixel or two on every toggle. Middle alignment takes the baseline out of it. */
+.ds-atom-checkbox-label {
+	vertical-align: middle;
+}
+/* The box is 18px. Its pointer target reaches 24px (WCAG 2.5.8) without changing
+   the painted size, which matters when there is no label text to click on. */
+.ds-atom-checkbox-box {
+	position: relative;
+	box-sizing: border-box;
+	width: 18px;
+	height: 18px;
+	border-radius: 5px;
+	border: 2px solid var(--ink-4);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	background: transparent;
 	transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+.ds-atom-checkbox-box::before {
+	content: "";
+	position: absolute;
+	inset: -5px;
+}
+.ds-atom-checkbox-input:checked + .ds-atom-checkbox-box {
 	background: var(--amber);
 	border-color: var(--amber);
 }
 .ds-atom-checkbox-input:checked + .ds-atom-checkbox-box .ds-atom-checkbox-check {
 	display: inline-block !important;
+}
+/* Indeterminate ("some, not all") had no rule at all: the DOM property was set and
+   the box stayed empty, indistinguishable from unchecked. It takes the checked fill
+   with a dash in place of the tick. */
+.ds-atom-checkbox-input:indeterminate + .ds-atom-checkbox-box {
+	background: var(--amber);
+	border-color: var(--amber);
+}
+.ds-atom-checkbox-input:indeterminate + .ds-atom-checkbox-box .ds-atom-checkbox-check {
+	display: none !important;
+}
+.ds-atom-checkbox-input:indeterminate + .ds-atom-checkbox-box::after {
+	content: "";
+	width: 8px;
+	height: 2px;
+	border-radius: 1px;
+	background: var(--ink-inverse);
+}
+/* Invalid: the description promised error styling and the box never changed. */
+.ds-atom-checkbox-input[data-error="true"]:not(:checked, :indeterminate) + .ds-atom-checkbox-box {
+	border-color: var(--red) !important;
 }
 .ds-atom-checkbox-input:focus-visible + .ds-atom-checkbox-box {
 	box-shadow: var(--focus-ring);
@@ -649,7 +764,8 @@ fieldset.ds-atom-field {
 	border-color: var(--ink-3) !important;
 	background: rgba(255, 255, 255, 0.06) !important;
 }
-.dark .ds-atom-checkbox-input:checked + .ds-atom-checkbox-box {
+.dark .ds-atom-checkbox-input:checked + .ds-atom-checkbox-box,
+.dark .ds-atom-checkbox-input:indeterminate + .ds-atom-checkbox-box {
 	background: var(--amber) !important;
 	border-color: var(--amber) !important;
 }
@@ -657,19 +773,63 @@ fieldset.ds-atom-field {
 /* ─── DS atom: Radio ─────────────────────────────────────────────────────
    Native input visually hidden + sibling-selector CSS for :checked /
    :disabled (D-130 / D-131 / D-133). Source: handoff .ds-radio rule. */
+/* The group: a column, or a row that wraps. */
+.ds-atom-radiogroup {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+.ds-atom-radiogroup[data-orient="horizontal"] {
+	flex-direction: row;
+	flex-wrap: wrap;
+	gap: 8px 20px;
+}
+/* Middle alignment keeps the row still when the dot appears: an inline-flex label
+   takes its baseline from the ring, and that moved with the ring's contents. */
+.ds-atom-radio-label {
+	vertical-align: middle;
+}
+.ds-atom-radio-box {
+	position: relative;
+	box-sizing: border-box;
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	border: 2px solid var(--ink-4);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	background: transparent;
+	transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+/* The ring is 18px; its pointer target reaches 24px (WCAG 2.5.8) for a radio
+   rendered without label text. */
+.ds-atom-radio-box::before {
+	content: "";
+	position: absolute;
+	inset: -5px;
+	border-radius: 50%;
+}
+/* The dot grows in rather than switching on, so a selection reads as a movement
+   from one option to the next. */
 .ds-atom-radio-dot {
 	width: 8px;
 	height: 8px;
 	border-radius: 50%;
 	background: var(--amber);
-	display: none;
+	transform: scale(0);
+	transition: transform 0.15s ease-out;
 }
 .ds-atom-radio-input:checked + .ds-atom-radio-box {
-	transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
 	border-color: var(--amber);
 }
 .ds-atom-radio-input:checked + .ds-atom-radio-box .ds-atom-radio-dot {
-	display: inline-block;
+	transform: scale(1);
+}
+/* A group with an error outlines its unselected rings in red. */
+.ds-atom-radio-input[data-error="true"]:not(:checked) + .ds-atom-radio-box {
+	border-color: var(--red) !important;
 }
 .ds-atom-radio-input:focus-visible + .ds-atom-radio-box {
 	box-shadow: var(--focus-ring);
@@ -703,26 +863,73 @@ fieldset.ds-atom-field {
 	display: inline-block;
 	box-sizing: border-box;
 }
+/* The thumb is placed with `left`, not a transform, and its shadow is even on all
+   sides. A transformed thumb is rasterised on its own layer and snapped to the
+   pixel grid separately from the track, so whenever the track landed on a
+   fractional pixel (any centred layout) the thumb sat up to half a pixel off
+   centre in a 2px gap, and a shadow that only fell downward made it look lower
+   still. Drawn in the track's own layer, the two stay concentric at the end the
+   thumb rests against: radius 8 inside radius 10.
+
+   The thumb is a short pill, 20px by 16px, not a circle. A circle is concentric
+   with the track's rounded end but keeps curving where the track runs straight,
+   so on its inner side the 2px gap opened into a wedge above and below. With 4px
+   of straight edge the thumb runs parallel to the track before it turns. */
 .ds-atom-toggle-thumb {
-	width: 16px;
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	width: 20px;
 	height: 16px;
-	border-radius: 50%;
+	border-radius: 8px;
 	background: #fff;
-	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
-	transition: transform 0.2s;
-	display: block;
+	box-shadow: 0 0 2px rgba(0, 0, 0, 0.2);
+	transition: left 0.2s, width 0.2s, background-color 0.2s;
+}
+/* On dark, --ink-5 is a hairline grey (#363636) that measured 1.5:1 against the
+   surface: an "off" switch showed as a thumb floating on nothing. --fill-disabled
+   is the dark ramp's solid mid grey (3.3:1 on --cream, 5.3:1 under the thumb). */
+.dark .ds-atom-toggle-track {
+	background: var(--fill-disabled);
 }
 .ds-atom-toggle-input:checked + .ds-atom-toggle-track {
 	background: var(--amber);
 }
 .ds-atom-toggle-input:checked + .ds-atom-toggle-track .ds-atom-toggle-thumb {
-	transform: translateX(16px);
+	left: 14px;
+	background: var(--toggle-thumb-on);
+}
+/* The track is 20px tall; its pointer target reaches 24px (WCAG 2.5.8). */
+.ds-atom-toggle-track::before {
+	content: "";
+	position: absolute;
+	inset: -2px 0;
+}
+/* Pressing stretches the thumb toward the side it is about to move to. */
+.ds-atom-toggle-label:not(.is-disabled):active .ds-atom-toggle-thumb {
+	width: 24px;
+}
+.ds-atom-toggle-label:not(.is-disabled):active
+	.ds-atom-toggle-input:checked
+	+ .ds-atom-toggle-track
+	.ds-atom-toggle-thumb {
+	left: 10px;
+}
+/* Invalid: a red ring on the track. */
+.ds-atom-toggle-input[data-error="true"] + .ds-atom-toggle-track {
+	box-shadow: 0 0 0 1.5px var(--red);
+}
+/* Same reason as Checkbox: keeps the row on a fixed line when it sits inline. */
+.ds-atom-toggle-label {
+	vertical-align: middle;
 }
 .ds-atom-toggle-input:focus-visible + .ds-atom-toggle-track {
 	box-shadow: var(--focus-ring);
 }
+/* No opacity here. The label already dims to 0.4, and the track used to dim a
+   second time inside it, landing at 0.16 — a disabled switch nearly disappeared
+   while its text stayed readable. */
 .ds-atom-toggle-label.is-disabled .ds-atom-toggle-track {
-	opacity: 0.4;
 	cursor: not-allowed;
 }
 
@@ -764,6 +971,34 @@ fieldset.ds-atom-field {
 	opacity: 0.3;
 	cursor: not-allowed;
 }
+/* Drawn inside the button. The group clips its corners (overflow: hidden), and
+   IconButton's ring sits 2px outside its box, so it was cut off entirely: a
+   keyboard user on − or + saw nothing but the group's own ring. */
+.ds-atom-stepper-btn.ds-atom-iconbtn:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: -2px;
+	border-radius: 7px;
+}
+/* The group's ring is for the number field. With a button focused, the button's
+   own ring says where focus is. */
+.ds-atom-stepper:has(.ds-atom-stepper-btn:focus-visible) {
+	border-color: var(--wire);
+	box-shadow: none;
+}
+.ds-atom-stepper[data-error="true"],
+.ds-atom-stepper[data-error="true"]:focus-within {
+	border-color: var(--red);
+	box-shadow: var(--error-ring);
+}
+/* Disabled dims the whole control once. The buttons keep their own dimming for
+   the at-limit case, so it is undone here or they would dim twice. */
+.ds-atom-stepper[data-disabled="true"] {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+.ds-atom-stepper[data-disabled="true"] .ds-atom-stepper-btn:disabled {
+	opacity: 1;
+}
 .ds-atom-stepper-display {
 	flex: 1;
 	display: inline-flex;
@@ -776,7 +1011,11 @@ fieldset.ds-atom-field {
 	min-width: 64px;
 }
 .ds-atom-stepper-input {
-	width: 100%;
+	/* Its width comes from the `size` attribute (the text's length); it then grows
+	   to fill a wider control, so a click anywhere in the middle lands in it. */
+	flex: 1 1 auto;
+	min-width: 0;
+	box-sizing: content-box;
 	text-align: center;
 	border: none;
 	background: none;
@@ -786,6 +1025,12 @@ fieldset.ds-atom-field {
 	color: var(--ink);
 	outline: none;
 	padding: 6px 0;
+}
+/* The input drops its own outline, so the group shows focus for it. Without this
+   the only sign of keyboard focus was the text caret. */
+.ds-atom-stepper:focus-within {
+	border-color: var(--focus-field);
+	box-shadow: var(--focus-ring-soft);
 }
 .ds-atom-stepper-input:disabled {
 	cursor: not-allowed;
@@ -929,6 +1174,10 @@ fieldset.ds-atom-field {
 	font-size: 12px;
 	color: var(--ink-2);
 	font-weight: 600;
+	cursor: pointer;
+}
+.ds-atom-range[data-disabled="true"] .ds-atom-range-label {
+	cursor: not-allowed;
 }
 .ds-atom-range-value {
 	font-family: var(--mono);
@@ -944,9 +1193,11 @@ fieldset.ds-atom-field {
 }
 .ds-atom-range-input {
 	position: absolute;
-	inset: 0;
+	/* 4px taller than the 16px row on each side: a 24px pointer target (WCAG
+	   2.5.8) without changing the layout. */
+	inset: -4px 0;
 	width: 100%;
-	height: 100%;
+	height: calc(100% + 8px);
 	margin: 0;
 	opacity: 0;
 	cursor: pointer;
@@ -979,6 +1230,9 @@ fieldset.ds-atom-field {
 .ds-atom-range-thumb {
 	position: absolute;
 	top: 50%;
+	/* border-box: 16px including its border. It was 20px, so it overhung each end
+	   of the track by 2px and did not match the native thumb underneath it. */
+	box-sizing: border-box;
 	width: 16px;
 	height: 16px;
 	border-radius: 50%;
@@ -990,7 +1244,27 @@ fieldset.ds-atom-field {
 	pointer-events: none;
 }
 .ds-atom-range:hover .ds-atom-range-thumb {
-	box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.15), 0 1px 4px rgba(0, 0, 0, 0.15);
+	box-shadow: 0 0 0 4px color-mix(in srgb, var(--amber-vivid) 15%, transparent), 0 1px 4px
+		rgba(0, 0, 0, 0.15);
+}
+/* Held: the halo widens while the thumb is being dragged. */
+.ds-atom-range[data-dragging="true"] .ds-atom-range-thumb {
+	box-shadow: 0 0 0 6px color-mix(in srgb, var(--amber-vivid) 22%, transparent), 0 1px 4px
+		rgba(0, 0, 0, 0.15);
+}
+/* Keyboard focus. The native input is transparent, so its own focus ring is too,
+   and nothing drew one on the thumb: tabbing to a slider showed no change at all. */
+.ds-atom-range-input:focus-visible ~ .ds-atom-range-thumb {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+}
+/* Invalid: the fill and the thumb's edge turn red. `error` set the attribute and
+   nothing styled it. */
+.ds-atom-range[data-error="true"] .ds-atom-range-fill {
+	background: var(--red);
+}
+.ds-atom-range[data-error="true"] .ds-atom-range-thumb {
+	border-color: var(--red);
 }
 /* Disabled state.
    `opacity: 0.5` on the whole control used to do the dimming, which dragged the
@@ -1059,6 +1333,18 @@ fieldset.ds-atom-field {
 .ds-atom-star-btn:hover:not(:disabled) {
 	transform: scale(1.1);
 }
+.ds-atom-star-btn:active:not(:disabled) {
+	transform: scale(0.94);
+}
+/* Read-only stars are a picture, not controls: no pointer cursor and no hover. */
+.ds-atom-star[data-readonly="true"] .ds-atom-star-btn {
+	cursor: default;
+	transform: none;
+}
+/* Invalid: the empty stars are outlined in red. */
+.ds-atom-star[data-error="true"] .ds-atom-star-btn svg[fill="transparent"] {
+	stroke: var(--red);
+}
 .ds-atom-star-btn:focus-visible {
 	outline: 2px solid var(--focus);
 	outline-offset: 2px;
@@ -1073,6 +1359,11 @@ fieldset.ds-atom-field {
 
 .ds-atom-btn-spinner {
 	display: inline-block;
+	/* border-box, so the ring is 14px overall. As a content box its 2px border made
+	   it 18px, taller than the label's line, and every button grew 3px in height the
+	   moment it started loading, nudging whatever sat beside or below it. */
+	box-sizing: border-box;
+	flex-shrink: 0;
 	width: 14px;
 	height: 14px;
 	border: 2px solid currentColor;
@@ -1095,8 +1386,9 @@ fieldset.ds-atom-field {
 	color: #292524;
 	padding: 16px;
 	border-radius: 8px;
-	border: 1px solid rgba(245, 158, 11, 0.35);
-	box-shadow: 0 2px 8px rgba(245, 158, 11, 0.18), 0 1px 2px rgba(0, 0, 0, 0.06);
+	border: 1px solid color-mix(in srgb, var(--amber-vivid) 35%, transparent);
+	box-shadow: 0 2px 8px color-mix(in srgb, var(--amber-vivid) 18%, transparent), 0 1px 2px
+		rgba(0, 0, 0, 0.06);
 	box-sizing: border-box;
 	display: block;
 	transition: transform 0.15s, box-shadow 0.15s;
@@ -1139,8 +1431,12 @@ fieldset.ds-atom-field {
 	backdrop-filter: blur(6px);
 }
 .ds-atom-card[data-variant="amber"] {
-	background: linear-gradient(145deg, var(--amber-l), rgba(254, 243, 199, 0.5));
-	border: 1px solid rgba(245, 158, 11, 0.2);
+	background: linear-gradient(
+		145deg,
+		var(--amber-l),
+		color-mix(in srgb, var(--amber-l) 50%, transparent)
+	);
+	border: 1px solid color-mix(in srgb, var(--amber-vivid) 20%, transparent);
 	border-radius: var(--radius-lg);
 	padding: 20px 22px;
 }
@@ -1148,20 +1444,20 @@ fieldset.ds-atom-field {
    replace with a solid amber-tinted surface that maintains visual identity
    without the awkward gradient or amber border. */
 .dark .ds-atom-card[data-variant="amber"] {
-	background: rgba(245, 158, 11, 0.1);
-	border: 1px solid rgba(245, 158, 11, 0.18);
+	background: color-mix(in srgb, var(--amber-vivid) 10%, transparent);
+	border: 1px solid color-mix(in srgb, var(--amber-vivid) 18%, transparent);
 }
 .ds-atom-card[data-variant="dark"] {
-	background: #1c1917;
+	background: var(--card-dark);
 	color: #f5f3f0;
-	border: 1px solid #1c1917;
+	border: 1px solid var(--card-dark);
 	border-radius: var(--radius-lg);
 	padding: 20px 22px;
 }
 /* Dark variant is ALWAYS dark - does NOT respond to .dark cascade.
    Handoff invariant. Force rolling number text to match card color. */
 .dark .ds-atom-card[data-variant="dark"] {
-	background: #1c1917;
+	background: var(--card-dark);
 	color: #f5f3f0;
 }
 .ds-atom-card[data-variant="dark"] .ds-atom-rolling,
@@ -1182,6 +1478,26 @@ fieldset.ds-atom-field {
 .ds-atom-card[data-variant="kanban"]:hover {
 	box-shadow: 0 2px 12px rgba(0, 0, 0, 0.07);
 	border-color: rgba(0, 0, 0, 0.12);
+}
+
+.dark .ds-atom-card[data-variant="kanban"]:hover {
+	border-color: var(--ink-4);
+}
+/* `as="button"` or `as="a"`: drop the element's own look and show keyboard focus. */
+button.ds-atom-card,
+a.ds-atom-card {
+	color: var(--ink);
+	font-size: inherit;
+	text-align: start;
+	text-decoration: none;
+}
+button.ds-atom-card {
+	width: 100%;
+	cursor: pointer;
+}
+.ds-atom-card:focus-visible {
+	outline: none;
+	box-shadow: var(--focus-ring);
 }
 
 /* ─── DS atom: Tooltip ───────────────────────────────────────────────
@@ -1245,6 +1561,11 @@ fieldset.ds-atom-field {
 		rgba(31, 27, 23, 0.04);
 	padding: 0;
 	min-width: 0;
+	/* Taller or wider than the window: scroll inside instead of running off it. */
+	max-width: calc(100vw - 16px);
+	max-height: calc(100vh - 16px);
+	box-sizing: border-box;
+	overflow: auto;
 	animation: ds-atom-popover-in 0.1s ease-out;
 }
 .dark .ds-atom-popover {
@@ -1367,6 +1688,7 @@ fieldset.ds-atom-field {
 	flex-shrink: 0;
 }
 .ds-atom-modal-hd-title {
+	overflow-wrap: anywhere;
 	font-family: var(--display);
 	font-weight: 700;
 	font-size: 17px;
@@ -1434,6 +1756,11 @@ fieldset.ds-atom-field {
    no theme meaning, and the control-geometry family is Phase 06.1's. */
 .ds-atom-confirm-panel {
 	width: 360px;
+	max-width: calc(100% - var(--space-4));
+	max-height: calc(100vh - var(--space-8));
+	overflow-y: auto;
+	overflow-wrap: anywhere;
+	box-sizing: border-box;
 	background: color-mix(in srgb, var(--panel) 97%, transparent);
 	-webkit-backdrop-filter: blur(14px);
 	backdrop-filter: blur(14px);
@@ -1476,7 +1803,6 @@ fieldset.ds-atom-field {
 	position: fixed;
 	top: 0;
 	bottom: 0;
-	height: 100vh;
 	width: 400px;
 	background: var(--panel);
 	box-shadow: var(--shadow-3);
@@ -1510,6 +1836,7 @@ fieldset.ds-atom-field {
 	flex-shrink: 0;
 }
 .ds-atom-sheet-hd-title {
+	overflow-wrap: anywhere;
 	font-family: var(--display);
 	font-weight: 700;
 	font-size: 17px;
@@ -1567,7 +1894,9 @@ fieldset.ds-atom-field {
 	border-radius: var(--radius-md);
 	box-shadow: var(--shadow-3);
 	padding: var(--space-3);
-	max-width: 320px;
+	max-width: min(320px, calc(100vw - 16px));
+	box-sizing: border-box;
+	overflow-wrap: anywhere;
 	font-family: var(--font);
 	font-size: 13px;
 	color: var(--ink);
@@ -1643,6 +1972,7 @@ fieldset.ds-atom-field {
 }
 .ds-atom-bottomsheet[data-height="full"] {
 	height: 100vh;
+	height: 100dvh;
 	padding-top: env(safe-area-inset-top, 0);
 	border-radius: 0;
 }
@@ -1652,7 +1982,7 @@ fieldset.ds-atom-field {
 .ds-atom-bottomsheet-handle {
 	width: 32px;
 	height: 4px;
-	background: var(--ink-5);
+	background: var(--ink-4);
 	border-radius: 2px;
 	margin: var(--space-2) auto;
 	flex-shrink: 0;
@@ -1697,6 +2027,23 @@ fieldset.ds-atom-field {
 	justify-content: flex-end;
 	gap: var(--space-2);
 }
+/* Shown only while it has keyboard or screen reader focus. */
+.ds-atom-bottomsheet-close {
+	position: absolute;
+	top: var(--space-2);
+	right: var(--space-3);
+	padding: 6px 12px;
+	border: 1px solid var(--wire);
+	border-radius: var(--radius-sm);
+	background: var(--panel);
+	color: var(--ink);
+	font: 600 12px var(--font);
+	cursor: pointer;
+}
+.ds-atom-bottomsheet-close:focus {
+	outline: none;
+	box-shadow: var(--focus-ring);
+}
 @keyframes sheetInBottom {
 	from {
 		transform: translateY(100%);
@@ -1712,11 +2059,32 @@ fieldset.ds-atom-field {
 .ds-atom-lightbox-backdrop {
 	position: fixed;
 	inset: 0;
-	/* Keep vertical panning with the browser, claim the horizontal axis for the
-	   swipe handler. Without this the browser consumes a horizontal drag as a
-	   scroll/overscroll gesture before pointerup reaches the component, so the
-	   swipe is inert on exactly the devices it exists for. */
-	touch-action: pan-y;
+	/* Claim BOTH pan axes for the component's own gestures, and hand back only
+	   pinch (PUB-06).
+
+	   This was `pan-y`, which kept the vertical axis with the browser. That is why
+	   swipe-to-dismiss could not be added by a consumer and had to be fixed here:
+	   the browser consumed a downward drag as a scroll/overscroll gesture before
+	   `pointerup` ever reached the component. MEASURED with real touch input at
+	   390x844 — with the dismiss branch already in the handler and `pan-y` still
+	   declared, a 350px downward swipe left the overlay OPEN. The JS half alone
+	   does nothing.
+
+	   NOT `pan-x`, which the finding offered as an alternative: measured on the
+	   same rig, it fixes the dismiss and BREAKS navigation — a 180px leftward
+	   swipe no longer changes slide, because the browser takes the horizontal axis
+	   instead.
+
+	   `pinch-zoom` RATHER THAN `none`, and this is the only part that is not
+	   forced. Both give the component the two single-finger gestures; they differ
+	   on the two-finger one. Measured by dispatching a real pinch and reading
+	   `visualViewport.scale`: under `none` it stays at 1, under `pinch-zoom` it
+	   reaches 5. This overlay's whole subject is a photograph, often the only copy
+	   of it a reader will see, so being able to magnify it is not a nicety. The
+	   value this replaces already forbade pinch, so this is a gain over what
+	   shipped as well as over the proposed fix. Nothing scrolls underneath —
+	   useScrollLock holds the body — so no panning is being given up. */
+	touch-action: pinch-zoom;
 	background: rgba(0, 0, 0, 0.92);
 	animation: lightboxFade 0.2s ease-out;
 	z-index: var(--z-max);
@@ -1744,8 +2112,9 @@ fieldset.ds-atom-field {
 	position: fixed;
 	top: var(--space-3);
 	right: var(--space-3);
-	width: 40px;
-	height: 40px;
+	/* The size is NOT declared here — see the control-size block below. A
+	   width/height at this selector's (0,1,0) loses to IconButton's
+	   `[data-size]` rule and was measured doing exactly that. */
 	border-radius: 50%;
 	background: rgba(0, 0, 0, 0.45);
 	border: none;
@@ -1764,8 +2133,7 @@ fieldset.ds-atom-field {
 	position: fixed;
 	top: 50%;
 	transform: translateY(-50%);
-	width: 40px;
-	height: 40px;
+	/* Size lives in the control-size block below, for the reason stated there. */
 	border-radius: 50%;
 	background: rgba(0, 0, 0, 0.45);
 	border: none;
@@ -1785,6 +2153,49 @@ fieldset.ds-atom-field {
 .ds-atom-lightbox-prev:hover,
 .ds-atom-lightbox-next:hover {
 	background: rgba(255, 255, 255, 0.2);
+}
+
+/* ─── DS atom: Lightbox · control size (D-17) ──────────────────────────
+   A SPECIFICITY DEFEAT, not a wrong number. The three controls are rendered as
+   <IconButton> at the default size="md", so they match
+   `.ds-atom-iconbtn[data-size="md"]` — (0,2,0) — which declares 32px. The
+   Lightbox's own 40px sat on `.ds-atom-lightbox-close` at (0,1,0) and never
+   applied. Measured in Chromium at 390x844 with a coarse pointer AND at
+   1440x900 with a fine one: close, prev and next all painted 32x32, in both.
+   This is not a touch-only defect and correcting the value without correcting
+   the specificity would not have taken.
+
+   THREE CLASSES, DELIBERATELY, NOT TWO. `.ds-atom-lightbox-close.ds-atom-iconbtn`
+   is (0,2,0) — a TIE with the rule it has to beat, resolved only by these rules
+   sitting later in the file. This sheet already records one fix lost to exactly
+   that kind of tie (see the Footer touch-target block, where `.ds-atom-link`
+   declared ~900 lines later won a (0,1,0) tie against `.ds-atom-footer-link`).
+   Scoping under the backdrop makes it (0,3,0), which wins on specificity and
+   therefore does not depend on where in this file it happens to sit. The three
+   controls are always inside `.ds-atom-lightbox-backdrop`: the component renders
+   them as its children.
+
+   AND the coarse floor, for the same reason SegmentedControl has one. 40px is
+   the author's intent at a fine pointer and it is still 4px under the project's
+   touch floor; on a phone these are the ONLY affordances for closing and
+   navigating, so they are the last controls that should be short. min-width and
+   min-height, so the floor beats the 40px above by max() rather than by
+   specificity, and both axes because unlike a segment these controls are
+   isolated round targets with dead space around them. */
+.ds-atom-lightbox-backdrop .ds-atom-lightbox-close.ds-atom-iconbtn,
+.ds-atom-lightbox-backdrop .ds-atom-lightbox-prev.ds-atom-iconbtn,
+.ds-atom-lightbox-backdrop .ds-atom-lightbox-next.ds-atom-iconbtn {
+	width: 40px;
+	height: 40px;
+}
+@media (pointer: coarse) {
+	.ds-atom-lightbox-close,
+	.ds-atom-lightbox-prev,
+	.ds-atom-lightbox-next {
+		box-sizing: border-box;
+		min-width: 44px;
+		min-height: 44px;
+	}
 }
 @keyframes lightboxFade {
 	from {
@@ -1978,15 +2389,15 @@ fieldset.ds-atom-field {
 /* Warning: amber-l (#fef3c7) is too bright on dark surfaces and makes --ink
    (near-white in dark) unreadable. Swap to low-alpha amber so dark --ink text works. */
 .dark .ds-atom-banner[data-variant="warning"] {
-	background: rgba(245, 158, 11, 0.15);
-	border-color: #fbbf24;
+	background: color-mix(in srgb, var(--amber-vivid) 15%, transparent);
+	border-color: var(--amber-d);
 }
 .dark .ds-atom-banner[data-variant="warning"] .ds-atom-banner-title,
 .dark .ds-atom-banner[data-variant="warning"] .ds-atom-banner-desc {
 	color: var(--ink);
 }
 .dark .ds-atom-banner[data-variant="warning"] .ds-atom-banner-icon {
-	color: #fbbf24;
+	color: var(--amber-d);
 }
 .dark .ds-atom-banner[data-variant="error"] {
 	background: rgba(239, 68, 68, 0.16);
@@ -2039,6 +2450,7 @@ fieldset.ds-atom-field {
 	display: flex;
 	flex-direction: column;
 	gap: var(--space-2);
+	max-width: calc(100vw - 2 * var(--space-4));
 	pointer-events: none;
 }
 .ds-atom-toast {
@@ -2051,10 +2463,10 @@ fieldset.ds-atom-field {
 	padding: 10px 14px;
 	border-radius: var(--radius-md);
 	border: 1px solid var(--rule);
-	background: var(--surf-1);
+	/* Opaque, tint included: a toast floats over arbitrary content, and a see-through
+	   one let the page's text run through its message. */
+	background: var(--panel);
 	box-shadow: var(--shadow-2);
-	-webkit-backdrop-filter: blur(20px);
-	backdrop-filter: blur(20px);
 	font-family: var(--font);
 	font-size: 13px;
 	color: var(--ink);
@@ -2100,14 +2512,14 @@ fieldset.ds-atom-field {
 }
 /* Tone-keyed bg + border + icon-color (sibling-CSS, mirrors Card data-variant). */
 .ds-atom-toast[data-tone="success"] {
-	background: rgba(74, 222, 128, 0.1);
+	background: color-mix(in srgb, rgb(74, 222, 128) 12%, var(--panel));
 	border-color: var(--green);
 }
 .ds-atom-toast[data-tone="success"] .ds-atom-toast-icon {
 	color: var(--green);
 }
 .ds-atom-toast[data-tone="error"] {
-	background: rgba(239, 68, 68, 0.1);
+	background: color-mix(in srgb, rgb(239, 68, 68) 10%, var(--panel));
 	border-color: var(--red);
 }
 .ds-atom-toast[data-tone="error"] .ds-atom-toast-icon {
@@ -2125,7 +2537,7 @@ fieldset.ds-atom-field {
 	color: #292524;
 }
 .ds-atom-toast[data-tone="info"] {
-	background: rgba(94, 184, 251, 0.1);
+	background: color-mix(in srgb, rgb(94, 184, 251) 12%, var(--panel));
 	border-color: var(--blue);
 }
 .ds-atom-toast[data-tone="info"] .ds-atom-toast-icon {
@@ -2148,6 +2560,8 @@ fieldset.ds-atom-field {
 	z-index: var(--z-toast);
 	display: flex;
 	justify-content: center;
+	box-sizing: border-box;
+	padding-inline: var(--space-4);
 	pointer-events: none;
 }
 .ds-atom-snackbar {
@@ -2208,23 +2622,15 @@ fieldset.ds-atom-field {
 	font-weight: 700;
 	letter-spacing: 0.1em;
 	text-transform: uppercase;
-	/* See the tone stripe above: the snackbar fills from var(--ink), so an
-	   accent that aliases the ink disappears into it. Measured on the shipped
-	   monochrome dark palette this label was 1.00:1 — invisible, and unreported,
-	   because axe returns `incomplete`/equalRatio rather than a violation at
-	   1.00. The vivid step reads 5.80 in monochrome light and 2.90 in monochrome
-	   dark; the dark figure is short of the text bar and is recorded as an open
-	   finding rather than passed off as fixed. The default brand is
-	   byte-identical, and its own dark-mode reading of 1.83 on this label is a
-	   separate, pre-existing defect that this change deliberately does not
-	   touch — repairing it moves a non-monochrome baseline. */
-	color: var(--amber-vivid);
+	/* Mixed with --cream, the fill's opposite: plain amber was 1.9:1 on the light
+	   fill this surface has in dark mode. */
+	color: color-mix(in srgb, var(--amber-vivid) 45%, var(--cream));
 	cursor: pointer;
 	transition: background-color 0.12s, color 0.12s;
 }
 .ds-atom-snackbar-action:hover {
-	background: rgba(255, 255, 255, 0.08);
-	color: var(--amber-vivid);
+	background: color-mix(in srgb, var(--cream) 12%, transparent);
+	color: var(--cream);
 }
 .ds-atom-snackbar-action:focus-visible {
 	outline: 2px solid var(--focus);
@@ -2239,14 +2645,15 @@ fieldset.ds-atom-field {
 	height: 22px;
 	background: transparent;
 	border: 0;
-	color: rgba(250, 250, 247, 0.7);
+	/* Mixed from --cream, because the fill inverts with the mode. */
+	color: color-mix(in srgb, var(--cream) 72%, transparent);
 	cursor: pointer;
 	border-radius: 4px;
 	padding: 0;
 	transition: background-color 0.12s, color 0.12s;
 }
 .ds-atom-snackbar-close:hover {
-	background: rgba(255, 255, 255, 0.08);
+	background: color-mix(in srgb, var(--cream) 12%, transparent);
 	color: var(--cream);
 }
 .ds-atom-snackbar-close:focus-visible {
@@ -2277,24 +2684,24 @@ fieldset.ds-atom-field {
 }
 /* Dark mode: lift saturation 0.10 → 0.16 so tone bgs read on cream-2 surfaces. */
 .dark .ds-atom-toast[data-tone="success"] {
-	background: rgba(74, 222, 128, 0.16);
+	background: color-mix(in srgb, rgb(74, 222, 128) 16%, var(--panel));
 }
 .dark .ds-atom-toast[data-tone="error"] {
-	background: rgba(239, 68, 68, 0.16);
+	background: color-mix(in srgb, rgb(239, 68, 68) 16%, var(--panel));
 }
 .dark .ds-atom-toast[data-tone="info"] {
-	background: rgba(94, 184, 251, 0.16);
+	background: color-mix(in srgb, rgb(94, 184, 251) 16%, var(--panel));
 }
 /* Warning: swap amber-l for low-alpha amber so dark --ink text is readable. */
 .dark .ds-atom-toast[data-tone="warning"] {
-	background: rgba(245, 158, 11, 0.15);
-	border-color: #fbbf24;
+	background: color-mix(in srgb, var(--amber-vivid) 15%, var(--panel));
+	border-color: var(--amber-d);
 }
 .dark .ds-atom-toast[data-tone="warning"] .ds-atom-toast-msg {
 	color: var(--ink);
 }
 .dark .ds-atom-toast[data-tone="warning"] .ds-atom-toast-icon {
-	color: #fbbf24;
+	color: var(--amber-d);
 }
 @keyframes ds-atom-toast-slidein {
 	from {
@@ -2440,6 +2847,9 @@ fieldset.ds-atom-field {
    The TSX class .ds-atom-dropdown is set inline by DSDropdown.tsx; this
    block provides bg/border/shadow/scroll. (D-500 internal infra.) */
 .ds-atom-dropdown {
+	/* The panel is given its anchor's width. Without border-box its own border was
+	   added on top, and it overhung the trigger by 2px. */
+	box-sizing: border-box;
 	background: var(--cream-2);
 	border: 1px solid var(--rule);
 	border-radius: 8px;
@@ -2632,7 +3042,7 @@ fieldset.ds-atom-field {
 }
 .ds-atom-datepicker-cell.is-selected.is-range-start:hover:not(:disabled)::before,
 .ds-atom-datepicker-cell.is-selected.is-range-end:hover:not(:disabled)::before {
-	background: #d97706;
+	background: color-mix(in srgb, var(--amber-vivid), var(--amber-d));
 }
 /* Today cell hover (only when not also selected/in-range/endpoint) - preserve
    amber dot indicator (rendered via ::after); use amber-l wash for hover feedback. */
@@ -2692,7 +3102,7 @@ fieldset.ds-atom-field {
 	outline: none;
 }
 .ds-atom-datepicker-time .ds-atom-input:focus {
-	border-color: var(--focus);
+	border-color: var(--focus-field);
 	box-shadow: var(--focus-ring-soft);
 }
 .ds-atom-datepicker-time-sep {
@@ -2717,7 +3127,7 @@ fieldset.ds-atom-field {
 .dark .ds-atom-datepicker-cell.is-in-range {
 	/* var(--amber-l) is light cream-yellow; in dark mode use a translucent
 	   amber wash so the between-state remains legible against dark bg. */
-	background: rgba(245, 158, 11, 0.18);
+	background: color-mix(in srgb, var(--amber-vivid) 18%, transparent);
 }
 /* v0.5.6 - dark-mode state-preserving hover rules. The light-mode v0.5.5
    hover rules have specificity 0,4,0 (e.g. .is-range-end:hover:not(:disabled)),
@@ -2732,27 +3142,43 @@ fieldset.ds-atom-field {
 }
 .dark .ds-atom-datepicker-cell.is-in-range:hover:not(:disabled) {
 	/* Keep translucent-amber in-range bg in dark mode; subtle lift. */
-	background: rgba(245, 158, 11, 0.18);
+	background: color-mix(in srgb, var(--amber-vivid) 18%, transparent);
 	filter: brightness(1.08);
 }
 /* Dark mode range endpoints: translucent amber strip (matches is-in-range dark bg). */
 .dark .ds-atom-datepicker-cell.is-selected.is-range-start {
-	background: linear-gradient(to right, transparent 50%, rgba(245, 158, 11, 0.18) 50%);
+	background: linear-gradient(
+		to right,
+		transparent 50%,
+		color-mix(in srgb, var(--amber-vivid) 18%, transparent) 50%
+	);
 }
 .dark .ds-atom-datepicker-cell.is-selected.is-range-end {
-	background: linear-gradient(to right, rgba(245, 158, 11, 0.18) 50%, transparent 50%);
+	background: linear-gradient(
+		to right,
+		color-mix(in srgb, var(--amber-vivid) 18%, transparent) 50%,
+		transparent 50%
+	);
 }
 .dark .ds-atom-datepicker-cell.is-selected.is-range-start:hover:not(:disabled) {
-	background: linear-gradient(to right, transparent 50%, rgba(245, 158, 11, 0.18) 50%);
+	background: linear-gradient(
+		to right,
+		transparent 50%,
+		color-mix(in srgb, var(--amber-vivid) 18%, transparent) 50%
+	);
 	filter: none;
 }
 .dark .ds-atom-datepicker-cell.is-selected.is-range-end:hover:not(:disabled) {
-	background: linear-gradient(to right, rgba(245, 158, 11, 0.18) 50%, transparent 50%);
+	background: linear-gradient(
+		to right,
+		color-mix(in srgb, var(--amber-vivid) 18%, transparent) 50%,
+		transparent 50%
+	);
 	filter: none;
 }
 .dark .ds-atom-datepicker-cell.is-selected.is-range-start:hover:not(:disabled)::before,
 .dark .ds-atom-datepicker-cell.is-selected.is-range-end:hover:not(:disabled)::before {
-	background: #fbbf24;
+	background: var(--amber-d);
 }
 .dark
 	.ds-atom-datepicker-cell.is-today:not(.is-selected):not(.is-in-range):not(.is-range-start):not(
@@ -2801,36 +3227,44 @@ fieldset.ds-atom-field {
 	letter-spacing: 0.01em;
 	line-height: 1;
 	cursor: pointer;
-	transition: background 0.08s ease, border-color 0.08s ease;
+	transition: background 0.08s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+	/* A pill sized to its text. Inside a Field (a flex column) it was stretched to
+	   the full width of the column. */
+	align-self: flex-start;
+	min-height: 30px;
+	box-sizing: border-box;
 }
 .ds-atom-datepicker-trigger:hover {
 	border-color: var(--ink-3);
 }
-.ds-atom-datepicker-trigger:focus-visible {
-	outline: 2px solid var(--focus);
-	outline-offset: 2px;
-}
+/* Focused and open look like a focused text field (ink border, soft ring), as
+   Select does. Open was an accent-tinted fill with an accent border. */
+.ds-atom-datepicker-trigger:focus-visible,
 .ds-atom-datepicker-trigger.is-open {
-	background: var(--paper-warm, #f8f3e5);
-	border-color: #e8d9ac;
-	color: var(--amber-ink, var(--ink));
+	outline: none;
+	border-color: var(--focus-field);
+	box-shadow: var(--focus-ring-soft);
 }
+/* Invalid. `error` and `errorMessage` set the attribute and nothing styled it. */
+.ds-atom-datepicker-trigger[data-error="true"],
+.ds-atom-datepicker-trigger[data-error="true"]:focus-visible,
+.ds-atom-datepicker-trigger[data-error="true"].is-open {
+	border-color: var(--red);
+	box-shadow: var(--error-ring);
+}
+/* The placeholder is the trigger's own face in the muted ink, like every other
+   field. It was an italic serif at a different size. */
 .ds-atom-datepicker-trigger-label.is-placeholder {
-	color: var(--ink-4);
-	font-style: italic;
-	font-family: var(--serif, "Newsreader", Georgia, serif);
+	color: var(--ink-3);
 	font-weight: 500;
-	font-size: 12px;
-	letter-spacing: 0;
 }
 .ds-atom-datepicker-trigger-caret {
 	color: var(--ink-3);
-	font-size: 10px;
-	line-height: 1;
-	transform: translateY(-0.5px);
+	flex-shrink: 0;
+	transition: transform 0.15s;
 }
 .ds-atom-datepicker-trigger.is-open .ds-atom-datepicker-trigger-caret {
-	color: var(--amber-ink, var(--ink));
+	transform: rotate(180deg);
 }
 /* Popover wrapper: clamp width on narrow viewports so it never overflows. */
 .ds-atom-popover.ds-atom-datepicker-popover {
@@ -2855,18 +3289,15 @@ fieldset.ds-atom-field {
 	margin-top: 4px;
 	border-top: 1px solid var(--rule);
 }
+.dark .ds-atom-datepicker-trigger:not([data-error="true"], .is-open, :focus-visible) {
+	border-color: var(--wire);
+}
 .dark .ds-atom-datepicker-trigger {
-	background: rgba(255, 255, 255, 0.04);
-	border-color: rgba(255, 255, 255, 0.12);
+	background: rgba(255, 255, 255, 0.06);
 	color: var(--ink);
 }
-.dark .ds-atom-datepicker-trigger:hover {
-	border-color: rgba(255, 255, 255, 0.22);
-}
-.dark .ds-atom-datepicker-trigger.is-open {
-	background: rgba(245, 158, 11, 0.12);
-	border-color: rgba(245, 158, 11, 0.45);
-	color: var(--amber);
+.dark .ds-atom-datepicker-trigger:hover:not([data-error="true"], .is-open, :focus-visible) {
+	border-color: var(--ink-3);
 }
 .dark .ds-atom-datepicker-popover-actions {
 	border-top-color: rgba(255, 255, 255, 0.12);
@@ -2882,7 +3313,6 @@ fieldset.ds-atom-field {
 	display: inline-flex;
 	align-items: stretch;
 	border-radius: 8px;
-	overflow: hidden;
 	border: 1px solid var(--wire);
 	/* v0.5.5 - defend against parent flex containers with align-items: stretch
 	   forcing the inline-flex container to fill cross-axis. fit-content keeps
@@ -2917,12 +3347,28 @@ fieldset.ds-atom-field {
 	height: 44px;
 	font-size: 14px;
 }
+/* The corners sit on the halves, not on a clipping wrapper, which cut the ring off. */
+.ds-atom-split-primary {
+	border-radius: 7px 0 0 7px;
+}
+.ds-atom-split-primary:focus-visible,
+.ds-atom-split-chevron:focus-visible {
+	position: relative;
+	z-index: 1;
+	outline: none;
+	box-shadow: var(--focus-ring);
+}
+.ds-atom-split-menuitem:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: -2px;
+}
 /* v0.5.4 - chevron button is icon-only (14px ChevronDown); tighter
    horizontal padding override so it renders square-ish (~30px wide)
    instead of inheriting the primary face's 12px gutter (~38px wide).
    Must come after the shared `.ds-atom-split-primary, .ds-atom-split-chevron`
    rule above. */
 .ds-atom-split-chevron {
+	border-radius: 0 7px 7px 0;
 	border-left: 1px solid var(--rule);
 	padding: 0 8px;
 }
@@ -2943,6 +3389,12 @@ fieldset.ds-atom-field {
 .ds-atom-split-primary[data-variant="primary"]:hover,
 .ds-atom-split-chevron[data-variant="primary"]:hover {
 	background: var(--amber-d);
+	color: #fff;
+}
+/* --amber-d is dark in light mode and light in dark mode. */
+.dark .ds-atom-split-primary[data-variant="primary"]:hover,
+.dark .ds-atom-split-chevron[data-variant="primary"]:hover {
+	color: var(--ink-inverse);
 }
 .ds-atom-split[data-variant="primary"] {
 	border-color: var(--amber-d);
@@ -3080,17 +3532,18 @@ fieldset.ds-atom-field {
 	outline: none;
 	box-sizing: border-box;
 }
+/* Before the focus rule, so focus still shows in dark mode (see .ds-atom-select). */
+.dark .ds-atom-autocomplete {
+	background: rgba(255, 255, 255, 0.06);
+	color: var(--ink);
+	border-color: var(--wire);
+}
 .ds-atom-autocomplete:focus {
-	border-color: var(--focus);
+	border-color: var(--focus-field);
 	box-shadow: var(--focus-ring-soft);
 }
 .ds-atom-autocomplete::placeholder {
 	color: var(--ink-3);
-}
-.dark .ds-atom-autocomplete {
-	background: rgba(255, 255, 255, 0.06);
-	color: var(--ink);
-	border-color: rgba(255, 255, 255, 0.12);
 }
 .dark .ds-atom-autocomplete::placeholder {
 	color: var(--ink-3);
@@ -3118,6 +3571,9 @@ fieldset.ds-atom-field {
 	font-size: 13px;
 	color: var(--ink);
 }
+.ds-atom-autocomplete-option {
+	scroll-margin: 4px 0;
+}
 .ds-atom-autocomplete-option.is-active {
 	background: var(--cream);
 }
@@ -3140,8 +3596,13 @@ fieldset.ds-atom-field {
 	font-size: 13px;
 	color: var(--ink);
 }
-.ds-atom-autocomplete-create:hover {
+.ds-atom-autocomplete-create:hover,
+.ds-atom-autocomplete-create:focus-visible {
 	background: var(--cream);
+}
+.ds-atom-autocomplete-create:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: -2px;
 }
 .dark .ds-atom-autocomplete-create:hover {
 	background: rgba(255, 255, 255, 0.08);
@@ -3174,13 +3635,37 @@ fieldset.ds-atom-field {
 	color: var(--ink);
 	cursor: pointer;
 	text-align: left;
+	box-sizing: border-box;
+	transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
 }
-.ds-atom-select:focus-visible {
-	outline: 2px solid var(--focus);
-	outline-offset: 2px;
+/* The dark surface sits here, straight after the base rule, and not at the end of
+   the block where it used to be. Down there it had the same specificity as the
+   state rules and came later, so in dark mode it overrode all of them: the solid
+   tone lost its fill (dark text on a dark trigger, 1.17:1), and the open, focused
+   and invalid borders never showed. */
+.dark .ds-atom-select {
+	background: rgba(255, 255, 255, 0.06);
+	/* --wire, as the dark text field uses, so the two match side by side. */
+	border-color: var(--wire);
 }
+.ds-atom-select:hover:not(:disabled, [data-state="open"], [data-error="true"]) {
+	border-color: var(--ink-4);
+}
+/* Focused and open look like a focused text field (ink border, soft ring), so a
+   form of mixed fields has one focus treatment. It was an accent outline when
+   focused and an accent border when open. */
+.ds-atom-select:focus-visible,
 .ds-atom-select[data-state="open"] {
-	border-color: var(--amber);
+	outline: none;
+	border-color: var(--focus-field);
+	box-shadow: var(--focus-ring-soft);
+}
+/* Invalid. `error` and `errorMessage` set the attribute and nothing styled it. */
+.ds-atom-select[data-error="true"],
+.ds-atom-select[data-error="true"]:focus-visible,
+.ds-atom-select[data-error="true"][data-state="open"] {
+	border-color: var(--red);
+	box-shadow: var(--error-ring);
 }
 .ds-atom-select:disabled {
 	opacity: 0.5;
@@ -3214,16 +3699,28 @@ fieldset.ds-atom-field {
 .ds-atom-select[data-tone="solid"]:hover:not(:disabled) {
 	background: var(--ink-2);
 }
+/* The solid trigger is ink already, so an ink border would not show: its focus
+   and open states are the ring alone. */
+.ds-atom-select[data-tone="solid"]:focus-visible,
 .ds-atom-select[data-tone="solid"][data-state="open"] {
-	border-color: var(--amber);
+	border-color: transparent;
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 28%, transparent);
 }
 .ds-atom-select-value {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+}
+/* The ellipsis lives on the text, not on the flex row above: `text-overflow` does
+   nothing on a flex container, so a long label was cut off mid-letter. */
+.ds-atom-select-value-text,
+.ds-atom-select-placeholder {
+	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
-	white-space: nowrap;
 }
 .ds-atom-select-placeholder {
 	color: var(--ink-3);
@@ -3238,6 +3735,7 @@ fieldset.ds-atom-field {
 .ds-atom-select-chevron {
 	transition: transform 0.15s;
 	color: var(--ink-2);
+	flex-shrink: 0;
 }
 .ds-atom-select-chevron.is-open {
 	transform: rotate(180deg);
@@ -3264,7 +3762,7 @@ fieldset.ds-atom-field {
 	outline: none;
 }
 .ds-atom-select-search input:focus {
-	border-color: var(--focus);
+	border-color: var(--focus-field);
 	box-shadow: var(--focus-ring-soft);
 }
 .ds-atom-select-list {
@@ -3282,6 +3780,11 @@ fieldset.ds-atom-field {
 	cursor: pointer;
 	font-size: 13px;
 	color: var(--ink);
+}
+/* Room for the sticky search row, so an option scrolled into view by the keyboard
+   stops below it instead of underneath it. */
+.ds-atom-select-option {
+	scroll-margin: 52px 0 4px;
 }
 .ds-atom-select-option.is-active {
 	background: var(--cream);
@@ -3301,10 +3804,6 @@ fieldset.ds-atom-field {
 	color: var(--ink-3);
 	font-size: 12px;
 	background: var(--cream-2);
-}
-.dark .ds-atom-select {
-	background: rgba(255, 255, 255, 0.06);
-	border-color: rgba(255, 255, 255, 0.12);
 }
 .dark .ds-atom-select-option.is-active {
 	background: rgba(255, 255, 255, 0.08);
@@ -3348,12 +3847,28 @@ fieldset.ds-atom-field {
 	text-align: left;
 	overflow: hidden;
 }
-.ds-atom-multiselect[data-state="open"] {
-	border-color: var(--amber);
+/* Straight after the base rule, so the state rules below still apply in dark
+   mode. At the end of the block it overrode them (see .ds-atom-select). */
+.dark .ds-atom-multiselect {
+	background: rgba(255, 255, 255, 0.06);
+	color: var(--ink);
+	border-color: var(--wire);
 }
-.ds-atom-multiselect:focus-visible {
-	outline: 2px solid var(--focus);
-	outline-offset: 2px;
+.ds-atom-multiselect:hover:not(:disabled, [data-state="open"], [data-error="true"]) {
+	border-color: var(--ink-4);
+}
+/* Focused and open look like a focused text field, as Select does. */
+.ds-atom-multiselect:focus-visible,
+.ds-atom-multiselect[data-state="open"] {
+	outline: none;
+	border-color: var(--focus-field);
+	box-shadow: var(--focus-ring-soft);
+}
+.ds-atom-multiselect[data-error="true"],
+.ds-atom-multiselect[data-error="true"]:focus-visible,
+.ds-atom-multiselect[data-error="true"][data-state="open"] {
+	border-color: var(--red);
+	box-shadow: var(--error-ring);
 }
 /* Compact mode (single-row count summary): the trigger no longer needs to host
    chips, so drop the 220px floor and collapse the multi-line max-height down
@@ -3377,8 +3892,34 @@ fieldset.ds-atom-field {
 	font-size: 12px;
 	border-radius: var(--radius-sm);
 }
+/* One 28px row: centred, and the chips stay on that row. They kept the
+   multi-row layout (top-aligned, wrapping, a 26px floor), so chips and chevron sat
+   against the top edge and a second row was cut off by the fixed height. */
+.ds-atom-multiselect[data-size="sm"] {
+	align-items: center;
+}
 .ds-atom-multiselect[data-size="sm"] .ds-atom-multiselect-chips {
 	gap: 4px;
+	min-height: 0;
+	flex-wrap: nowrap;
+	overflow: hidden;
+}
+/* When the row is too narrow the name chips give way (their labels end in an
+   ellipsis) and the "+N more" chip stays whole, so the count is never cut off. */
+.ds-atom-multiselect[data-size="sm"] .ds-atom-multiselect-chip {
+	padding-top: 0;
+	padding-bottom: 0;
+	min-width: 0;
+	white-space: nowrap;
+}
+.ds-atom-multiselect[data-size="sm"] .ds-atom-multiselect-chip-label {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.ds-atom-multiselect[data-size="sm"] .ds-atom-multiselect-chip-x,
+.ds-atom-multiselect[data-size="sm"] .ds-atom-multiselect-chip-more {
+	flex-shrink: 0;
 }
 .ds-atom-multiselect[data-size="sm"].ds-atom-multiselect-compact {
 	min-height: 28px;
@@ -3405,8 +3946,10 @@ fieldset.ds-atom-field {
 .ds-atom-multiselect[data-tone="solid"]:hover:not(:disabled) {
 	background: var(--ink-2);
 }
+.ds-atom-multiselect[data-tone="solid"]:focus-visible,
 .ds-atom-multiselect[data-tone="solid"][data-state="open"] {
-	border-color: var(--amber);
+	border-color: transparent;
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 28%, transparent);
 }
 .ds-atom-multiselect:disabled {
 	opacity: 0.5;
@@ -3440,6 +3983,16 @@ fieldset.ds-atom-field {
 	cursor: pointer;
 	padding: 2px 8px;
 	font-family: var(--font);
+	position: relative;
+}
+/* The chip is 21px tall; its pointer target reaches 24px without changing the row. */
+.ds-atom-multiselect-chip-more::after {
+	content: "";
+	position: absolute;
+	inset: -2px 0;
+}
+.ds-atom-multiselect-chip-more:hover {
+	border-color: var(--ink-4);
 }
 .ds-atom-multiselect-chip-x {
 	background: transparent;
@@ -3495,6 +4048,9 @@ fieldset.ds-atom-field {
 	font-size: 13px;
 	color: var(--ink);
 }
+.ds-atom-multiselect-option {
+	scroll-margin: 4px 0;
+}
 .ds-atom-multiselect-option.is-active {
 	background: var(--cream);
 }
@@ -3528,11 +4084,6 @@ fieldset.ds-atom-field {
 .ds-atom-multiselect-option-label {
 	flex: 1;
 }
-.dark .ds-atom-multiselect {
-	background: rgba(255, 255, 255, 0.06);
-	color: var(--ink);
-	border-color: rgba(255, 255, 255, 0.12);
-}
 .dark .ds-atom-multiselect-chip {
 	background: rgba(255, 255, 255, 0.08);
 	border-color: rgba(255, 255, 255, 0.12);
@@ -3565,6 +4116,18 @@ fieldset.ds-atom-field {
 	display: inline-flex;
 	align-items: center;
 	padding: 2px;
+	border-radius: 4px;
+	position: relative;
+}
+/* A 16px glyph button with a 24px pointer target (WCAG 2.5.8). */
+.ds-atom-multiselect-more-item button::after {
+	content: "";
+	position: absolute;
+	inset: -4px;
+}
+.ds-atom-multiselect-more-item button:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 1px;
 }
 .ds-atom-multiselect-more-item button:hover {
 	color: var(--ink);
@@ -3596,6 +4159,8 @@ fieldset.ds-atom-field {
 	border-radius: 999px;
 	font-family: var(--font-body);
 	font-weight: 500;
+	/* The height is fixed, so a wrapped label would spill out of its segment. */
+	white-space: nowrap;
 	transition: background-color 120ms ease, color 120ms ease;
 }
 .ds-atom-segmented-btn:hover:not([data-active]):not(:disabled) {
@@ -3624,6 +4189,10 @@ fieldset.ds-atom-field {
 	cursor: not-allowed;
 	opacity: 0.5;
 }
+/* The disabled group is already dimmed as a whole. */
+.ds-atom-segmented[data-disabled="true"] .ds-atom-segmented-btn:disabled {
+	opacity: 1;
+}
 /* Sizes */
 .ds-atom-segmented[data-size="sm"] .ds-atom-segmented-btn {
 	height: 28px;
@@ -3640,6 +4209,47 @@ fieldset.ds-atom-field {
 	font-size: 14px;
 	padding: 0 18px;
 }
+
+/* ─── DS atom: SegmentedControl · touch targets (D-3) ──────────────────
+   The 44px coarse-pointer floor, applied to the segment button and therefore to
+   FilterNav's anchors, which carry the same class.
+
+   WHAT WAS MEASURED. The three declared sizes are 28px, 32px and 40px, and the
+   file carried exactly two `@media (pointer: coarse)` blocks — AppBar's anchors
+   and Footer's links — neither of which mentions this control. So EVERY size was
+   under the floor on every phone: the consumer whose gallery filter produced the
+   finding runs `data-size="lg"` and measured 40px against 44, and the default
+   `md` measures 32.
+
+   min-height, NOT a bigger height and NOT more padding. Three reasons, all of
+   them load-bearing:
+
+     1. The used height of a box is max(min-height, height), so a min-height here
+        wins over `.ds-atom-segmented[data-size] .ds-atom-segmented-btn`'s
+        `height` — which is (0,3,0) and would otherwise beat anything a
+        single-class rule could say — WITHOUT entering a specificity contest at
+        all. Different property, no contest to lose.
+     2. It leaves the DRAWN geometry alone. The pill's border-radius, its 2px
+        wrapper padding and the active segment's fill are all unchanged; only the
+        hit box grows, and only where a finger is the pointer.
+     3. Padding would be beaten by an inline declaration on the same element, the
+        trap that findings E3, E5 and F-12-2 record and that the AppBar block
+        further down this file was written to avoid.
+
+   WIDTH IS DELIBERATELY NOT FLOORED, and this is the one place this rule falls
+   short of the project's contract. A short label — "All" — measures 42.98px wide
+   at `md`, just under 44. A min-width would push every segment out to 44 and
+   visibly redraw a control whose whole point is that its segments are sized to
+   their labels, and the segments are adjacent with a 2px gap, so the horizontal
+   miss distance between two targets is 2px rather than a gap of dead space. The
+   height is the axis a thumb misses on. Recorded rather than silently skipped. */
+@media (pointer: coarse) {
+	.ds-atom-segmented-btn {
+		box-sizing: border-box;
+		min-height: 44px;
+	}
+}
+
 /* Dark mode */
 .dark .ds-atom-segmented {
 	background: var(--cream-2);
@@ -3721,6 +4331,24 @@ fieldset.ds-atom-field {
 	color: var(--ink-2);
 	text-decoration: none;
 	transition: color 100ms ease;
+	/* A crumb can be a <button> (an onClick with no href); it takes the same face. */
+	appearance: none;
+	background: none;
+	border: 0;
+	padding: 0;
+	font: inherit;
+	cursor: pointer;
+}
+/* Crumbs are Link's `quiet` variant, whose own colour rule is (0,2,0) and sits
+   later in this sheet. These two restate the breadcrumb's intent above it: the
+   current page in full ink when it happens to be a link, and menu rows in ink. */
+.ds-atom-breadcrumbs .ds-atom-breadcrumbs-li .ds-atom-breadcrumbs-current {
+	color: var(--ink);
+	text-decoration: none;
+}
+.ds-atom-breadcrumbs-menu .ds-atom-breadcrumbs-menuitem .ds-atom-link {
+	color: var(--ink);
+	text-decoration: none;
 }
 .ds-atom-breadcrumbs-link:hover {
 	color: var(--ink);
@@ -3735,6 +4363,26 @@ fieldset.ds-atom-field {
 	color: var(--ink-3, var(--ink-2));
 	flex-shrink: 0;
 }
+/* A long crumb ends in an ellipsis and keeps the trail on one line where it can.
+   The current page gets more room than the ancestors. */
+.ds-atom-breadcrumbs-link,
+.ds-atom-breadcrumbs-text,
+.ds-atom-breadcrumbs-current {
+	display: inline-block;
+	max-width: 24ch;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	vertical-align: bottom;
+}
+.ds-atom-breadcrumbs-current {
+	max-width: 40ch;
+}
+.ds-atom-breadcrumbs-link:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+	border-radius: 2px;
+}
 .ds-atom-breadcrumbs-more {
 	appearance: none;
 	background: transparent;
@@ -3745,8 +4393,16 @@ fieldset.ds-atom-field {
 	color: var(--ink-2);
 	display: inline-flex;
 	align-items: center;
+	position: relative;
 }
-.ds-atom-breadcrumbs-more:hover {
+/* An 18px-tall control with a 24px pointer target (WCAG 2.5.8). */
+.ds-atom-breadcrumbs-more::after {
+	content: "";
+	position: absolute;
+	inset: -3px 0;
+}
+.ds-atom-breadcrumbs-more:hover,
+.ds-atom-breadcrumbs-more[aria-expanded="true"] {
 	background: var(--surf-2);
 	color: var(--ink);
 }
@@ -3775,9 +4431,18 @@ fieldset.ds-atom-field {
 	font-family: inherit;
 	font-size: inherit;
 }
+/* The row the arrow keys are on. Nothing marked it, so the keyboard moved an
+   invisible highlight through the menu. Hover sets the same row. */
+.ds-atom-breadcrumbs-menuitem.is-active a,
+.ds-atom-breadcrumbs-menuitem.is-active button,
 .ds-atom-breadcrumbs-menuitem a:hover,
 .ds-atom-breadcrumbs-menuitem button:hover {
 	background: var(--surf-2);
+}
+.ds-atom-breadcrumbs-menuitem a:focus-visible,
+.ds-atom-breadcrumbs-menuitem button:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: -2px;
 }
 /* Dark mode */
 .dark .ds-atom-breadcrumbs-link {
@@ -3807,6 +4472,11 @@ fieldset.ds-atom-field {
 	flex-direction: row;
 	align-items: flex-start;
 	gap: 0;
+	/* Events keep a readable width, so a long timeline scrolls inside itself rather
+	   than widening the page. The padding leaves room for a focus ring. */
+	overflow-x: auto;
+	padding: 4px;
+	margin: -4px;
 }
 .ds-atom-timeline[data-orientation="vertical"] {
 	flex-direction: column;
@@ -3924,7 +4594,9 @@ fieldset.ds-atom-field {
 	grid-row: 3;
 }
 
-/* Trigger button - same layout as its container */
+/* Trigger button. It fills the event and repeats its layout, so it is a real box
+   that can take focus, show a ring and be pressed anywhere. It used to be
+   `display: contents`, which has no box for any of those. */
 .ds-atom-timeline-trigger {
 	appearance: none;
 	background: transparent;
@@ -3932,18 +4604,28 @@ fieldset.ds-atom-field {
 	padding: 0;
 	cursor: pointer;
 	text-align: left;
-	display: contents; /* lets grid/flex items flow directly into parent grid */
 	color: inherit;
 	font: inherit;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 6px;
+	border-radius: 4px;
 }
-/* `display: contents` above removes the button's own box, so an outline declared
-   on the button itself has nothing to paint on — a keyboard user got no visible
-   focus indicator at all on a clickable event. The ring goes on the child, which
-   is the box actually occupying the grid cell. */
-.ds-atom-timeline-trigger:focus-visible > * {
+.ds-atom-timeline[data-orientation="vertical"] .ds-atom-timeline-trigger {
+	grid-column: 1 / -1;
+	display: grid;
+	grid-template-columns: 24px 1fr;
+	column-gap: 12px;
+	row-gap: 2px;
+}
+.ds-atom-timeline-trigger:hover .ds-atom-timeline-label {
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.ds-atom-timeline-trigger:focus-visible {
 	outline: 2px solid var(--focus);
 	outline-offset: 2px;
-	border-radius: 4px;
 }
 /* Dark mode */
 .dark .ds-atom-timeline-date {
@@ -4059,8 +4741,22 @@ fieldset.ds-atom-field {
 	font-size: 13px;
 	line-height: 1.6;
 }
+/* The panel eases in when its item opens. It used to appear in one frame while
+   the chevron took 200ms to turn, so the two halves of one action were out of
+   step. `@starting-style` is the frame an element starts from when it stops
+   being `hidden`; browsers without it show the panel at once, as before. */
+.ds-atom-accordion-panel {
+	transition: opacity 200ms ease, transform 200ms ease;
+}
+@starting-style {
+	.ds-atom-accordion-panel:not([hidden]) {
+		opacity: 0;
+		transform: translateY(-4px);
+	}
+}
 /* Reduced-motion: skip chevron transition */
-.ds-atom-accordion[data-reduced-motion="true"] .ds-atom-accordion-chev {
+.ds-atom-accordion[data-reduced-motion="true"] .ds-atom-accordion-chev,
+.ds-atom-accordion[data-reduced-motion="true"] .ds-atom-accordion-panel {
 	transition: none;
 }
 /* Dark mode */
@@ -4133,6 +4829,20 @@ fieldset.ds-atom-field {
 	opacity: 0.4;
 	cursor: not-allowed;
 }
+/* The stop/start control for autoplay, in the top corner clear of the arrows. */
+.ds-atom-carousel-pause.ds-atom-iconbtn {
+	position: absolute;
+	top: 12px;
+	right: 12px;
+	z-index: 1;
+	border-radius: 50%;
+	background: var(--surf-1);
+	border: 1px solid var(--wire);
+	color: var(--ink);
+}
+.ds-atom-carousel-pause.ds-atom-iconbtn:hover {
+	background: var(--surf-2);
+}
 .ds-atom-carousel-arrow-prev {
 	left: 12px;
 }
@@ -4149,7 +4859,9 @@ fieldset.ds-atom-field {
 	width: 8px;
 	height: 8px;
 	border-radius: 50%;
-	background: var(--rule);
+	/* The solid mid grey. It was --rule, a hairline colour: about 1.2:1 on the
+	   page, so the dots that were not selected could hardly be seen. */
+	background: var(--fill-disabled);
 	border: 0;
 	padding: 0;
 	cursor: pointer;
@@ -4184,7 +4896,7 @@ fieldset.ds-atom-field {
 	background: var(--surf-2);
 }
 .dark .ds-atom-carousel-dot {
-	background: var(--rule);
+	background: var(--fill-disabled);
 }
 .dark .ds-atom-carousel-dot[data-active] {
 	background: var(--amber);
@@ -4290,7 +5002,8 @@ fieldset.ds-atom-field {
 .ds-atom-tabs[data-variant="underline"] .ds-atom-tabs-trigger[data-active]::after {
 	content: "";
 	position: absolute;
-	bottom: -1px;
+	/* Inside the bar: it clips its overflow, which cut a -1px offset in half. */
+	bottom: 0;
 	left: 0;
 	right: 0;
 	height: 2px;
@@ -4348,6 +5061,18 @@ fieldset.ds-atom-field {
 .ds-atom-tabs-more:hover {
 	background: var(--surf-2);
 	color: var(--ink);
+}
+/* The selected tab is in the menu, so the button wears its mark. */
+.ds-atom-tabs-more[data-active] {
+	color: var(--ink);
+	box-shadow: inset 0 -2px 0 var(--amber);
+	border-radius: 0;
+}
+.ds-atom-tabs[data-variant="pill"] .ds-atom-tabs-more[data-active] {
+	background: var(--amber);
+	color: var(--ink-inverse);
+	box-shadow: none;
+	border-radius: 999px;
 }
 .ds-atom-tabs-more:focus-visible {
 	outline: 2px solid var(--focus);
@@ -4464,6 +5189,8 @@ fieldset.ds-atom-field {
 	color: var(--ink-2);
 	padding: 8px 12px;
 	vertical-align: middle;
+	/* A column's `width` is its whole width, padding included. */
+	box-sizing: border-box;
 }
 .ds-atom-table-headercell-sortable {
 	cursor: pointer;
@@ -4486,6 +5213,10 @@ fieldset.ds-atom-field {
 	margin-left: 6px;
 	color: var(--amber);
 	vertical-align: middle;
+}
+/* An unsorted column keeps no gap, so a right-aligned label lines up with its cells. */
+.ds-atom-table-sort-indicator:empty {
+	margin-left: 0;
 }
 .ds-atom-table-row {
 	border-bottom: 1px solid var(--rule);
@@ -4611,6 +5342,7 @@ fieldset.ds-atom-field {
 }
 .ds-atom-calendar-header {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
 	gap: 12px;
@@ -4835,8 +5567,10 @@ fieldset.ds-atom-field {
 	color: var(--ink);
 }
 /* Week view */
+/* Seven columns do not fit a phone, so the week scrolls inside the calendar. */
 .ds-atom-calendar-weekview {
 	padding-top: 8px;
+	overflow-x: auto;
 }
 .ds-atom-calendar-week-row {
 	display: grid;
@@ -5042,7 +5776,7 @@ fieldset.ds-atom-field {
 	overflow: hidden;
 }
 .ds-atom-richtext:focus-within {
-	border-color: var(--focus);
+	border-color: var(--focus-field);
 	box-shadow: var(--focus-ring-soft);
 	outline: none;
 }
@@ -5070,7 +5804,7 @@ fieldset.ds-atom-field {
 }
 .ds-atom-richtext-toolbar [data-active] {
 	background: color-mix(in srgb, var(--amber) 12%, transparent) !important;
-	color: var(--amber) !important;
+	color: var(--amber-d) !important;
 }
 
 /* ── Heading dropdown menu ────────────────────────────────────────────────── */
@@ -5214,7 +5948,7 @@ fieldset.ds-atom-field {
 .ds-atom-richtext-surface[data-code-dark] .ProseMirror pre .hljs-literal,
 .dark .ds-atom-richtext-surface .ProseMirror pre .hljs-number,
 .dark .ds-atom-richtext-surface .ProseMirror pre .hljs-literal {
-	color: #fbbf24;
+	color: var(--amber-d);
 }
 .ds-atom-richtext-surface[data-code-dark] .ProseMirror pre .hljs-comment,
 .dark .ds-atom-richtext-surface .ProseMirror pre .hljs-comment {
@@ -5251,7 +5985,7 @@ fieldset.ds-atom-field {
 }
 .ds-atom-richtext-surface .ProseMirror pre .hljs-number,
 .ds-atom-richtext-surface .ProseMirror pre .hljs-literal {
-	color: #b45309;
+	color: var(--amber-d);
 }
 .ds-atom-richtext-surface .ProseMirror pre .hljs-comment {
 	color: var(--ink-3);
@@ -5276,7 +6010,7 @@ fieldset.ds-atom-field {
 }
 .dark .ds-atom-richtext-surface .ProseMirror pre .hljs-number,
 .dark .ds-atom-richtext-surface .ProseMirror pre .hljs-literal {
-	color: #fbbf24;
+	color: var(--amber-d);
 }
 .dark .ds-atom-richtext-surface .ProseMirror pre .hljs-comment {
 	color: var(--ink-3);
@@ -5556,32 +6290,73 @@ fieldset.ds-atom-field {
 }
 
 /* ─── DS atom: AppBar (DS-72) ──────────────────────────────────────── */
+/* --ds-appbar-h — the bar's height, exposed so a consumer does not have to
+   measure it. A full-viewport section placed under the bar needs
+   `min-height: calc(100svh - var(--ds-appbar-h))`; a bare `100svh` puts its
+   bottom edge below the fold by exactly the bar's height. Before this property
+   existed the only way to write that calc was to measure the bar in devtools and
+   paste the number into a page stylesheet, where it rots.
+
+   DECLARED ON :root, NOT ON .ds-atom-appbar, AND THAT IS THE WHOLE FIX (D-2a).
+   Custom properties inherit to DESCENDANTS, not to siblings. The recipe above is
+   for a section placed UNDER the bar — a SIBLING of it — so with the declaration
+   on the bar's own class `var(--ds-appbar-h)` resolved to nothing at the one
+   call site the property exists for, and the calc fell back to `auto`. Measured
+   in Chromium on the site built on this bar, on every route: read from inside
+   the bar, `47px`; read from a sibling, the empty string. The consumer wrote a
+   flex column instead and left a comment forbidding a local re-declaration by
+   name. This is that comment's fix.
+
+   STILL NOT INLINE ON THE ELEMENT, for the original reason. A custom property
+   set from the component's `style` object is fixed at construction: no media
+   query can reach it. That is the mistake --ds-sidebar-w made, and it is why
+   AppShell's sidebar width is unreachable. At :root the coarse-pointer block
+   further down this file still re-declares it when the touch floor grows the
+   bar.
+
+   :root RATHER THAN THE BAR MEANS ONE VALUE PER DOCUMENT. A page with two
+   structurally different AppBars gets one number for both; that is the cost of
+   making it readable from outside the bar, it is not what a topbar is, and such
+   a page should set the property itself.
+
+   57px, NOT THE 47px THIS SHIPPED AS (D-2b). 47 was 22px of default logo mark
+   + 2x12 padding + the 1px border — the floor of a bar containing nothing but
+   the mark. It was under-reported by every real composition, including three of
+   this library's own stories, because anything the system itself puts in a slot
+   is taller than 22px. Measured at a fine pointer, declared 47 against painted:
+   Default 53, Minimal 51, WithSearch 61, and the consumer's bar 57. 57 is
+   32 + 2x12 + 1: 32px is the height of the system's md control — IconButton,
+   which is what sits in an actions slot — so the floor now covers anything up to
+   that and the property becomes SELF-FULFILLING there rather than a guess,
+   because the bar's min-height is this same value.
+
+   WHAT IT STILL CANNOT PROMISE, stated because the previous docstring promised
+   more than it could keep. The slots take arbitrary ReactNodes, so a taller
+   child still makes a taller bar and CSS cannot read layout back into a custom
+   property. Two such cases are handled below because the STYLESHEET can detect
+   them — the bar's own search input, and the coarse-pointer anchor floor. A
+   third is not: at a width where the row does not fit, the logo's label wraps to
+   two lines and the bar grows with it — measured 63px for Default at 390px, and
+   57px for Minimal and Centered at the same width, so it is the ROW not fitting
+   rather than the logo alone. Constrain your slot content, or set --ds-appbar-h
+   yourself and let the bar follow it. */
+:root {
+	--ds-appbar-h: 57px;
+}
+/* The withSearch variant renders a TextInput ITSELF — it is the component's own
+   content, not a consumer slot, so its height is knowable and the property says
+   so rather than under-reporting by 4px. 36px input + 2x12 + 1. */
+:root:has(.ds-atom-appbar[data-variant="withSearch"]) {
+	--ds-appbar-h: 61px;
+}
+
 .ds-atom-appbar {
-	/* --ds-appbar-h — the bar's height, exposed so a consumer does not have to
-	   measure it. A full-viewport section placed under the bar needs
-	   `min-height: calc(100svh - var(--ds-appbar-h))`; a bare `100svh` puts its
-	   bottom edge below the fold by exactly the bar's height. Before this
-	   property existed the only way to write that calc was to measure the bar in
-	   devtools and paste the number into a page stylesheet, where it rots.
-
-	   DECLARED HERE, AT CLASS LEVEL, AND DELIBERATELY NOT INLINE ON THE ELEMENT.
-	   A custom property set from the component's `style` object is fixed at
-	   construction: no media query, no container query and no future density
-	   axis can reach it, because there is no selector to re-declare it from.
-	   That is the mistake --ds-sidebar-w made, and it is why AppShell's sidebar
-	   width is unreachable. At class level the coarse-pointer block further down
-	   this file re-declares this property when the touch floor grows the bar, so
-	   the number keeps matching the paint instead of going stale.
-
-	   min-height, NOT height, and box-sizing: border-box so the value means the
+	/* min-height, NOT height, and box-sizing: border-box so the value means the
 	   whole box. The bar's height is content-determined — its logo, nav and
 	   actions are consumer slots — so a fixed height would clip whatever a
-	   consumer puts in them. The value below is the bar's floor: a 22px logo
-	   mark + 2x12px padding + the 1px bottom border. It is exact for a bar whose
-	   slots fit one row, which is AppBar's design contract; a consumer who
-	   overfills a slot until it wraps gets a taller bar than the property
-	   reports. See the AppBar docstring for that limitation stated in full. */
-	--ds-appbar-h: 47px;
+	   consumer puts in them. Reading the property here is what makes it
+	   self-fulfilling: the number a sibling subtracts is the number this bar is
+	   floored at. */
 	box-sizing: border-box;
 	min-height: var(--ds-appbar-h);
 	transition: background-color 0.2s ease, box-shadow 0.2s ease, backdrop-filter 0.2s ease;
@@ -5601,6 +6376,142 @@ fieldset.ds-atom-field {
 	border-bottom-color: var(--rule);
 	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
 }
+/* THE `minimal` VARIANT, WHICH UNTIL NOW WAS A TYPE AND NOTHING ELSE.
+   `AppBarVariant` has always offered "minimal", and AppBar has always branched on
+   it — a minimal bar renders a different set of children. What it never had was a
+   different LOOK: `grep -c 'data-variant="minimal"' dist/primitives.css` returned
+   0, and the component painted its chrome from an inline `style` object that made
+   no distinction. Measured in Chromium at 1440x900, `layout-appbar--minimal` and
+   `layout-appbar--default` computed the identical `rgba(255, 255, 255, 0.55)`
+   background and the identical `blur(14px)`. The union accepted a value the
+   package did not implement, and the consumer who selected it had no way to learn
+   that from the outside.
+
+   Minimal means less chrome: no surface fill and no blur, so the bar reads as
+   part of the page rather than as a plate laid over it.
+
+   SCOPED TO [data-scrolled="false"], and that is a design decision rather than a
+   detail. `scrolled` is how a consumer says "there is now content underneath
+   this bar"; a minimal bar that stayed transparent through it would be a bar the
+   reader cannot separate from what is scrolling under it. Minimal describes the
+   bar AT REST.
+
+   (0,3,0). `.ds-atom-appbar[data-scrolled="true"]` above is (0,2,0) and the two
+   never match the same element anyway — data-scrolled is always exactly one of
+   "true"/"false" — but a (0,2,0) selector here would ALSO tie with that rule for
+   any future reader who adds a third state, and this repository has already lost
+   a fix to a (0,2,0) tie decided by file order (D-17). The extra attribute earns
+   its place by making the win structural.
+
+   The transparent bottom border is deliberately left in force: it paints nothing,
+   and it is the +1 in --ds-appbar-h's 32 + 2x12 + 1 = 57. Removing it would make
+   a minimal bar one pixel shorter than the property every consumer subtracts. */
+.ds-atom-appbar[data-variant="minimal"][data-scrolled="false"] {
+	background: none;
+	backdrop-filter: none;
+}
+/* ─── DS atom: AppBar · layout groups (D-21) ───────────────────────────
+   The bar's three inner rows — the logo+nav lead, the nav group inside it, and
+   the actions group — used to carry `display`, `align-items` and `gap` as INLINE
+   styles on unnamed <div>s. Those divs are not slots: AppBar renders them itself,
+   around whatever the consumer passes, so a consumer has no element to select and
+   no prop to reach them with. An inline declaration cannot be beaten by any
+   stylesheet at any specificity, which left `!important` reaching past a
+   component into its own internals as the only lever a consumer had. That is the
+   inline-style class of defect recorded three times against this package on
+   COLOUR (findings D-4, D-10, D-19); this is the same defect on LAYOUT, and it
+   was the more expensive one.
+
+   WHAT IT COST, MEASURED. At 344x882 — the narrowest class in the consumer's
+   responsive contract — the default bar's minimum row width is
+   padding + logo + 28 + nav(3 links + 2x18) + 32px toggle, which exceeded the
+   viewport: `document.documentElement.scrollWidth` read 358 against a 344px
+   viewport on EVERY route of the site built on it, 14px of horizontal scroll with
+   the theme toggle as the element pushed off. Reproduced here before the fix and
+   re-measured after it.
+
+   THE VALUES ARE UNCHANGED at every width at or above the narrow query below, so
+   moving them out of the style attribute moves no pixel on its own. This rule
+   exists to make them REACHABLE; the query that follows is what makes them
+   correct at the narrow end.
+
+   min-width: 0 on the lead is not enough by itself: the anchors do not shrink below
+   their own min-content, so the nav would slide under the toggle. The phone query
+   below sets it together with a scrolling nav. The gap query reclaims pixels first. */
+.ds-atom-appbar-lead {
+	display: flex;
+	align-items: center;
+	gap: 28px;
+}
+.ds-atom-appbar[data-variant="withSearch"] .ds-atom-appbar-lead {
+	gap: 24px;
+}
+.ds-atom-appbar-nav {
+	display: flex;
+	gap: 18px;
+}
+.ds-atom-appbar-actions {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.ds-atom-appbar[data-variant="centered"] .ds-atom-appbar-actions {
+	position: absolute;
+	right: 20px;
+	gap: 6px;
+}
+
+/* The narrow class, and only the narrow class.
+   380px, not 400 and not 360. The overflow was measured present at 344 and 350
+   and ABSENT at 360, 374 and 390, so a query at 360 would leave no headroom for a
+   consumer whose nav labels are one character longer than the ones that produced
+   the finding, and a query at 400 would restyle 390 — the single most common
+   phone width, which has no overflow to fix. 380 covers the whole folded-cover
+   class with room to spare and stops short of 390.
+
+   A width query rather than a container query: `.ds-atom-appbar` is not a
+   container and making it one would change the containment of every consumer's
+   slot content. The bar is full-bleed by construction, so its width IS the
+   viewport width here and the proxy is exact rather than approximate.
+
+   Gaps only. The bar's own horizontal padding is deliberately untouched: a
+   consumer that breaks the bar out of its shell and pays the gutter back inside
+   it (`.ds-atom-appbar { padding-inline: … }`) owns that number, and moving it
+   from under them would misalign the bar against the page's gutters at exactly
+   the class this query exists for. */
+@media (max-width: 380px) {
+	.ds-atom-appbar-lead,
+	.ds-atom-appbar[data-variant="withSearch"] .ds-atom-appbar-lead {
+		gap: 12px;
+	}
+	.ds-atom-appbar-nav {
+		gap: 10px;
+	}
+}
+
+/* On a phone a nav that does not fit scrolls sideways inside the bar, and the search
+   field gives up width, so the actions stay on screen. The padding and its matching
+   negative margin leave room for the focus ring, which the scroll box would clip. */
+@media (max-width: 640px) {
+	.ds-atom-appbar-lead {
+		min-width: 0;
+	}
+	.ds-atom-appbar-nav {
+		min-width: 0;
+		overflow-x: auto;
+		scrollbar-width: none;
+		padding: 4px;
+		margin: -4px;
+	}
+	.ds-atom-appbar-actions {
+		flex-shrink: 0;
+	}
+	.ds-atom-appbar .ds-atom-appbar-search {
+		min-width: 0;
+		flex: 0 1 220px;
+	}
+}
+
 .ds-atom-appbar-search {
 	background: var(--cream-2);
 	border: 1px solid var(--wire);
@@ -5613,7 +6524,7 @@ fieldset.ds-atom-field {
 	width: 220px;
 }
 .ds-atom-appbar-search:focus {
-	border-color: var(--focus);
+	border-color: var(--focus-field);
 	box-shadow: var(--focus-ring-soft);
 }
 .dark .ds-atom-appbar[data-scrolled="true"] {
@@ -5661,16 +6572,22 @@ fieldset.ds-atom-field {
 
 	/* The floor makes the tallest row item 44px, so the bar becomes
 	   44 + 2x12 padding + 1px border = 69px, and --ds-appbar-h has to say so: a
-	   property claiming 47px while the bar paints 69px on a phone is worse than
+	   property claiming 57px while the bar paints 69px on a phone is worse than
 	   no property at all. THIS re-declaration is the whole reason the property is
-	   declared on the class rather than inline on the element -- an inline custom
-	   property is fixed at construction and no media query can reach it.
+	   declared from a selector rather than inline on the element -- an inline
+	   custom property is fixed at construction and no media query can reach it.
 
 	   :has(a) rather than the bare class, so the taller value applies only to
 	   bars that actually contain anchors. A bar whose slots hold only Buttons is
 	   not grown by the rule above, and telling it 69px would be the same lie in
-	   the other direction. */
-	.ds-atom-appbar:has(a) {
+	   the other direction.
+
+	   ON :root, MATCHING THE BASE DECLARATION (D-2a). `.ds-atom-appbar:has(a)`
+	   set the taller value on the bar, where a sibling could not read it -- so the
+	   one composition whose number is most wrong for a consumer (a phone, a bar of
+	   links, 69 against a declared 57) was also the one most thoroughly out of
+	   reach. `:root:has(.ds-atom-appbar a)` puts it where the base value is. */
+	:root:has(.ds-atom-appbar a) {
 		--ds-appbar-h: 69px;
 	}
 }
@@ -5689,14 +6606,15 @@ fieldset.ds-atom-field {
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
-	gap: 16px;
+	flex-wrap: wrap;
+	gap: 8px 16px;
 }
 .ds-atom-footer[data-variant="expanded"] {
 	padding: 40px 32px 24px;
 }
 .ds-atom-footer-cols {
 	display: grid;
-	grid-template-columns: repeat(4, 1fr);
+	grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
 	gap: 32px;
 	margin-bottom: 32px;
 }
@@ -5807,12 +6725,14 @@ fieldset.ds-atom-field {
 	display: flex;
 	align-items: center;
 	gap: 10px;
-	flex-shrink: 0;
+	min-width: 28px;
 }
 .ds-atom-wizard-step-text {
 	display: flex;
 	flex-direction: column;
 	gap: 1px;
+	min-width: 0;
+	overflow-wrap: anywhere;
 }
 .ds-atom-wizard-dot {
 	width: 28px;
@@ -5828,12 +6748,12 @@ fieldset.ds-atom-field {
 	flex-shrink: 0;
 }
 .ds-atom-wizard-step[data-status="done"] .ds-atom-wizard-dot {
-	background: var(--green-vivid);
+	background: var(--green);
 	color: var(--cream);
 }
 .ds-atom-wizard-step[data-status="active"] .ds-atom-wizard-dot {
 	background: var(--amber);
-	color: var(--cream);
+	color: var(--ink-inverse);
 }
 .ds-atom-wizard-step[data-status="pending"] .ds-atom-wizard-dot {
 	background: var(--cream-2);
@@ -5857,6 +6777,7 @@ fieldset.ds-atom-field {
 }
 .ds-atom-wizard-content {
 	min-height: 40px;
+	outline: none;
 }
 .ds-atom-wizard-error {
 	font-size: 12px;
@@ -6032,6 +6953,14 @@ fieldset.ds-atom-field {
 	color: var(--ink);
 	transition: background 0.15s ease;
 }
+/* An empty value still needs something to click. */
+.ds-atom-inlineedit:empty {
+	display: inline-block;
+	min-width: 6ch;
+}
+.ds-atom-inlineedit:empty::before {
+	content: "\200b";
+}
 .ds-atom-inlineedit:hover {
 	background: var(--cream-2);
 }
@@ -6045,7 +6974,9 @@ fieldset.ds-atom-field {
 	width: 100%;
 }
 .ds-atom-inlineedit-input {
-	border: 1px solid var(--amber);
+	/* The edit field is focused for as long as it exists, so it follows the field
+	   focus colour rather than the accent. See --focus-field in tokens.css. */
+	border: 1px solid var(--focus-field);
 	border-radius: 4px;
 	padding: 2px 6px;
 	font-family: var(--font);
@@ -6099,7 +7030,7 @@ fieldset.ds-atom-field {
 	transition: border-color 0.15s, box-shadow 0.15s;
 }
 .ds-atom-searchfilters-input:focus {
-	border-color: var(--focus);
+	border-color: var(--focus-field);
 	box-shadow: var(--focus-ring-soft);
 }
 .ds-atom-searchfilters-clear {
@@ -6120,14 +7051,20 @@ fieldset.ds-atom-field {
 	flex-wrap: wrap;
 	gap: 6px;
 }
+.ds-atom-suggestions {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
 .ds-atom-searchfilters-option {
 	padding: 8px 12px;
 	font-size: 13px;
 	cursor: pointer;
 	color: var(--ink);
 }
+/* One step off the panel, which is --cream-2 itself. */
 .ds-atom-searchfilters-option[data-active="true"] {
-	background: var(--cream-2);
+	background: var(--cream-3);
 }
 .dark .ds-atom-searchfilters-input {
 	background: var(--cream-2);
@@ -6137,12 +7074,16 @@ fieldset.ds-atom-field {
 
 /* ─── DS atom: Sortable (DS-80) ────────────────────────────────────── */
 .ds-atom-sortable {
+	list-style: none;
+	margin: 0;
+	padding: 0;
 	display: flex;
 	flex-direction: column;
 	gap: 4px;
 }
 .ds-atom-sortable-item {
 	user-select: none;
+	-webkit-touch-callout: none;
 	cursor: grab;
 	border-radius: 6px;
 	transition: box-shadow 0.15s ease;
@@ -6154,7 +7095,7 @@ fieldset.ds-atom-field {
 .ds-atom-sortable-item[data-dragging="true"] {
 	/* Source slot becomes a dotted amber outline - content hidden, space preserved */
 	border: 2px dashed var(--amber) !important;
-	background: rgba(245, 158, 11, 0.06) !important;
+	background: color-mix(in srgb, var(--amber-vivid) 6%, transparent) !important;
 	box-shadow: none;
 	cursor: grabbing;
 	border-radius: 6px;
@@ -6202,6 +7143,13 @@ fieldset.ds-atom-field {
 	border-color: rgba(255, 255, 255, 0.18);
 	color: var(--ink);
 }
+/* A shortcut hint is noise without a keyboard. `!important` because Kbd sets its
+   display inline. A tablet with a trackpad reports a fine pointer and keeps it. */
+@media (pointer: coarse) {
+	.ds-atom-kbd[data-hint] {
+		display: none !important;
+	}
+}
 /* ─── DS atom: RelativeTime ─────────────────────────────────────────
    Inline relative timestamp. Mono font, cursor-default. Token-driven. */
 .ds-atom-relative-time {
@@ -6215,8 +7163,9 @@ fieldset.ds-atom-field {
    Page navigation: prev/next icon buttons + numbered page buttons + ellipsis. */
 .ds-atom-pagination {
 	display: flex;
-	flex-direction: column;
-	gap: 4px;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 12px;
 }
 .ds-atom-pagination-list {
 	display: flex;
@@ -6300,9 +7249,9 @@ fieldset.ds-atom-field {
 }
 .ds-atom-pagination-label {
 	font-family: var(--mono);
-	font-size: 10px;
-	color: var(--ink-4);
-	margin-left: 6px;
+	font-size: 11px;
+	color: var(--ink-3);
+	white-space: nowrap;
 }
 .ds-atom-pagination-count {
 	font-family: var(--mono);
@@ -6319,7 +7268,7 @@ fieldset.ds-atom-field {
    Enter → onSelect+onClose+clearQuery. Namespace: ds-atom-cmd-*. */
 
 .ds-atom-cmd-panel {
-	background: rgba(255, 255, 255, 0.97); /* always-light — NOT cream token; matches ConfirmDialog CONSTRAINT-010 */
+	background: color-mix(in srgb, var(--panel) 97%, transparent);
 	-webkit-backdrop-filter: blur(14px);
 	backdrop-filter: blur(14px);
 	border: 1px solid var(--rule);
@@ -6327,7 +7276,7 @@ fieldset.ds-atom-field {
 	box-shadow: var(--shadow-3);
 	width: 560px;
 	max-width: calc(100% - var(--space-4));
-	max-height: 420px;
+	max-height: min(420px, 75vh);
 	display: flex;
 	flex-direction: column;
 	overflow: hidden;
@@ -6357,7 +7306,8 @@ fieldset.ds-atom-field {
 }
 /* The header row draws no focus ring of its own — focus is obvious from the
    caret and the filtered list below. */
-.ds-atom-cmd-search:focus-within {
+.ds-atom-cmd-search:focus-within,
+.dark .ds-atom-cmd-search:focus-within {
 	box-shadow: none;
 	border-color: transparent;
 	border-bottom-color: var(--rule);
@@ -6418,13 +7368,10 @@ fieldset.ds-atom-field {
 	color: var(--ink);
 	transition: background 0.1s;
 }
-.ds-atom-cmd-item:hover,
+/* No :hover of its own: moving the pointer already moves the selection, and a pointer
+   at rest left a second row highlighted next to the one chosen with the arrow keys. */
 .ds-atom-cmd-item[aria-selected="true"] {
-	background: var(--cream-2);
-}
-.dark .ds-atom-cmd-item:hover,
-.dark .ds-atom-cmd-item[aria-selected="true"] {
-	background: var(--cream-3);
+	background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
 /* item sub-elements */
@@ -6471,6 +7418,99 @@ fieldset.ds-atom-field {
 
 /* The inline-add field is chrome-less: the row itself carries the affordance, so
    the composed TextInput drops its border/background and keeps only the text. */
+/* InlineAddRow. The row and the open field were styled inline, which left no
+   hover, no keyboard focus and no way to restyle either. */
+.ds-atom-inline-add {
+	width: 100%;
+}
+.ds-atom-inline-add-trigger {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	width: 100%;
+	height: 40px;
+	box-sizing: border-box;
+	padding: 0 10px;
+	border: 1px dashed var(--wire);
+	border-radius: var(--radius-sm);
+	background: none;
+	font-family: var(--font);
+	font-size: 12px;
+	color: var(--ink-3);
+	text-align: left;
+	cursor: text;
+	transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+}
+.ds-atom-inline-add-trigger:hover:not(:disabled) {
+	border-color: var(--ink-4);
+	color: var(--ink-2);
+}
+.ds-atom-inline-add-trigger:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+}
+.ds-atom-inline-add-trigger:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+/* The open field is focused for as long as it exists, so it takes the field focus
+   treatment (ink border, soft ring) and not the accent it used to. */
+.ds-atom-inline-add-field {
+	display: flex;
+	align-items: center;
+	height: 40px;
+	box-sizing: border-box;
+	padding-left: 10px;
+	border: 1px solid var(--focus-field);
+	border-radius: var(--radius-sm);
+	background: var(--panel);
+	box-shadow: var(--focus-ring-soft);
+	overflow: hidden;
+}
+.ds-atom-inline-add-hint {
+	font-family: var(--mono);
+	font-size: 9px;
+	color: var(--ink-3);
+	padding: 0 10px;
+	flex-shrink: 0;
+	letter-spacing: 0.04em;
+	white-space: nowrap;
+}
+@media (pointer: coarse) {
+	.ds-atom-inline-add-hint {
+		display: none;
+	}
+}
+/* InlineEditField at rest: text that can be clicked to edit. It had no rule at
+   all, so nothing showed it was editable, and with no value and no placeholder it
+   was a focusable element zero pixels wide. */
+.ds-atom-inlineeditfield {
+	display: inline-block;
+	min-width: 2ch;
+	min-height: 1lh;
+	margin: -1px -4px;
+	padding: 1px 4px;
+	border-radius: 4px;
+	cursor: text;
+	transition: background-color 0.15s;
+}
+.ds-atom-inlineeditfield:hover:not([aria-disabled="true"]) {
+	background: var(--cream-2);
+}
+.dark .ds-atom-inlineeditfield:hover:not([aria-disabled="true"]) {
+	background: rgba(255, 255, 255, 0.08);
+}
+.ds-atom-inlineeditfield:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 1px;
+}
+.ds-atom-inlineeditfield[aria-disabled="true"] {
+	cursor: default;
+}
+.ds-atom-inlineeditfield-placeholder {
+	color: var(--ink-3);
+	font-style: italic;
+}
 .ds-atom-inline-add-input {
 	border: none;
 	background: transparent;
@@ -6481,6 +7521,19 @@ fieldset.ds-atom-field {
 .ds-atom-inline-add-input:focus {
 	box-shadow: none;
 	border-color: transparent;
+}
+/* The same reset at a specificity the dark text-field rules cannot outrank. In
+   dark mode `.dark .ds-atom-input:focus` won, and the open row showed a second
+   border and ring inside its own. */
+.ds-atom-inline-add-field .ds-atom-inline-add-input,
+.ds-atom-inline-add-field .ds-atom-inline-add-input:focus,
+.dark .ds-atom-inline-add-field .ds-atom-inline-add-input,
+.dark .ds-atom-inline-add-field .ds-atom-inline-add-input:focus {
+	border: none;
+	box-shadow: none;
+	background: transparent;
+	flex: 1;
+	min-width: 0;
 }
 
 /* ─── DS atom: ColorInput ────────────────────────────────────────────────
@@ -6516,6 +7569,21 @@ fieldset.ds-atom-field {
    pointer-events passthrough on thumbs, focus rings on keyboard-draggable
    areas, and button-reset on swatch/strip cells. */
 
+/* The panel's own surface, as DatePicker has. It had padding and rounded corners
+   and nothing behind them, so it only looked right inside someone else's card. */
+.ds-atom-colorpicker {
+	background: var(--cream-2);
+	border: 1px solid var(--rule);
+	font-family: var(--font);
+}
+/* The hue and opacity bars are 12px tall; their pointer target reaches 24px. */
+.ds-atom-colorpicker-huebar::after,
+.ds-atom-colorpicker-opacitybar::after {
+	content: "";
+	position: absolute;
+	inset: -6px 0;
+}
+
 /* Thumbs must not intercept pointer events — the parent track div owns drag. */
 .ds-atom-colorpicker-thumb {
 	pointer-events: none;
@@ -6542,10 +7610,23 @@ fieldset.ds-atom-field {
 	transition: transform 0.12s ease;
 }
 
-.ds-atom-colorpicker-swatch:focus-visible,
-.ds-atom-colorpicker-cell:focus-visible {
+.ds-atom-colorpicker-swatch:hover {
+	transform: scale(1.06);
+}
+.ds-atom-colorpicker-swatch:focus-visible {
 	outline: none;
 	box-shadow: var(--focus-ring);
+}
+/* Palette cells sit in a row that clips its corners, so a ring drawn outside the
+   cell was cut off and a focused cell looked like any other. Selection and focus
+   are both drawn inside the cell: a white line with an ink (or focus) line on it,
+   which reads on a pale cell and on a dark one. */
+.ds-atom-colorpicker-cell[aria-pressed="true"] {
+	box-shadow: inset 0 0 0 2px var(--ink), inset 0 0 0 3.5px #fff;
+}
+.ds-atom-colorpicker-cell:focus-visible {
+	outline: none;
+	box-shadow: inset 0 0 0 2px var(--focus), inset 0 0 0 3.5px #fff;
 }
 
 /* ─── DS atom: DataGrid (DS-62) ─────────────────────────────────────────────
@@ -6566,7 +7647,7 @@ fieldset.ds-atom-field {
 /* Bulk-action bar — amber tint, shown when rows are selected */
 .ds-atom-datagrid-bulkbar {
 	padding: 8px 16px;
-	background: rgba(245, 158, 11, 0.05);
+	background: color-mix(in srgb, var(--amber-vivid) 5%, transparent);
 	border-bottom: 1px solid var(--rule);
 	display: flex;
 	align-items: center;
@@ -6579,7 +7660,7 @@ fieldset.ds-atom-field {
 	font-size: 11px;
 }
 .dark .ds-atom-datagrid-bulkbar {
-	background: rgba(245, 158, 11, 0.07);
+	background: color-mix(in srgb, var(--amber-vivid) 7%, transparent);
 }
 
 /* Footer — row count (left) + Pagination (right) */
@@ -6592,8 +7673,8 @@ fieldset.ds-atom-field {
 }
 .ds-atom-datagrid-footer-count {
 	font-family: var(--mono);
-	font-size: 10px;
-	color: var(--ink-4);
+	font-size: 11px;
+	color: var(--ink-3);
 }
 
 /* ─── DS atom: OAuthButton ─────────────────────────────────────────────
@@ -6619,9 +7700,26 @@ fieldset.ds-atom-field {
 	transition: background-color 0.15s, border-color 0.15s, transform 0.08s;
 	user-select: none;
 	-webkit-tap-highlight-color: transparent;
+	box-sizing: border-box;
+	background: #fff;
+	color: var(--ink-2);
+	border: 1.5px solid var(--wire);
+}
+/* The dark look: in a dark theme, and wherever `dark` forces it. The label is a
+   fixed light ink, since the fill is dark in both cases. */
+.dark .ds-atom-oauthbtn,
+.ds-atom-oauthbtn[data-dark="true"] {
+	background: rgba(255, 255, 255, 0.06);
+	color: #f0ede8;
+	border-color: rgba(255, 255, 255, 0.2);
 }
 .ds-atom-oauthbtn:active:not(:disabled) {
 	transform: scale(0.97);
+}
+/* Waiting on the provider: not the dimmed look of a button that cannot be used. */
+.ds-atom-oauthbtn[data-loading="true"]:disabled {
+	opacity: 0.8;
+	cursor: progress;
 }
 .ds-atom-oauthbtn:disabled {
 	opacity: 0.4;
@@ -6634,11 +7732,12 @@ fieldset.ds-atom-field {
 }
 .ds-atom-oauthbtn:hover:not(:disabled) {
 	background: var(--cream-2);
-	border-color: rgba(0, 0, 0, 0.12);
+	border-color: var(--ink-4);
 }
+.dark .ds-atom-oauthbtn:hover:not(:disabled),
 .ds-atom-oauthbtn[data-dark="true"]:hover:not(:disabled) {
-	background: rgba(255, 255, 255, 0.08);
-	border-color: rgba(255, 255, 255, 0.18);
+	background: rgba(255, 255, 255, 0.1);
+	border-color: rgba(255, 255, 255, 0.34);
 }
 
 /* ─── DS atom: Link ─────────────────────────────────────────────────────
@@ -6663,18 +7762,61 @@ fieldset.ds-atom-field {
 	cursor: pointer;
 	transition: color 0.15s, text-decoration-color 0.15s;
 }
-.ds-atom-link:hover {
+/* THE VARIANT COLOUR PAIR, AND WHY IT IS HERE RATHER THAN ON THE ELEMENT (D-4).
+
+   `footer` and `action` used to set `color` and `textDecorationColor` as INLINE
+   styles, the second of them the literal `rgba(0, 0, 0, 0.25)`. Two things
+   followed, and both were measured rather than reasoned about:
+
+     1. On a dark surface the underline vanished. A consumer on #0d0d0f read
+        `text-decoration-color: rgba(0, 0, 0, 0.25)` on every one of its footer
+        links, at all six device classes and both pointers — composited, three
+        parts in 255 away from the page it sat on.
+     2. The dark override that used to live at this spot — `.dark
+        .ds-atom-link[data-variant="footer"] { text-decoration-color: rgba(255,
+        255, 255, 0.4) }` — WAS ALREADY CORRECT AND HAD NEVER ONCE APPLIED. An
+        inline declaration cannot be beaten by any stylesheet rule at any
+        specificity. The fix was written, shipped, and dead.
+
+   So the colour moves into the sheet, where the rest of the variant already
+   lives, and the mode goes into --link-underline-quiet rather than into a `.dark`
+   rule here. See the token's note for why: a (0,3,0) dark override would outrank
+   the hover rule below.
+
+   (0,2,0). Deliberately NOT `:where()` at (0,0,0): `.ds-atom-link` above declares
+   `color: inherit` at (0,1,0), and a zero-specificity variant rule would lose to
+   it and paint the footer link in whatever ink it inherited. (0,2,0) is still one
+   class short of what a consumer needs to override it, which is the entire
+   complaint D-4 filed — an inline style needed `!important`. */
+.ds-atom-link[data-variant="footer"],
+.ds-atom-link[data-variant="action"] {
+	color: var(--ink);
+	text-decoration-color: var(--link-underline-quiet);
+}
+/* (0,3,0), and enumerated rather than the bare `.ds-atom-link:hover` this
+   replaces, for two independent reasons:
+
+     - `.ds-atom-link:hover` is (0,2,0) and TIES with the variant rule above.
+       A tie is decided by source order alone, and this repository has already
+       lost a fix to exactly that (D-17, where a (0,1,0) Lightbox rule lost to
+       IconButton's (0,2,0) and the repair had to be scoped to (0,3,0) to hold).
+       Hover is the state that must win; it says so in the selector.
+     - `default` and `quiet` are excluded because they own their own hover
+       treatment at (0,3,0) — amber for `default`, an underline that appears at
+       all for `quiet`. Including them here would tie with those two rules
+       instead, trading one source-order dependency for another.
+
+   `inline` is listed even though its colour is still an inline style, so that
+   the rule keeps matching the same set it always did. */
+.ds-atom-link[data-variant="inline"]:hover,
+.ds-atom-link[data-variant="footer"]:hover,
+.ds-atom-link[data-variant="action"]:hover {
 	text-decoration-color: currentColor;
 }
 .ds-atom-link:focus-visible {
 	outline: none;
 	box-shadow: var(--focus-ring);
 	border-radius: 2px;
-}
-.dark .ds-atom-link[data-variant="footer"],
-.dark .ds-atom-link[data-variant="action"] {
-	color: var(--ink);
-	text-decoration-color: rgba(255, 255, 255, 0.4);
 }
 
 /* ─── DS atom: Heading / Text / Eyebrow ────────────────────────────────
@@ -6722,10 +7864,23 @@ fieldset.ds-atom-field {
 .ds-atom-statuspill[data-interactive="false"] {
 	cursor: default;
 }
-.ds-atom-statuspill:hover {
+/* An interactive pill is a button 21px tall. The painted size is the design, so the
+   pointer target is extended instead, as it is for the other small controls in the
+   "Minimum hit area" block: 2px above and below reaches the 24px WCAG 2.5.8 asks for. */
+button.ds-atom-statuspill {
+	position: relative;
+}
+button.ds-atom-statuspill::after {
+	content: "";
+	position: absolute;
+	inset: -2px 0;
+}
+/* Only a pill that can be activated responds to hover. A read-only status label
+   used to brighten under the pointer too, which promised a click it did not have. */
+.ds-atom-statuspill:not([data-interactive="false"]):hover {
 	filter: brightness(0.97);
 }
-.dark .ds-atom-statuspill:hover {
+.dark .ds-atom-statuspill:not([data-interactive="false"]):hover {
 	filter: brightness(1.08);
 }
 .ds-atom-statuspill-chev {
@@ -6749,11 +7904,11 @@ fieldset.ds-atom-field {
 	border-color: var(--ink-5);
 }
 .ds-atom-statuspill[data-stage="screening"] {
-	background: rgba(245, 158, 11, 0.1);
+	background: color-mix(in srgb, var(--amber-vivid) 10%, transparent);
 	color: var(--amber-ink);
 }
 .ds-atom-statuspill[data-stage="interviewing"] {
-	background: rgba(245, 158, 11, 0.18);
+	background: color-mix(in srgb, var(--amber-vivid) 18%, transparent);
 	color: var(--amber-ink);
 	font-weight: 700;
 }
@@ -7038,6 +8193,11 @@ fieldset.ds-atom-field {
 .ds-atom-text[data-leading="snug"] {
 	line-height: var(--lh-snug);
 }
+.ds-atom-text[data-leading="normal"] {
+	/* Was missing: `leading="normal"` cleared the inline line-height and matched no
+	   rule, so the text fell back to whatever the page happened to set. */
+	line-height: var(--lh-normal);
+}
 .ds-atom-text[data-leading="relaxed"] {
 	line-height: var(--lh-relaxed);
 }
@@ -7132,7 +8292,7 @@ fieldset.ds-atom-field {
 }
 .ds-atom-card[data-surface="tint"] {
 	background: var(--amber-l);
-	border-color: rgba(245, 158, 11, 0.3);
+	border-color: color-mix(in srgb, var(--amber-vivid) 30%, transparent);
 }
 .ds-atom-card[data-surface="subtle"] {
 	background: var(--cream-2);
@@ -7165,10 +8325,64 @@ fieldset.ds-atom-field {
 	text-decoration: underline;
 }
 
-/* ─── DS atom: Divider (spacing + style extensions) ───────────────────
-   The TS Divider already supports horizontal/vertical + optional label.
-   New data-attrs add spacing presets + dashed/amber-accent styles.
+/* ─── DS atom: Divider ────────────────────────────────────────────────
+   Orientation, thickness and line style all live here, keyed on data-orient
+   and data-style. They used to be split between this sheet and inline styles,
+   and the inline ones won: `accent="amber"` asked for 2px and got the inline
+   1px, a vertical dashed divider drew its dashes along a 1px-wide top edge,
+   and a vertical amber one collapsed to a 2px-tall dot. A labelled divider
+   ignored `accent` altogether.
+
+   The line is drawn by the element itself, or by its two .ds-atom-divider-line
+   children when it carries a label. --ds-divider-color is the `color` prop.
    Bundle: §07. */
+.ds-atom-divider {
+	/* --wire, not --rule. --rule is the 8% hairline that borders cards and table
+	   rows, where the edge of a surface helps it read. A divider stands alone on
+	   the page, and at 8% it was barely there. --wire is the control-border step,
+	   the lightest one that reads clearly with nothing around it. */
+	--ds-divider-line: var(--ds-divider-color, var(--wire));
+	flex-shrink: 0;
+}
+.ds-atom-divider[data-orient="horizontal"]:not([data-labeled]),
+.ds-atom-divider-line {
+	height: 1px;
+	background: var(--ds-divider-line);
+}
+.ds-atom-divider[data-orient="horizontal"]:not([data-labeled]) {
+	width: 100%;
+}
+.ds-atom-divider[data-orient="vertical"] {
+	/* In a flex row it stretches to the row. Anywhere else it has no height to
+	   stretch to and used to be invisible, so it falls back to a text-height bar. */
+	display: inline-block;
+	width: 1px;
+	min-height: 1em;
+	vertical-align: middle;
+	align-self: stretch;
+	background: var(--ds-divider-line);
+}
+.ds-atom-divider[data-labeled] {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	width: 100%;
+}
+.ds-atom-divider-line {
+	flex: 1;
+	/* A long label must not squeeze the rules away entirely. */
+	min-width: 16px;
+}
+.ds-atom-divider-label {
+	text-align: center;
+	font-family: var(--mono);
+	font-size: 9.5px;
+	font-weight: 700;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: var(--ink-4);
+}
+
 .ds-atom-divider[data-spacing="none"] {
 	margin: 0;
 }
@@ -7193,13 +8407,36 @@ fieldset.ds-atom-field {
 .ds-atom-divider[data-spacing="lg"][data-orient="vertical"] {
 	margin: 0 var(--space-4);
 }
-.ds-atom-divider[data-style="dashed"] {
-	background: transparent;
-	border-top: 1px dashed var(--rule);
+.ds-atom-divider[data-spacing="xl"][data-orient="vertical"] {
+	margin: 0 var(--space-6);
 }
-.ds-atom-divider[data-style="amber"] {
-	background: rgba(245, 158, 11, 0.3);
+
+/* Dashed: the line becomes a border, so the box itself has no thickness. */
+.ds-atom-divider[data-style="dashed"][data-orient="horizontal"]:not([data-labeled]),
+.ds-atom-divider[data-style="dashed"] > .ds-atom-divider-line {
+	height: 0;
+	background: transparent;
+	border-top: 1px dashed var(--ds-divider-line);
+}
+.ds-atom-divider[data-style="dashed"][data-orient="vertical"] {
+	width: 0;
+	background: transparent;
+	border-left: 1px dashed var(--ds-divider-line);
+}
+
+/* Brand: a 2px rule tinted with the brand accent. --amber is the brand's accent
+   token (amber by default, ink in monochrome), not --amber-vivid, which monochrome
+   maps to a mid grey: at 30% that was indistinguishable from the plain rule, so the
+   option did nothing under that brand. */
+.ds-atom-divider[data-style="brand"] {
+	--ds-divider-line: var(--ds-divider-color, color-mix(in srgb, var(--amber) 30%, transparent));
+}
+.ds-atom-divider[data-style="brand"][data-orient="horizontal"]:not([data-labeled]),
+.ds-atom-divider[data-style="brand"] > .ds-atom-divider-line {
 	height: 2px;
+}
+.ds-atom-divider[data-style="brand"][data-orient="vertical"] {
+	width: 2px;
 }
 
 /* ─── Reduced motion — system-wide guard ──────────────────────────────────
@@ -7218,10 +8455,10 @@ fieldset.ds-atom-field {
    rather than `*="ds-"`, which would also match consumer class names that
    merely contain the substring — e.g. `cards-grid`. */
 @media (prefers-reduced-motion: reduce) {
-	[class^="ds-"],
+	[class^="ds-"]:not(.ds-atom-btn-spinner, .ds-atom-progress-dot, .ds-atom-skeleton),
 	[class^="ds-"]::before,
 	[class^="ds-"]::after,
-	[class*=" ds-"],
+	[class*=" ds-"]:not(.ds-atom-btn-spinner, .ds-atom-progress-dot, .ds-atom-skeleton),
 	[class*=" ds-"]::before,
 	[class*=" ds-"]::after {
 		animation-duration: 0.01ms !important;
@@ -7231,16 +8468,14 @@ fieldset.ds-atom-field {
 		scroll-behavior: auto !important;
 	}
 
-	/* Status indicators are exempt: they are the only affordance communicating
-	   "work in progress", and all three animate opacity or rotation on a small
-	   area rather than translating large surfaces. Killing them would leave a
-	   loading button, progress bar and skeleton looking permanently stalled. */
-	.ds-atom-btn-spinner,
-	.ds-atom-progress-dot,
-	.ds-atom-skeleton {
-		animation-duration: revert !important;
-		transition-duration: revert !important;
-	}
+	/* Status indicators are exempt, by the :not() above: they are the only affordance
+	   communicating "work in progress", and all three animate opacity or rotation on
+	   a small area rather than translating large surfaces. Killing them would leave a
+	   loading button, progress bar and skeleton looking permanently stalled.
+
+	   The exemption used to be a later rule setting the durations to `revert`. That
+	   keyword rolls back to the browser's default, which is 0s, so it froze the very
+	   three animations it was written to keep. */
 }
 
 /* Moved out of an inline style object so the reduced-motion guard and any
@@ -7264,12 +8499,27 @@ fieldset.ds-atom-field {
 	color: inherit;
 	transition: background-color 0.15s, border-color 0.15s;
 }
+/* Hover and keyboard focus. The dropzone had neither: it looked the same resting,
+   hovered and focused. The border is set inline, hence !important. */
+.ds-atom-fileinput:hover:not(:disabled, [data-state="dragover"]) {
+	border-color: var(--ink-4) !important;
+}
+.ds-atom-fileinput:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+}
 
 /* Keyboard-hint strip: reveals while the editor has focus. Declared here rather
    than inline so the reduced-motion guard applies. `.ds-atom-richtext-hints`
    previously had no rule at all — it was a class with nothing behind it. */
 .ds-atom-richtext-hints {
 	transition: opacity 0.15s ease, max-height 0.15s ease;
+}
+/* `!important` because the strip sets its display inline. */
+@media (pointer: coarse) {
+	.ds-atom-richtext-hints {
+		display: none !important;
+	}
 }
 
 /* MiniBar / MiniDonut: the value-driven geometry stays inline; the motion and

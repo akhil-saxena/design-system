@@ -1,4 +1,4 @@
-import { type ButtonHTMLAttributes, type CSSProperties, forwardRef } from "react";
+import { type ButtonHTMLAttributes, forwardRef } from "react";
 
 export type OAuthProvider = "google" | "github" | "apple";
 
@@ -7,13 +7,20 @@ export interface OAuthButtonProps extends ButtonHTMLAttributes<HTMLButtonElement
 	provider?: OAuthProvider;
 	/** Override the button label (defaults to "Continue with {Provider}"). */
 	label?: string;
-	/** When true, renders inverted for dark surfaces. @default false */
+	/**
+	 * Forces the dark look. Not needed in a dark theme, which the button follows
+	 * by itself: use it for a dark panel inside a light page.
+	 * @default false
+	 */
 	dark?: boolean;
+	/** Replaces the logo with a spinner and disables the button while sign-in is in flight. */
+	loading?: boolean;
 }
 
-// Geometry (height/radius/font/padding/gap/transition) lives in primitives.css
-// under `.ds-atom-oauthbtn` so the theme layer can override. Inline style is
-// reserved for prop-derived swaps (dark mode bg/color/border).
+// Geometry and colour both live in primitives.css under `.ds-atom-oauthbtn`. The
+// colours used to be inline, which outranked the sheet: the hover rule never
+// applied, and the button could not follow the theme (in a dark theme without the
+// `dark` prop it was a white button with light grey text).
 const labels: Record<OAuthProvider, string> = {
 	google: "Continue with Google",
 	github: "Continue with GitHub",
@@ -32,20 +39,19 @@ const labels: Record<OAuthProvider, string> = {
  * <OAuthButton provider="github" dark />
  */
 export const OAuthButton = forwardRef<HTMLButtonElement, OAuthButtonProps>(function OAuthButton(
-	{ provider = "google", label, dark = false, type = "button", className, style, ...rest },
+	{
+		provider = "google",
+		label,
+		dark = false,
+		loading = false,
+		disabled,
+		type = "button",
+		className,
+		style,
+		...rest
+	},
 	ref,
 ) {
-	const composedStyle: CSSProperties = {
-		background: dark ? "rgba(255,255,255,.06)" : "#fff",
-		// `dark` is an always-dark surface, not "follow the theme", so its label
-		// needs a fixed light colour. It previously used --cream — a *surface*
-		// token, which flips to #181818 in dark mode and left the label at 1.19:1
-		// on the dark fill. Matches the fixed light ink used by the other
-		// always-dark variants (RollingNumber, Card variant="dark").
-		color: dark ? "#f0ede8" : "var(--ink-2)",
-		border: dark ? "1.5px solid rgba(255,255,255,.2)" : "1.5px solid var(--wire)",
-		...style,
-	};
 	return (
 		<button
 			ref={ref}
@@ -53,10 +59,17 @@ export const OAuthButton = forwardRef<HTMLButtonElement, OAuthButtonProps>(funct
 			className={`ds-atom-oauthbtn${className ? ` ${className}` : ""}`}
 			data-provider={provider}
 			data-dark={dark ? "true" : undefined}
-			style={composedStyle}
+			data-loading={loading ? "true" : undefined}
+			aria-busy={loading || undefined}
+			disabled={disabled || loading}
+			style={style}
 			{...rest}
 		>
-			<ProviderLogo provider={provider} />
+			{loading ? (
+				<span className="ds-atom-btn-spinner" aria-hidden="true" />
+			) : (
+				<ProviderLogo provider={provider} />
+			)}
 			<span>{label ?? labels[provider]}</span>
 		</button>
 	);

@@ -134,7 +134,7 @@ substitutes the wildcard and reports a path without checking the file exists, so
 only real verification is a build.
 
 Note the asymmetry with `./components/*`, which is spelled with the extension **outside**
-the wildcard (`"./components/*": { "import": "./dist/components/*.js" }`). Both are
+the wildcard (`"./components/*": { "default": "./dist/components/*.js" }`). Both are
 correct for their own consumer syntax: a JS consumer writes `components/Chip` with no
 extension, so the `*` must capture `Chip`, whereas a CSS consumer writes
 `themes/monochrome.css` with one. They look inconsistent and are not — do not "fix" either
@@ -142,45 +142,49 @@ to match the other.
 
 ## Components
 
-### Inputs (24)
+### Inputs (26)
 
-Button, IconButton, OAuthButton, TextInput, Textarea, Badge, Chip, Kbd, Checkbox, Radio, Toggle, NumberStepper, RangeSlider, StarRating, StatusPill, Autocomplete, ColorPicker, DatePicker, DateRangePicker, FileInput, FocalPointPicker, InlineAddRow, InlineEditField, MultiSelect, Select
+Autocomplete, Badge, Button, Checkbox, Chip, ColorPicker, DatePicker, DateRangePicker, Field, FileInput, FocalPointPicker, IconButton, InlineAddRow, InlineEditField, Kbd, MultiSelect, NumberStepper, OAuthButton, Radio, RangeSlider, Select, StarRating, StatusPill, TextInput, Textarea, Toggle
 
 ### Overlays (10)
 
-ActionSheet, Popover, Modal, ConfirmDialog, CommandPalette, BottomSheet, Tooltip, Sheet, HoverCard, Lightbox
+ActionSheet, BottomSheet, CommandPalette, ConfirmDialog, HoverCard, Lightbox, Modal, Popover, Sheet, Tooltip
 
 ### Surfaces (2)
 
 Card, StickyNote
 
-### Data Display (11)
+### Data Display (12)
 
-Table, DataGrid, Tabs, Accordion, Carousel, Timeline, InfiniteList, Calendar, Breadcrumbs, Pagination, SegmentedControl
+Accordion, Breadcrumbs, Calendar, Carousel, DataGrid, FilterNav, InfiniteList, Pagination, SegmentedControl, Table, Tabs, Timeline
 
 ### Feedback (7)
 
-AlertBanner, Toast, Snackbar, Skeleton, ProgressBar, InlineConfirm, EmptyState
+AlertBanner, EmptyState, InlineConfirm, ProgressBar, Skeleton, Snackbar, Toast
 
 ### Interaction (7)
 
-CopyToClipboard, RelativeTime, InlineEdit, RichText, SearchAndFilters, Sortable, SplitButton
+CopyToClipboard, InlineEdit, RelativeTime, RichText, SearchAndFilters, Sortable, SplitButton
 
 ### Layout (4)
 
-AppShell, AppBar, Footer, SplitHero
+AppBar, AppShell, Footer, SplitHero
 
 ### Display (6)
 
-Avatar, RollingNumber, StatCard, Sparkline, MiniDonut, MiniBar
+Avatar, MiniBar, MiniDonut, RollingNumber, Sparkline, StatCard
 
 ### Patterns (3)
 
-Wizard, FormValidation, Coachmark
+Coachmark, FormValidation, Wizard
 
 ### Foundation (6)
 
-Heading, Text, Eyebrow, Link, Divider, DotGrid
+Divider, DotGrid, Eyebrow, Heading, Link, Text
+
+The count of 81 follows the Storybook Overview catalogue, which files `IconButton` under `Button` and treats `Field` as a wrapper around a control you supply, not a component of its own. Both are listed below, so the lists add up to 83 folders.
+
+A few folders export more than one component: `ConfirmDialog` also exports `TypeToConfirm`, `ColorPicker` exports `ColorInput`, `Avatar` exports `AvatarStack`, and `Popover` exports `ContextMenu`.
 
 ## Hooks
 
@@ -192,12 +196,14 @@ From `@akhil-saxena/design-system/hooks`:
 - `useClickOutside(ref, onOutside)` - fire callback on click outside ref
 - `useReducedMotion()` - reflects `prefers-reduced-motion`
 - `useMatchMedia(query)` - generic matchMedia hook
-- `useKeyboardShortcut(combo, handler)` - document-level shortcut binding
-- `useLongPress(handler, options)` - touch long-press handlers
+- `useKeyboardShortcut(combo, handler, options)` - shortcut binding. `"mod+k"` is Cmd on macOS and Ctrl elsewhere. Modifiers match exactly, so `"s"` does not fire on Cmd+S
+- `useLongPress(onLongPress, ms = 600)` - touch long-press handlers
 - `useComposedRefs(...refs)` - merge multiple refs onto one node
-- `useSortableTable(data, options)` - sort state (column + direction)
-- `useTableSelection(data, options)` - single + multi-select with indeterminate
-- `useResizableColumns(initialWidths)` - pointer events column resize
+- `useSortableTable(rows, options)` - sort state (column + direction)
+- `useTableSelection(ids, options)` - single + multi-select with indeterminate. Takes the row ids currently shown; select-all acts on those and keeps any selection outside them
+- `useResizableColumns(initialWidths, options)` - pointer events column resize
+- `useDateGrid(options)` - roving tab stop and arrow keys for a calendar month grid
+- `useGridNavigation({ tableRef, enabled })` - arrow-key cell navigation for a table
 
 ## Tokens
 
@@ -215,17 +221,17 @@ CSS custom properties in `tokens.css`:
 
 ### Per-component CSS
 
-`primitives.css` is the whole sheet (~165KB) and remains the simplest default. To
+`primitives.css` is the whole sheet (~250KB) and remains the simplest default. To
 ship only what you render, import `base` plus one file per component:
 
 ```ts
 import "@akhil-saxena/design-system/tokens.css";
-import "@akhil-saxena/design-system/css/base";     // 4.7KB, always required
+import "@akhil-saxena/design-system/css/base";     // ~9KB, always required
 import "@akhil-saxena/design-system/css/button";
 import "@akhil-saxena/design-system/css/modal";
 ```
 
-Button-only goes from 165KB to ~8KB. The per-component files are generated from
+Button-only goes from ~250KB to ~17KB (`base` plus `button`). The per-component files are generated from
 `primitives.css` at build time and a test asserts the split round-trips
 byte-for-byte, so the two paths can never disagree.
 
@@ -262,6 +268,7 @@ build, and a hand-copied list here would be the thing that goes stale.
 - All non-essential motion is disabled under `prefers-reduced-motion: reduce`. Loading indicators (button spinner, progress, skeleton) are deliberately exempt so in-progress states stay perceivable.
 - `.ds-visually-hidden` is available for screen-reader-only text.
 - `IconButton` takes a **required** `label`, so an icon-only control cannot be built without an accessible name.
+- `Button` and `Link` both take `as`, for the case where the visual contract and the semantic one disagree. `Button as="a" href="…"` is a link that looks like a button; `Link as="button"` is a button that looks like a link. **`disabled` is translated, not forwarded** — an anchor has no `disabled` attribute, so a disabled `Button as="a"` gets `aria-disabled="true"`, loses its `href`, leaves the tab order and does not fire `onClick`. A `type` is never emitted on a non-button, where it would mean the MIME type of the linked resource.
 
 ### `RichText`: choosing an output format
 

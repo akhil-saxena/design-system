@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { SegmentedControl, type SegmentedOption } from ".";
 const SRC = {
@@ -62,9 +62,9 @@ return (
 return (
   <SegmentedControl
     options={[
-      { value: "advanced", label: "Advanced", tone: { fg: "var(--green)", activeBg: "rgba(47,122,82,0.10)" } },
-      { value: "wait", label: "Wait", tone: { fg: "var(--ink-3)", activeBg: "var(--cream-2)" } },
-      { value: "closed", label: "Closed", tone: { fg: "var(--red)", activeBg: "rgba(153,27,27,0.08)" } },
+      { value: "advanced", label: "Advanced", tone: { fg: "var(--green)", activeBg: "color-mix(in srgb, var(--green) 16%, transparent)" } },
+      { value: "wait", label: "Wait", tone: { fg: "var(--ink)", activeBg: "color-mix(in srgb, var(--ink) 12%, transparent)" } },
+      { value: "closed", label: "Closed", tone: { fg: "var(--red)", activeBg: "color-mix(in srgb, var(--red) 14%, transparent)" } },
     ]}
     value={v}
     onChange={setV}
@@ -176,20 +176,21 @@ const OUTCOME_OPTIONS: SegmentedOption[] = [
 	{
 		value: "advanced",
 		label: "Advanced",
-		tone: { fg: "var(--green)", activeBg: "rgba(47,122,82,0.10)" },
+		tone: { fg: "var(--green)", activeBg: "color-mix(in srgb, var(--green) 16%, transparent)" },
 	},
 	{
 		value: "wait",
 		label: "Wait",
-		tone: { fg: "var(--ink-3)", activeBg: "var(--cream-2)" },
+		tone: { fg: "var(--ink)", activeBg: "color-mix(in srgb, var(--ink) 12%, transparent)" },
 	},
 	{
 		value: "closed",
 		label: "Closed",
-		tone: { fg: "var(--red)", activeBg: "rgba(153,27,27,0.08)" },
+		tone: { fg: "var(--red)", activeBg: "color-mix(in srgb, var(--red) 14%, transparent)" },
 	},
 ];
 
+/** Three options, one selected. Arrow keys move the selection. */
 export const Default: Story = {
 	parameters: { docs: { source: { code: SRC.Default } } },
 	render: () => {
@@ -200,6 +201,7 @@ export const Default: Story = {
 	},
 };
 
+/** The smallest useful set. */
 export const TwoOptions: Story = {
 	parameters: { docs: { source: { code: SRC.TwoOptions } } },
 	render: () => {
@@ -210,6 +212,7 @@ export const TwoOptions: Story = {
 	},
 };
 
+/** Five short options. Beyond that, a `Select` reads better. */
 export const FiveOptions: Story = {
 	parameters: { docs: { source: { code: SRC.FiveOptions } } },
 	render: () => {
@@ -220,6 +223,7 @@ export const FiveOptions: Story = {
 	},
 };
 
+/** The three sizes. */
 export const Sizes: Story = {
 	parameters: { docs: { source: { code: SRC.Sizes } } },
 	render: () => {
@@ -293,6 +297,7 @@ export const Sizes: Story = {
 	},
 };
 
+/** The whole control disabled. */
 export const Disabled: Story = {
 	parameters: { docs: { source: { code: SRC.Disabled } } },
 	render: () => (
@@ -306,6 +311,7 @@ export const Disabled: Story = {
 	),
 };
 
+/** One option disabled; arrow keys skip it. */
 export const WithDisabledOption: Story = {
 	parameters: { docs: { source: { code: SRC.WithDisabledOption } } },
 	render: () => {
@@ -327,7 +333,7 @@ export const Toned: Story = {
 			source: { code: SRC.Toned },
 			description: {
 				story:
-					"Per-option `tone` ({ fg, activeBg }) recolors the active segment. Tone-less options keep the default amber styling, so this is fully backward compatible. Useful for outcome toggles (e.g. Advanced/Wait/Closed).",
+					"Per-option `tone` ({ fg, activeBg }) recolors the active segment. Options without one keep the accent. Useful for outcome toggles (e.g. Advanced/Wait/Closed).",
 			},
 		},
 	},
@@ -339,6 +345,7 @@ export const Toned: Story = {
 	},
 };
 
+/** On a dark surface. */
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
 	parameters: { docs: { source: { code: SRC.DarkMode } } },
@@ -386,6 +393,7 @@ export const DarkMode: Story = {
 	},
 };
 
+/** Try the props with the controls. */
 export const Playground: Story = {
 	parameters: { docs: { source: { code: SRC.Playground } } },
 	args: {

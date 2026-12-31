@@ -309,4 +309,25 @@ describe("Wizard — step count changing underneath the active index", () => {
 		next();
 		expect(onComplete).toHaveBeenCalledTimes(1);
 	});
+
+	it("marks the current step and announces the move", () => {
+		render(
+			<Wizard steps={TWO_STEPS} onComplete={vi.fn()}>
+				<div>content</div>
+			</Wizard>,
+		);
+		fireEvent.click(screen.getByRole("button", { name: "Next" }));
+		expect(document.querySelector('[aria-current="step"]')?.textContent).toContain("Step Two");
+		expect(screen.getByRole("status").textContent).toBe("Step 2 of 2: Step Two");
+		expect(screen.getByText("Completed")).toBeInTheDocument();
+	});
+
+	it("leaves focus alone when trapFocus is off", () => {
+		render(
+			<Wizard steps={TWO_STEPS} onComplete={vi.fn()} trapFocus={false}>
+				<div>content</div>
+			</Wizard>,
+		);
+		expect(document.activeElement).toBe(document.body);
+	});
 });

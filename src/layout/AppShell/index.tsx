@@ -6,6 +6,7 @@ import React, {
 	useEffect,
 	useState,
 } from "react";
+import { ShellSlotContext } from "../../_internals/shellSlot";
 
 export interface AppShellProps {
 	/** Sidebar nav component - receives collapsed + onToggleCollapse via cloneElement */
@@ -264,7 +265,9 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
 			data-sidebar-collapsed={collapsed}
 			style={mergedStyle}
 		>
-			<header className="ds-atom-appshell-topbar">{topbar}</header>
+			<header className="ds-atom-appshell-topbar">
+				<ShellSlotContext.Provider value={true}>{topbar}</ShellSlotContext.Provider>
+			</header>
 			{banner && (
 				<section className="ds-atom-appshell-banner" aria-label={bannerLabel}>
 					{banner}
@@ -272,7 +275,11 @@ export const AppShell = forwardRef<HTMLDivElement, AppShellProps>(function AppSh
 			)}
 			<aside className="ds-atom-appshell-sidebar">{sidebarWithProps}</aside>
 			<main className="ds-atom-appshell-main">{main}</main>
-			{footer && <footer className="ds-atom-appshell-footer">{footer}</footer>}
+			{footer && (
+				<footer className="ds-atom-appshell-footer">
+					<ShellSlotContext.Provider value={true}>{footer}</ShellSlotContext.Provider>
+				</footer>
+			)}
 		</div>
 	);
 });

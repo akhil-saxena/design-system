@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
 import { ProgressBar } from ".";
 const SRC = {
@@ -51,21 +51,23 @@ const meta: Meta<typeof ProgressBar> = {
 		},
 		label: {
 			control: false,
-			description: "Accessible label; string values also render visually above the bar.",
+			description: "What is in progress, for screen readers. Not shown on screen.",
 		},
-		className: { control: false },
-		style: { control: false },
+		className: { control: false, description: "Extra class on the root element." },
+		style: { control: false, description: "Inline styles for the root element." },
 	},
 };
 
 export default meta;
 type Story = StoryObj<typeof ProgressBar>;
 
+/** Half done. */
 export const Default: Story = {
 	args: { value: 50 },
 	parameters: { docs: { source: { code: SRC.Default } } },
 };
 
+/** From empty to full. */
 export const Range: Story = {
 	parameters: { docs: { source: { code: SRC.Range } } },
 	render: () => (
@@ -102,18 +104,20 @@ function AnimatedDemo() {
 	return (
 		<div style={{ maxWidth: 480 }}>
 			<div style={{ fontSize: 13, color: "var(--ink-2)", marginBottom: 6 }}>
-				Animating 0 → 100 every 0.8s; transition 0.5s ease-out per step
+				10% more every 0.8 seconds
 			</div>
 			<ProgressBar value={v} label="Animated upload" />
 		</div>
 	);
 }
 
+/** A value that keeps rising. The bar eases to each new value. */
 export const Animated: Story = {
 	parameters: { docs: { source: { code: SRC.Animated } } },
 	render: () => <AnimatedDemo />,
 };
 
+/** Three pulsing dots, for when you cannot tell how long it will take. */
 export const Loading: Story = {
 	parameters: { docs: { source: { code: SRC.Loading } } },
 	render: () => (
@@ -126,6 +130,7 @@ export const Loading: Story = {
 	),
 };
 
+/** Counting to something other than 100: step 7 of 10. */
 export const CustomMax: Story = {
 	args: {
 		value: 7,
@@ -135,6 +140,7 @@ export const CustomMax: Story = {
 	parameters: { docs: { source: { code: SRC.CustomMax } } },
 };
 
+/** The bar and the loading dots on a dark page. */
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
 	parameters: { docs: { source: { code: SRC.DarkMode } } },

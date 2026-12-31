@@ -1,33 +1,33 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Timeline, type TimelineEvent } from ".";
 const SRC = {
 	Horizontal: `<Timeline
   events={[
-    { id: 1, date: "2026-03-04T00:00:00.000Z", label: "Kickoff", description: "project start" },
-    { id: 2, date: "2026-03-11T00:00:00.000Z", label: "Planning" },
-    { id: 3, date: "2026-03-18T00:00:00.000Z", label: "Review", description: "in progress" },
-    { id: 4, date: "2026-03-25T00:00:00.000Z", label: "Build" },
-    { id: 5, date: "2026-04-02T00:00:00.000Z", label: "Release" },
+    { id: 1, date: "2026-03-04", label: "Kickoff", description: "project start" },
+    { id: 2, date: "2026-03-11", label: "Planning" },
+    { id: 3, date: "2026-03-18", label: "Review", description: "in progress" },
+    { id: 4, date: "2026-03-25", label: "Build" },
+    { id: 5, date: "2026-04-02", label: "Release" },
   ]}
   orientation="horizontal"
 />`,
 	Vertical: `<Timeline
   events={[
-    { id: 1, date: "2026-03-04T00:00:00.000Z", label: "Kickoff", description: "project start" },
-    { id: 2, date: "2026-03-11T00:00:00.000Z", label: "Planning" },
-    { id: 3, date: "2026-03-18T00:00:00.000Z", label: "Review" },
-    { id: 4, date: "2026-03-25T00:00:00.000Z", label: "Build" },
-    { id: 5, date: "2026-04-02T00:00:00.000Z", label: "Release" },
+    { id: 1, date: "2026-03-04", label: "Kickoff", description: "project start" },
+    { id: 2, date: "2026-03-11", label: "Planning" },
+    { id: 3, date: "2026-03-18", label: "Review" },
+    { id: 4, date: "2026-03-25", label: "Build" },
+    { id: 5, date: "2026-04-02", label: "Release" },
   ]}
   orientation="vertical"
 />`,
 	Milestones: `<Timeline
   events={[
-    { id: "m1", date: "2026-01-15T00:00:00.000Z", label: "Kickoff", description: "Project start", color: "var(--amber)" },
-    { id: "m2", date: "2026-02-01T00:00:00.000Z", label: "Discovery", description: "Research & wireframes", color: "var(--amber-d)" },
-    { id: "m3", date: "2026-03-01T00:00:00.000Z", label: "Design", description: "High-fidelity handoff", color: "#6366f1" },
-    { id: "m4", date: "2026-04-01T00:00:00.000Z", label: "Build", description: "Engineering sprint", color: "#0ea5e9" },
-    { id: "m5", date: "2026-05-01T00:00:00.000Z", label: "Launch", description: "v1.0 release", color: "#22c55e" },
+    { id: "m1", date: "2026-01-15", label: "Kickoff", description: "Project start", color: "var(--amber)" },
+    { id: "m2", date: "2026-02-01", label: "Discovery", description: "Research & wireframes", color: "var(--amber-d)" },
+    { id: "m3", date: "2026-03-01", label: "Design", description: "High-fidelity handoff", color: "var(--blue)" },
+    { id: "m4", date: "2026-04-01", label: "Build", description: "Engineering sprint", color: "var(--purple)" },
+    { id: "m5", date: "2026-05-01", label: "Launch", description: "v1.0 release", color: "var(--green)" },
   ]}
 />`,
 	Clickable: `<Timeline
@@ -52,7 +52,7 @@ const meta: Meta<typeof Timeline> = {
 		docs: {
 			description: {
 				component:
-					"Ordered sequence of dated events rendered as a horizontal or vertical track with amber dots, connector lines, and optional click handlers.",
+					"Ordered sequence of dated events rendered as a horizontal or vertical track with dots, connector lines, and optional click handlers.",
 			},
 		},
 	},
@@ -67,8 +67,8 @@ const meta: Meta<typeof Timeline> = {
 			description: "Layout direction of the timeline.",
 		},
 		ariaLabel: { control: "text", description: "Accessible label for the ol list." },
-		className: { control: false },
-		style: { control: false },
+		className: { control: false, description: "Class name added to the root `<ol>`." },
+		style: { control: false, description: "Inline styles for the root `<ol>`." },
 	},
 };
 export default meta;
@@ -77,48 +77,48 @@ type Story = StoryObj<typeof Timeline>;
 // ─── Shared fixtures ───────────────────────────────────────────────────────
 
 const APPLICATION_EVENTS: TimelineEvent[] = [
-	{ id: 1, date: "2026-03-04T00:00:00.000Z", label: "Kickoff", description: "project start" },
-	{ id: 2, date: "2026-03-11T00:00:00.000Z", label: "Planning" },
-	{ id: 3, date: "2026-03-18T00:00:00.000Z", label: "Review", description: "in progress" },
-	{ id: 4, date: "2026-03-25T00:00:00.000Z", label: "Build" },
-	{ id: 5, date: "2026-04-02T00:00:00.000Z", label: "Release" },
+	{ id: 1, date: "2026-03-04", label: "Kickoff", description: "project start" },
+	{ id: 2, date: "2026-03-11", label: "Planning" },
+	{ id: 3, date: "2026-03-18", label: "Review", description: "in progress" },
+	{ id: 4, date: "2026-03-25", label: "Build" },
+	{ id: 5, date: "2026-04-02", label: "Release" },
 ];
 
 const MILESTONE_EVENTS: TimelineEvent[] = [
 	{
 		id: "m1",
-		date: "2026-01-15T00:00:00.000Z",
+		date: "2026-01-15",
 		label: "Kickoff",
 		description: "Project start",
 		color: "var(--amber)",
 	},
 	{
 		id: "m2",
-		date: "2026-02-01T00:00:00.000Z",
+		date: "2026-02-01",
 		label: "Discovery",
 		description: "Research & wireframes",
 		color: "var(--amber-d)",
 	},
 	{
 		id: "m3",
-		date: "2026-03-01T00:00:00.000Z",
+		date: "2026-03-01",
 		label: "Design",
 		description: "High-fidelity handoff",
-		color: "#6366f1",
+		color: "var(--blue)",
 	},
 	{
 		id: "m4",
-		date: "2026-04-01T00:00:00.000Z",
+		date: "2026-04-01",
 		label: "Build",
 		description: "Engineering sprint",
-		color: "#0ea5e9",
+		color: "var(--purple)",
 	},
 	{
 		id: "m5",
-		date: "2026-05-01T00:00:00.000Z",
+		date: "2026-05-01",
 		label: "Launch",
 		description: "v1.0 release",
-		color: "#22c55e",
+		color: "var(--green)",
 	},
 ];
 

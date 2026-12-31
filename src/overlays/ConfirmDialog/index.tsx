@@ -1,7 +1,6 @@
 import {
 	type CSSProperties,
 	type FormEvent as ReactFormEvent,
-	type MouseEvent as ReactMouseEvent,
 	type ReactNode,
 	type Ref,
 	useEffect,
@@ -136,16 +135,25 @@ const tones: Record<CanonicalTone, { color: string; bg: string; icon: ReactNode 
 
 // ─── Tone → button mapping ────────────────────────────────────────────────────
 
+// The label colour must flip with the fill. A fixed `#fff` on `--ink` or `--amber-d`
+// was readable in light and near-invisible in dark, where both tokens turn pale
+// (1.17:1 and 1.67:1). `--cream` is the page surface, so it is always the opposite
+// of those fills. Danger takes Button's own crimson, which is fixed for this reason:
+// `--red` is tuned as a text colour and gave a white label 2.0:1 in dark.
 const toneButtonStyle: Record<CanonicalTone, { variant: ButtonVariant; style?: CSSProperties }> = {
-	danger: { variant: "danger", style: { background: "var(--red)", borderColor: "var(--red)" } },
+	danger: { variant: "danger", style: undefined },
 	warning: { variant: "primary", style: undefined },
 	success: {
 		variant: "primary",
-		style: { background: "var(--amber-d)", borderColor: "var(--amber-d)", color: "#fff" },
+		style: {
+			background: "var(--amber-d)",
+			borderColor: "var(--amber-d)",
+			color: "var(--cream)",
+		},
 	},
 	neutral: {
 		variant: "secondary",
-		style: { background: "var(--ink)", borderColor: "var(--ink)", color: "#fff" },
+		style: { background: "var(--ink)", borderColor: "var(--ink)", color: "var(--cream)" },
 	},
 };
 
@@ -246,12 +254,6 @@ export function ConfirmDialog({
 
 	if (!open) return null;
 
-	// Backdrop click does NOT close ConfirmDialog (all tones require explicit action)
-	function handleBackdropClick(e: ReactMouseEvent<HTMLDivElement>) {
-		if (e.target !== e.currentTarget) return;
-		// closeOnBackdropClick=false for all ConfirmDialog tones — explicit Cancel/Confirm required
-	}
-
 	// Form submit drives confirm: Enter on the default (confirm) submit button
 	// fires onConfirm, while Enter on the Cancel button activates Cancel.
 	function handleSubmit(e: ReactFormEvent<HTMLFormElement>) {
@@ -265,8 +267,8 @@ export function ConfirmDialog({
 
 	return (
 		<DSPortal inline={inline}>
-			{/* biome-ignore lint/a11y/useKeyWithClickEvents: backdrop click is mouse-only UX; keyboard close is via the document Escape handler installed above on `document` */}
-			<div className="ds-atom-modal-backdrop" onClick={handleBackdropClick}>
+			{/* No click handler: a confirmation closes only through its own buttons or Escape. */}
+			<div className="ds-atom-modal-backdrop">
 				<div
 					ref={composedRootRef}
 					className="ds-atom-confirm-panel"
@@ -293,7 +295,7 @@ export function ConfirmDialog({
 						>
 							{t.icon}
 						</div>
-						<div style={{ flex: 1, paddingTop: 2 }}>
+						<div style={{ flex: 1, minWidth: 0, paddingTop: 2 }}>
 							<div
 								id={titleId}
 								style={{
@@ -384,22 +386,23 @@ export function TypeToConfirm({
 	const [v, setV] = useState("");
 	const ok = v === guardWord; // NO trim, case-sensitive — CONSTRAINT-013
 	const generatedTitleId = useId();
+	const generatedDescId = useId();
 	const titleId = title ? generatedTitleId : undefined;
+	const descId = body ? generatedDescId : undefined;
 
 	useFocusTrap(panel, open);
 	// Background must not scroll behind a modal surface.
 	useScrollLock(open);
+	// Escape cancels, and only as the topmost layer — see useDismiss.
+	useDismiss(open, onClose);
 
-	// Document-level keyboard handler (T-018-02-02: cleanup removes listener on unmount)
-	useEffect(() => {
-		if (!open) return;
-		// Escape is handled by useDismiss above; this listener owns only Enter.
-		function onKey(e: KeyboardEvent) {
-			if (e.key === "Enter" && ok) onConfirm(); // T-018-02-03: Enter only fires when ok===true
-		}
-		document.addEventListener("keydown", onKey);
-		return () => document.removeEventListener("keydown", onKey);
-	}, [open, onConfirm, ok]);
+	// Enter confirms through the form, not through a document listener. A global
+	// Enter handler ran onConfirm() whatever was focused, so typing the guard word
+	// and then pressing Enter on Cancel still ran the destructive action.
+	function handleSubmit(e: ReactFormEvent<HTMLFormElement>) {
+		e.preventDefault();
+		if (ok) onConfirm();
+	}
 
 	// Reset input value when dialog closes
 	useEffect(() => {
@@ -408,21 +411,17 @@ export function TypeToConfirm({
 
 	if (!open) return null;
 
-	// Backdrop click does NOT close TypeToConfirm — explicit action required
-	function handleBackdropClick(e: ReactMouseEvent<HTMLDivElement>) {
-		if (e.target !== e.currentTarget) return;
-	}
-
 	return (
 		<DSPortal inline={inline}>
-			{/* biome-ignore lint/a11y/useKeyWithClickEvents: backdrop click is mouse-only UX; keyboard close is via the document Escape handler installed above on `document` */}
-			<div className="ds-atom-modal-backdrop" onClick={handleBackdropClick}>
+			{/* No click handler: a confirmation closes only through its own buttons or Escape. */}
+			<div className="ds-atom-modal-backdrop">
 				<div
 					ref={setPanel}
 					className="ds-atom-confirm-panel"
 					role="alertdialog"
 					aria-modal="true"
 					aria-labelledby={titleId}
+					aria-describedby={descId}
 					tabIndex={-1}
 				>
 					{/* Title */}
@@ -436,6 +435,7 @@ export function TypeToConfirm({
 					{/* Body */}
 					{body ? (
 						<div
+							id={descId}
 							style={{ fontSize: 12.5, color: "var(--ink-2)", lineHeight: 1.5, marginBottom: 12 }}
 						>
 							{body}
@@ -447,32 +447,38 @@ export function TypeToConfirm({
 						Type <Kbd size="sm">{guardWord}</Kbd> to confirm
 					</div>
 
-					{/* Type-to-confirm input */}
-					<TextInput
-						value={v}
-						onChange={(e) => setV(e.target.value)}
-						placeholder={`Type ${guardWord}`}
-						style={{ width: "100%", marginBottom: 14 }}
-					/>
+					<form onSubmit={handleSubmit}>
+						{/* Type-to-confirm input */}
+						<TextInput
+							value={v}
+							onChange={(e) => setV(e.target.value)}
+							aria-label={`Type ${guardWord} to confirm`}
+							placeholder={`Type ${guardWord}`}
+							autoComplete="off"
+							autoCapitalize="off"
+							spellCheck={false}
+							style={{ width: "100%", marginBottom: 14 }}
+						/>
 
-					{/* Footer */}
-					<div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
-						<Button variant="ghost" onClick={onClose}>
-							{cancelLabel}
-						</Button>
-						<Button
-							variant="danger"
-							disabled={!ok}
-							style={
-								!ok
-									? { background: "var(--ink-5)", opacity: 0.6, borderColor: "transparent" }
-									: { background: "var(--red)", borderColor: "transparent" }
-							}
-							onClick={onConfirm}
-						>
-							{confirmLabel}
-						</Button>
-					</div>
+						{/* Footer */}
+						<div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+							<Button type="button" variant="ghost" onClick={onClose}>
+								{cancelLabel}
+							</Button>
+							<Button
+								type="submit"
+								variant="danger"
+								disabled={!ok}
+								style={
+									ok
+										? undefined
+										: { background: "var(--ink-5)", opacity: 0.6, borderColor: "transparent" }
+								}
+							>
+								{confirmLabel}
+							</Button>
+						</div>
+					</form>
 				</div>
 			</div>
 		</DSPortal>

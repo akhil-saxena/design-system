@@ -1,6 +1,5 @@
 import {
 	type CSSProperties,
-	type MouseEvent as ReactMouseEvent,
 	type ReactNode,
 	type Ref,
 	useCallback,
@@ -11,6 +10,7 @@ import {
 	useState,
 } from "react";
 import { DSPortal } from "../../_internals/DSPortal";
+import { useBackdropPress } from "../../_internals/useBackdropPress";
 import { useComposedRefs } from "../../hooks/useComposedRefs";
 import { useDismiss } from "../../hooks/useDismiss";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
@@ -30,7 +30,7 @@ export interface CommandPaletteItem {
 	group: string;
 	/** Optional ReactNode icon (16–18px recommended). */
 	icon?: ReactNode;
-	/** Optional keyboard shortcut hint, rendered as a Kbd chip. */
+	/** Optional keyboard shortcut hint, rendered as a Kbd chip. Hidden on touch devices. */
 	shortcut?: string;
 	/** Fires when the item is selected (Enter on active row, or click). */
 	onSelect: () => void;
@@ -101,11 +101,20 @@ export function CommandPalette({
 	useScrollLock(open);
 	useDismiss(open, onClose);
 
-	// Filter items by query (case-insensitive substring match on label)
-	const filtered = useMemo(() => {
-		if (!query.trim()) return items;
-		const q = query.toLowerCase();
-		return items.filter((i) => i.label.toLowerCase().includes(q));
+	// Matches, clustered by group. `filtered` is the same list in the order it is
+	// drawn. Counting positions in the original order instead ran a different command
+	// from the highlighted one whenever a group's items were not next to each other.
+	const { groups, filtered } = useMemo(() => {
+		const q = query.trim().toLowerCase();
+		const byGroup = new Map<string, CommandPaletteItem[]>();
+		for (const item of items) {
+			if (q && !item.label.toLowerCase().includes(q)) continue;
+			const list = byGroup.get(item.group);
+			if (list) list.push(item);
+			else byGroup.set(item.group, [item]);
+		}
+		const groups = [...byGroup].map(([name, list]) => ({ name, items: list }));
+		return { groups, filtered: groups.flatMap((g) => g.items) };
 	}, [items, query]);
 
 	// Reset activeIndex when query changes — prevents stale index pointing past filtered.length
@@ -137,6 +146,8 @@ export function CommandPalette({
 		// Escape is handled by useDismiss above; this listener owns only the
 		// list-navigation keys.
 		function onKey(e: KeyboardEvent) {
+			// Enter and the arrows belong to the input method while it is composing.
+			if (e.isComposing) return;
 			if (e.key === "ArrowDown") {
 				e.preventDefault();
 				setActiveIndex((i) => Math.min(filtered.length - 1, i + 1));
@@ -164,33 +175,19 @@ export function CommandPalette({
 		return () => document.removeEventListener("keydown", onKey);
 	}, [open, filtered, activeIndex, onClose]);
 
+	const backdrop = useBackdropPress(onClose);
+
 	if (!open) return null;
-
-	function handleBackdropClick(e: ReactMouseEvent<HTMLDivElement>) {
-		if (e.target === e.currentTarget) onClose();
-	}
-
-	// Group filtered items in original order; each group keeps insertion order
-	const groups: { name: string; items: CommandPaletteItem[] }[] = [];
-	for (const item of filtered) {
-		let g = groups.find((x) => x.name === item.group);
-		if (!g) {
-			g = { name: item.group, items: [] };
-			groups.push(g);
-		}
-		g.items.push(item);
-	}
 
 	// Flat-index counter for keyboard navigation across groups
 	let flatIdx = 0;
 
 	return (
 		<DSPortal>
-			{/* biome-ignore lint/a11y/useKeyWithClickEvents: backdrop click is mouse-only UX; keyboard close is via the document Escape handler installed above on `document` */}
 			<div
 				className="ds-atom-modal-backdrop"
 				style={{ alignItems: "flex-start", paddingTop: "15vh" }}
-				onClick={handleBackdropClick}
+				{...backdrop}
 			>
 				<div
 					ref={composedPanelRef}
@@ -255,7 +252,11 @@ export function CommandPalette({
 													item.onSelect();
 													onClose();
 												}}
-												onMouseEnter={() => setActiveIndex(myIndex)}
+												// Focus stays in the search field; Tab should not walk the results.
+												tabIndex={-1}
+												// Move, not enter: scrolling with the arrow keys slides rows under a
+												// resting pointer, which stole the highlight.
+												onMouseMove={() => setActiveIndex(myIndex)}
 											>
 												{item.icon ? (
 													<span className="ds-atom-cmd-item-icon">{item.icon}</span>
@@ -263,7 +264,9 @@ export function CommandPalette({
 												<span className="ds-atom-cmd-item-label">{item.label}</span>
 												{item.shortcut ? (
 													<span className="ds-atom-cmd-item-shortcut">
-														<Kbd size="sm">{item.shortcut}</Kbd>
+														<Kbd size="sm" hint>
+															{item.shortcut}
+														</Kbd>
 													</span>
 												) : null}
 											</button>

@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { CSSProperties, FC } from "react";
 
 // Every token from Plan 01's index.css regen, grouped into 10 visible sections.

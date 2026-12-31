@@ -6,6 +6,10 @@ test-results/
 playwright-report/
 storybook-static/
 
+# Left by a capture command that no longer exists. The tracked screenshots are in
+# tests/visual/storybook.spec.ts-snapshots/.
+tests/visual-baselines/
+
 # npm pack output. Plans 01-06, 01-08 and 01-21 all pack the package to measure
 # or publish it, and an untracked tarball trips the tracked-clean gate that opens
 # every plan in this phase — it reads as a human session having left work behind.

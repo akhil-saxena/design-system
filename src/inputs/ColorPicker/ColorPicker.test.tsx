@@ -236,3 +236,101 @@ describe("ColorPicker — controlled contract", () => {
 		expect(hexField.value).toBe("#00f");
 	});
 });
+
+describe("ColorPicker — controlled round trip", () => {
+	function Accepting({ start, spy }: { start: string; spy?: (c: string) => void }) {
+		const [color, setColor] = useState(start);
+		return (
+			<ColorPicker
+				value={color}
+				onChange={(next) => {
+					spy?.(next);
+					setColor(next);
+				}}
+			/>
+		);
+	}
+	const opacityBar = (container: HTMLElement) =>
+		container.querySelector(".ds-atom-colorpicker-opacitybar") as HTMLElement;
+
+	it("keeps emitting a valid colour as opacity changes more than once", () => {
+		const spy = vi.fn();
+		const { container } = render(<Accepting start="#ff0000" spy={spy} />);
+		fireEvent.keyDown(opacityBar(container), { key: "ArrowLeft" });
+		fireEvent.keyDown(opacityBar(container), { key: "ArrowLeft" });
+		fireEvent.keyDown(opacityBar(container), { key: "PageDown" });
+
+		for (const [emitted] of spy.mock.calls) {
+			expect(emitted).toMatch(/^#[0-9a-f]{6}([0-9a-f]{2})?$/);
+		}
+		expect(spy.mock.calls.at(-1)?.[0].slice(0, 7)).toBe("#ff0000");
+	});
+
+	it("returns to a 6-digit colour at full opacity", () => {
+		const spy = vi.fn();
+		const { container } = render(<Accepting start="#ff0000" spy={spy} />);
+		fireEvent.keyDown(opacityBar(container), { key: "ArrowLeft" });
+		fireEvent.keyDown(opacityBar(container), { key: "End" });
+		expect(spy.mock.calls.at(-1)?.[0]).toBe("#ff0000");
+	});
+
+	it("reads the opacity carried by an 8-digit value", () => {
+		const { container } = render(<ColorPicker value="#ff000080" onChange={() => {}} />);
+		expect(opacityBar(container)).toHaveAttribute("aria-valuenow", "50");
+	});
+
+	it("lets a full hex be typed through a shorthand", () => {
+		render(<Accepting start="#ff0000" />);
+		const hexField = screen.getByLabelText(/hex/i) as HTMLInputElement;
+		for (const typed of ["#00f", "#00ff", "#00ff0", "#00ff00"]) {
+			fireEvent.change(hexField, { target: { value: typed } });
+			expect(hexField.value).toBe(typed);
+		}
+	});
+
+	it("accepts a shorthand value without breaking the canvas", () => {
+		const { container } = render(<ColorPicker value="#f00" onChange={() => {}} />);
+		expect(container.innerHTML).not.toContain("NaN");
+	});
+});
+
+describe("ColorPicker — layout and selection", () => {
+	it("lays ten presets out as two even rows, and up to eight as one", () => {
+		const grid = (presets?: string[]) => {
+			const { container, unmount } = render(<ColorPicker presets={presets} />);
+			const columns = container.querySelector(".ds-atom-colorpicker-swatch")?.parentElement?.style
+				.gridTemplateColumns;
+			unmount();
+			return columns;
+		};
+		expect(grid()).toBe("repeat(5, 1fr)");
+		expect(grid(["#111111", "#222222", "#333333"])).toBe("repeat(3, 1fr)");
+		expect(grid(Array.from({ length: 12 }, (_, i) => `#0000${(i + 16).toString(16)}`))).toBe(
+			"repeat(6, 1fr)",
+		);
+	});
+
+	it("shows a preset as selected however its hex is written", () => {
+		render(<ColorPicker value="#ff0000" onChange={() => {}} presets={["#F00", "#00FF00"]} />);
+		const red = screen.getByRole("button", { name: "Color #F00" });
+		expect(red).toHaveAttribute("aria-pressed", "true");
+		expect(red.style.border).toContain("2.5px");
+	});
+
+	it("keeps the bar thumbs inside their tracks at both ends", () => {
+		const { container } = render(<ColorPicker value="#ff000000" onChange={() => {}} />);
+		const thumb = (cls: string) =>
+			container.querySelector<HTMLElement>(`.${cls} .ds-atom-colorpicker-thumb`)?.style.left;
+		// Opacity 0: half a thumb in from the left edge. Hue 0 likewise.
+		expect(thumb("ds-atom-colorpicker-opacitybar")).toBe("calc(0% + 7.00px)");
+		expect(thumb("ds-atom-colorpicker-huebar")).toBe("calc(0% + 7.00px)");
+	});
+
+	it("states both values of the canvas for a screen reader", () => {
+		render(<ColorPicker value="#ff0000" onChange={() => {}} />);
+		expect(screen.getByRole("slider", { name: "Saturation and brightness" })).toHaveAttribute(
+			"aria-valuetext",
+			"Saturation 100%, brightness 100%",
+		);
+	});
+});

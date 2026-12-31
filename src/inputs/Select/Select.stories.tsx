@@ -1,198 +1,228 @@
-import type { Meta, StoryObj } from "@storybook/react";
-import { useState } from "react";
-import { Select, type SelectOption } from ".";
-const SRC = {
-	Default: `const [value, setValue] = useState(null);
-return (
-  <Select
-    value={value}
-    onChange={setValue}
-    options={STATUS_OPTIONS}
-    placeholder="Choose status"
-  />
-);`,
-	WithDots: `const [value, setValue] = useState("applied");
-return (
-  <Select value={value} onChange={setValue} options={STATUS_OPTIONS} placeholder="Choose status" />
-);`,
-	Searchable: `const [value, setValue] = useState(null);
-return (
-  <Select value={value} onChange={setValue} options={STATUS_OPTIONS} placeholder="Search status…" searchable />
-);`,
-	NonSearchable: `const [value, setValue] = useState(null);
-return (
-  <Select
-    value={value}
-    onChange={setValue}
-    options={[
-      { value: "low", label: "Low" },
-      { value: "medium", label: "Medium" },
-      { value: "high", label: "High" },
-      { value: "urgent", label: "Urgent" },
-    ]}
-    placeholder="Pick priority"
-    searchable={false}
-  />
-);`,
-	NoResults: `const [value, setValue] = useState(null);
-return (
-  <Select value={value} onChange={setValue} options={STATUS_OPTIONS} placeholder="Type 'zzz' to see empty state" />
-);`,
-	Disabled: `const [value, setValue] = useState(null);
-return (
-  <Select value={value} onChange={setValue} options={STATUS_OPTIONS} placeholder="Disabled select" disabled />
-);`,
-	Playground: `const [value, setValue] = useState(null);
-return (
-  <Select value={value} onChange={setValue} options={STATUS_OPTIONS} placeholder="Playground" />
-);`,
-	DarkMode: `const [value, setValue] = useState("interview");
-return (
-  <Select value={value} onChange={setValue} options={STATUS_OPTIONS} placeholder="Choose status" />
-);`,
-};
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useEffect, useState } from "react";
+import { Select, type SelectOption, type SelectProps } from ".";
 
+// Dots use the status tokens, so they follow the theme and the brand.
 const STATUS_OPTIONS: SelectOption[] = [
-	{ value: "new", label: "New", dotColor: "#9ca3af" },
+	{ value: "new", label: "New", dotColor: "var(--ink-4)" },
 	{ value: "active", label: "Active", dotColor: "var(--amber)" },
-	{ value: "review", label: "Review", dotColor: "#3b82f6" },
-	{ value: "approved", label: "Approved", dotColor: "#10b981" },
-	{ value: "archived", label: "Archived", dotColor: "#ef4444" },
+	{ value: "review", label: "Review", dotColor: "var(--blue)" },
+	{ value: "approved", label: "Approved", dotColor: "var(--green)" },
+	{ value: "archived", label: "Archived", dotColor: "var(--red)" },
 ];
-
 const PRIORITY_OPTIONS: SelectOption[] = [
 	{ value: "low", label: "Low" },
 	{ value: "medium", label: "Medium" },
 	{ value: "high", label: "High" },
 	{ value: "urgent", label: "Urgent" },
 ];
+const COUNTRY_OPTIONS: SelectOption[] = [
+	"Argentina",
+	"Australia",
+	"Brazil",
+	"Canada",
+	"Denmark",
+	"Egypt",
+	"France",
+	"Germany",
+	"India",
+	"Japan",
+	"Kenya",
+	"Mexico",
+	"Netherlands",
+	"Norway",
+	"Portugal",
+	"Spain",
+	"Sweden",
+	"United Kingdom of Great Britain and Northern Ireland",
+	"United States",
+].map((label) => ({ value: label.toLowerCase(), label }));
 
-function ControlledSelect({
-	options = STATUS_OPTIONS,
-	initialValue = null,
-	placeholder,
-	searchable,
-	disabled,
-}: {
-	options?: SelectOption[];
-	initialValue?: string | null;
-	placeholder?: string;
-	searchable?: boolean;
-	disabled?: boolean;
-}) {
-	const [value, setValue] = useState<string | null>(initialValue);
+/** Holds the value, so every story is a working select and every control applies. */
+function Stateful({ value: initial, onChange, ...props }: SelectProps) {
+	const [value, setValue] = useState<string | null>(initial);
+	useEffect(() => setValue(initial), [initial]);
 	return (
-		<div style={{ maxWidth: 240, width: "100%" }}>
+		<div style={{ width: 260 }}>
 			<Select
+				{...props}
 				value={value}
-				onChange={setValue}
-				options={options}
-				placeholder={placeholder}
-				searchable={searchable}
-				disabled={disabled}
+				onChange={(next) => {
+					setValue(next);
+					onChange?.(next);
+				}}
 			/>
 		</div>
 	);
 }
+
+const story = (text: string) => ({ docs: { description: { story: text } } });
 
 const meta: Meta<typeof Select> = {
 	title: "Inputs/Select",
 	component: Select,
 	tags: ["autodocs"],
 	parameters: {
-		layout: "padded",
+		layout: "centered",
 		docs: {
 			description: {
 				component:
-					"Single-select dropdown composed on top of an internal dropdown helper; supports grouped options, search filter, and placeholder.",
+					"Picks one option from a list. The trigger opens a panel with a search field and the options; arrow keys, Home, End, typing and Enter all work, and Escape closes it. It is controlled: pass `value` and `onChange`. It takes `label`, `hint` and `errorMessage` like the other fields, and fills the width of its container.",
 			},
 		},
 	},
+	args: {
+		value: null,
+		options: STATUS_OPTIONS,
+		placeholder: "Choose status",
+		searchable: true,
+		tone: "default",
+		size: "md",
+		disabled: false,
+		loading: false,
+		error: false,
+	},
 	argTypes: {
 		value: {
-			control: false,
-			description: "Controlled selected option value; pass null for no selection.",
+			control: "select",
+			options: [null, ...STATUS_OPTIONS.map((o) => o.value)],
+			description: "The selected option's value, or `null` for none.",
 		},
-		onChange: {
+		onChange: { control: false, description: "Called with the value of the option chosen." },
+		options: {
 			control: false,
-			description: "Called with the value string of the selected option.",
+			description:
+				"The options: `value`, `label`, and an optional `dotColor` shown before the label.",
 		},
-		options: { control: false, description: "Full list of options rendered in the dropdown." },
 		placeholder: {
 			control: "text",
-			description: "Placeholder text shown in the trigger when no option is selected.",
+			description: "Shown in the trigger while nothing is selected.",
+		},
+		label: { control: "text", description: "Label above the trigger, wired to it." },
+		hint: { control: "text", description: "Help text under the trigger, announced with it." },
+		error: { control: "boolean", description: "Marks the select invalid and outlines it in red." },
+		errorMessage: {
+			control: "text",
+			description: "Error text under the trigger. Setting it also marks the select invalid.",
 		},
 		searchable: {
 			control: "boolean",
-			description: "When true, renders a search input at the top of the dropdown.",
+			description: "Shows a search field at the top of the panel that filters the options.",
 		},
-		disabled: {
+		tone: {
+			control: "inline-radio",
+			options: ["default", "solid"],
+			description: "`default` is a bordered field; `solid` is an ink fill for filter bars.",
+		},
+		size: {
+			control: "inline-radio",
+			options: ["sm", "md"],
+			description: "`md` is 36px, the height of a text field; `sm` is 28px for dense rows.",
+		},
+		disabled: { control: "boolean", description: "Dims the trigger and stops it opening." },
+		loading: {
 			control: "boolean",
-			description: "When true, disables the trigger and prevents interaction.",
+			description: "Shows a loading row in the panel in place of the options.",
 		},
-		className: { control: false },
-		style: { control: false },
+		loadingText: { control: "text", description: "The text of the loading row." },
+		ariaLabel: {
+			control: "text",
+			description: "Accessible name, when there is no visible `label`.",
+		},
+		ariaLabelledBy: {
+			control: false,
+			description: "Id of a label element the page already renders.",
+		},
+		className: { control: false, description: "Class name added to the trigger button." },
+		style: { control: false, description: "Inline styles for the trigger button." },
 	},
+	render: (args) => <Stateful {...args} />,
 };
-
 export default meta;
 type Story = StoryObj<typeof Select>;
 
 export const Default: Story = {
-	parameters: { docs: { source: { code: SRC.Default } } },
-	render: () => <ControlledSelect placeholder="Choose status" />,
+	parameters: story("Nothing selected. Open it, or use the controls to try each prop."),
 };
 
 export const WithDots: Story = {
-	parameters: { docs: { source: { code: SRC.WithDots } } },
-	render: () => <ControlledSelect initialValue="active" placeholder="Choose status" />,
+	args: { value: "active" },
+	parameters: story(
+		"An option's `dotColor` shows before its label, in the list and in the trigger.",
+	),
 };
 
-export const Searchable: Story = {
-	parameters: { docs: { source: { code: SRC.Searchable } } },
-	render: () => <ControlledSelect placeholder="Search status…" searchable />,
+export const WithLabelAndHint: Story = {
+	args: { label: "Status", hint: "Shown to everyone on the project." },
+	parameters: story("`label` and `hint`, wired to the trigger."),
+};
+
+export const WithError: Story = {
+	args: { label: "Status", errorMessage: "Choose a status to continue." },
+	parameters: story("`errorMessage` outlines the trigger in red and explains what is needed."),
 };
 
 export const NonSearchable: Story = {
-	parameters: { docs: { source: { code: SRC.NonSearchable } } },
-	render: () => (
-		<ControlledSelect options={PRIORITY_OPTIONS} placeholder="Pick priority" searchable={false} />
+	args: { options: PRIORITY_OPTIONS, placeholder: "Pick priority", searchable: false },
+	argTypes: { value: { options: [null, ...PRIORITY_OPTIONS.map((o) => o.value)] } },
+	parameters: story(
+		"`searchable={false}` for a short list. Typing still jumps to a matching option.",
 	),
+};
+
+export const LongList: Story = {
+	args: {
+		options: COUNTRY_OPTIONS,
+		placeholder: "Choose country",
+		value: "united kingdom of great britain and northern ireland",
+		label: "Country",
+	},
+	argTypes: { value: { control: false } },
+	parameters: story(
+		"A long list scrolls inside the panel and the search field stays in place. A label too long for the trigger ends in an ellipsis.",
+	),
+};
+
+export const Sizes: Story = {
+	parameters: story("`md` matches a text field; `sm` is for dense filter rows."),
+	render: (args) => (
+		<div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+			<Stateful {...args} size="md" value="active" />
+			<Stateful {...args} size="sm" value="active" />
+		</div>
+	),
+};
+
+export const Solid: Story = {
+	args: { tone: "solid", size: "sm", value: "review" },
+	parameters: story('`tone="solid"` for a filter bar, where the control should read as applied.'),
+};
+
+export const Loading: Story = {
+	args: { loading: true, placeholder: "Open to see the loading row" },
+	parameters: story("`loading` replaces the options with a loading row while they are fetched."),
 };
 
 export const NoResults: Story = {
 	name: "No results (search)",
-	parameters: { docs: { source: { code: SRC.NoResults } } },
-	render: () => <ControlledSelect placeholder="Type 'zzz' to see empty state" />,
+	args: { placeholder: "Open and type “zzz”" },
+	parameters: story("A search that matches nothing shows an empty row."),
 };
 
 export const Disabled: Story = {
-	parameters: { docs: { source: { code: SRC.Disabled } } },
-	render: () => <ControlledSelect placeholder="Disabled select" disabled />,
-};
-
-export const Playground: Story = {
-	parameters: { docs: { source: { code: SRC.Playground } } },
-	render: () => <ControlledSelect placeholder="Playground" />,
+	args: { disabled: true, value: "approved" },
+	parameters: story("Disabled: dimmed, and it does not open."),
 };
 
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
-	parameters: { docs: { source: { code: SRC.DarkMode } } },
+	args: { value: "review" },
+	parameters: story("On a dark surface."),
 	decorators: [
 		(Story) => (
-			<div
-				style={{
-					background: "var(--cream-2)",
-					padding: 16,
-					borderRadius: 8,
-					overflowX: "auto",
-					minWidth: 0,
-				}}
-			>
+			<div style={{ background: "var(--cream-2)", padding: 16, borderRadius: 8 }}>
 				<Story />
 			</div>
 		),
 	],
-	render: () => <ControlledSelect initialValue="review" placeholder="Choose status" />,
 };

@@ -1,6 +1,5 @@
 import {
 	type CSSProperties,
-	type MouseEvent as ReactMouseEvent,
 	type ReactNode,
 	type Ref,
 	type RefObject,
@@ -9,6 +8,7 @@ import {
 	useState,
 } from "react";
 import { DSPortal } from "../../_internals/DSPortal";
+import { useBackdropPress } from "../../_internals/useBackdropPress";
 import { useComposedRefs } from "../../hooks/useComposedRefs";
 import { useDismiss } from "../../hooks/useDismiss";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
@@ -32,6 +32,8 @@ export interface ModalProps {
 	onClose: () => void;
 	/** Heading rendered in the modal header; auto-wired to `aria-labelledby`. */
 	title?: ReactNode;
+	/** Name for screen readers when there is no visible `title`. */
+	ariaLabel?: string;
 	/** Short description rendered above children; auto-wired to `aria-describedby`. */
 	description?: string;
 	/** Content for the footer slot (typically action buttons). */
@@ -119,6 +121,7 @@ export function Modal({
 	open,
 	onClose,
 	title,
+	ariaLabel,
 	description,
 	footer,
 	children,
@@ -148,13 +151,14 @@ export function Modal({
 	// Background must not scroll behind a modal surface.
 	useScrollLock(open);
 
+	// Keyed on `panel`, not just `open`: in the default portaled mode the children do
+	// not exist in the commit where `open` turns true, so the ref was still null and
+	// the request was dropped. The ref is read inside the timeout for the same reason.
 	useEffect(() => {
-		if (!open) return;
-		if (initialFocus?.current) {
-			const id = window.setTimeout(() => initialFocus.current?.focus(), 0);
-			return () => window.clearTimeout(id);
-		}
-	}, [open, initialFocus]);
+		if (!open || !panel || !initialFocus) return;
+		const id = window.setTimeout(() => initialFocus.current?.focus(), 0);
+		return () => window.clearTimeout(id);
+	}, [open, panel, initialFocus]);
 
 	// Escape closes only the *topmost* layer — see useDismiss. Each overlay
 	// previously installed its own document listener, so one press closed every
@@ -168,25 +172,23 @@ export function Modal({
 	// effect does not re-register on every render.
 	useDismiss(open, closable ? onClose : IGNORE_DISMISS);
 
-	if (!open) return null;
+	// `closable` gates before `closeOnBackdropClick`, so the two props cannot
+	// disagree into a dismissable trap.
+	const backdrop = useBackdropPress(() => {
+		if (closable && closeOnBackdropClick) onClose();
+	});
 
-	function handleBackdropClick(e: ReactMouseEvent<HTMLDivElement>) {
-		// `closable` gates before `closeOnBackdropClick`, so the two props cannot
-		// disagree into a dismissable trap.
-		if (e.target === e.currentTarget && closable && closeOnBackdropClick) {
-			onClose();
-		}
-	}
+	if (!open) return null;
 
 	return (
 		<DSPortal inline={inline}>
-			{/* biome-ignore lint/a11y/useKeyWithClickEvents: backdrop click is mouse-only UX; keyboard close is via the document Escape handler installed above on `document` (handles all focus contexts, including the panel) */}
-			<div className="ds-atom-modal-backdrop" onClick={handleBackdropClick}>
+			<div className="ds-atom-modal-backdrop" {...backdrop}>
 				<div
 					ref={composedPanelRef}
 					className={`ds-atom-modal${className ? ` ${className}` : ""}`}
 					role={role}
 					aria-modal="true"
+					aria-label={titleId ? undefined : ariaLabel}
 					aria-labelledby={titleId}
 					aria-describedby={descId}
 					style={style}

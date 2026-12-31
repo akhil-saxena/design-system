@@ -7,10 +7,12 @@ import {
 	type DragStartEvent,
 	KeyboardSensor,
 	type KeyboardSensorProps,
-	PointerSensor,
+	MouseSensor,
 	type ScreenReaderInstructions,
+	TouchSensor,
 	type UniqueIdentifier,
 	closestCenter,
+	useDroppable,
 	useSensor,
 	useSensors,
 } from "@dnd-kit/core";
@@ -22,7 +24,15 @@ import {
 	verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { type ReactNode, createContext, useCallback, useContext, useMemo, useState } from "react";
+import {
+	type ReactNode,
+	createContext,
+	useCallback,
+	useContext,
+	useId,
+	useMemo,
+	useState,
+} from "react";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -217,6 +227,13 @@ const noop = () => {};
  */
 const POINTER_ACTIVATION = { distance: 4 } as const;
 
+/**
+ * Touch is separate from the mouse because a finger also scrolls. With one pointer
+ * sensor for both, the browser took the gesture as a scroll and cancelled every drag.
+ * Press and hold picks an item up; a swipe that starts sooner still scrolls the page.
+ */
+const TOUCH_ACTIVATION = { delay: 200, tolerance: 8 } as const;
+
 class FocusScopedKeyboardSensor extends KeyboardSensor {
 	constructor(props: KeyboardSensorProps) {
 		// Wrapped BEFORE `super` so dnd-kit's own drop (Space) and cancel (Escape)
@@ -320,7 +337,8 @@ export function SortableDndContext({
 	const [activeId, setActiveId] = useState<UniqueIdentifier | null>(null);
 
 	const sensors = useSensors(
-		useSensor(PointerSensor, { activationConstraint: POINTER_ACTIVATION }),
+		useSensor(MouseSensor, { activationConstraint: POINTER_ACTIVATION }),
+		useSensor(TouchSensor, { activationConstraint: TOUCH_ACTIVATION }),
 		useSensor(FocusScopedKeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
 	);
 
@@ -338,7 +356,10 @@ export function SortableDndContext({
 			setActiveId(null);
 			if (!over || active.id === over.id) return;
 			const activeListId = active.data.current?.sortable?.containerId as string | undefined;
-			const overListId = over.data.current?.sortable?.containerId as string | undefined;
+			// Dropped on an item, the list is that item's container. Dropped on an empty
+			// list, the list itself is the target and names itself.
+			const overListId = (over.data.current?.sortable?.containerId ??
+				over.data.current?.emptyListId) as string | undefined;
 			onMove(active.id, over.id, activeListId, overListId);
 		},
 		[onMove],
@@ -353,6 +374,7 @@ export function SortableDndContext({
 				onDragStart={handleDragStart}
 				onDragOver={handleDragOver}
 				onDragEnd={handleDragEnd}
+				onDragCancel={() => setActiveId(null)}
 			>
 				{children}
 				<DragOverlay dropAnimation={reducedMotion ? null : undefined}>
@@ -388,13 +410,15 @@ export function Sortable({
 	const reducedMotion = useReducedMotion();
 	const hasParentDnd = useContext(SortableDndCtx);
 	const accessibility = useDndAccessibility(announcements, screenReaderInstructions);
+	const fallbackListId = useId();
 
 	// overId is only tracked when this Sortable owns its DndContext (standalone mode).
 	// In cross-list mode (hasParentDnd=true), the parent SortableDndContext drives state.
 	const [activeId, setActiveId] = useState<UniqueIdentifier | null>(null);
 
 	const sensors = useSensors(
-		useSensor(PointerSensor, { activationConstraint: POINTER_ACTIVATION }),
+		useSensor(MouseSensor, { activationConstraint: POINTER_ACTIVATION }),
+		useSensor(TouchSensor, { activationConstraint: TOUCH_ACTIVATION }),
 		useSensor(FocusScopedKeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
 	);
 
@@ -418,12 +442,24 @@ export function Sortable({
 		[items, onReorder],
 	);
 
+	// An empty list has no item to drop on, so the list itself becomes the target.
+	// Only while empty: with items present it would compete with them for the drop.
+	const { setNodeRef: setEmptyDropRef } = useDroppable({
+		id: `ds-sortable-empty:${id ?? fallbackListId}`,
+		data: { emptyListId: id },
+		disabled: !hasParentDnd || items.length > 0,
+	});
+
 	const activeItem = items.find((item) => item.id === activeId);
 	const activeIndex = activeItem ? items.indexOf(activeItem) : -1;
 
 	const listContent = (
-		<SortableContext items={items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
+		// `id` has to reach SortableContext: it becomes each item's `containerId`, which is
+		// what onMove reports. Without it dnd-kit invented "Sortable-0", so a consumer
+		// comparing against their own "todo" never matched and no cross-list move worked.
+		<SortableContext id={id} items={items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
 			<ul
+				ref={hasParentDnd ? setEmptyDropRef : undefined}
 				className={`ds-atom-sortable${className ? ` ${className}` : ""}`}
 				style={style}
 				data-list-id={id}
@@ -457,6 +493,7 @@ export function Sortable({
 			onDragStart={handleDragStart}
 			onDragOver={handleDragOver}
 			onDragEnd={handleDragEnd}
+			onDragCancel={() => setActiveId(null)}
 		>
 			{listContent}
 			<DragOverlay dropAnimation={reducedMotion ? null : undefined}>

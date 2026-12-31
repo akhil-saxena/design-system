@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { Carousel, type CarouselSlide } from ".";
 import { storyImage } from "../../_internals/storyImage";
@@ -20,15 +20,19 @@ const meta: Meta<typeof Carousel> = {
 		showDots: { control: "boolean", description: "Show dot indicator navigation." },
 		autoPlayInterval: {
 			control: "number",
-			description: "Auto-advance interval in ms. 0 = disabled.",
+			description:
+				"Milliseconds between automatic advances; 0 turns it off. While it is on the carousel shows a stop/start button, and it pauses on hover and focus. It never starts when the user prefers reduced motion.",
 		},
 		defaultIndex: { control: "number", description: "Initial slide index (uncontrolled)." },
-		index: { control: false },
-		onIndexChange: { control: false },
-		slides: { control: false },
-		ariaLabel: { control: "text" },
-		className: { control: false },
-		style: { control: false },
+		index: { control: false, description: "The current slide, when controlled." },
+		onIndexChange: { control: false, description: "Called with the new slide index." },
+		slides: {
+			control: false,
+			description: "The slides: `id`, `content`, and an optional `ariaLabel` for the slide.",
+		},
+		ariaLabel: { control: "text", description: "Accessible name for the carousel. Required." },
+		className: { control: false, description: "Class name added to the root `<section>`." },
+		style: { control: false, description: "Inline styles for the root `<section>`." },
 	},
 };
 export default meta;

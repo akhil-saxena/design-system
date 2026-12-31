@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Archive, FileText, Save, Trash2, X } from "lucide-react";
 import { SplitButton, type SplitButtonProps } from ".";
 const SRC = {
@@ -74,7 +74,7 @@ const meta: Meta<typeof SplitButton> = {
 			options: ["sm", "md", "lg"],
 			description: "Size token applied to the primary face and chevron button.",
 		},
-		className: { control: false },
+		className: { control: false, description: "Extra class on the root element." },
 	},
 };
 export default meta;
@@ -208,7 +208,7 @@ export const Sizes: Story = {
 		},
 	},
 	render: () => (
-		<div style={{ padding: 80, display: "flex", gap: 16, alignItems: "center" }}>
+		<div style={{ padding: 80, display: "flex", flexWrap: "wrap", gap: 16, alignItems: "center" }}>
 			<SplitButton actions={baseActions} size="sm" />
 			<SplitButton actions={baseActions} size="md" />
 			<SplitButton actions={baseActions} size="lg" />

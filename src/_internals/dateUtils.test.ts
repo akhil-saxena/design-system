@@ -58,3 +58,19 @@ describe("dateUtils", () => {
 		expect(formatYYYYMMDD(new Date(2026, 11, 31))).toBe("2026-12-31");
 	});
 });
+
+describe("addMonths at the end of a month", () => {
+	it("stops on the last day of a shorter month instead of spilling into the next", () => {
+		expect(formatYYYYMMDD(addMonths(new Date(2026, 0, 31), 1))).toBe("2026-02-28");
+		expect(formatYYYYMMDD(addMonths(new Date(2028, 0, 31), 1))).toBe("2028-02-29");
+		expect(formatYYYYMMDD(addMonths(new Date(2026, 2, 31), -1))).toBe("2026-02-28");
+	});
+
+	it("moves a leap day to 28 February a year on", () => {
+		expect(formatYYYYMMDD(addMonths(new Date(2028, 1, 29), 12))).toBe("2029-02-28");
+	});
+
+	it("keeps the day when the target month has it", () => {
+		expect(formatYYYYMMDD(addMonths(new Date(2026, 0, 15), 1))).toBe("2026-02-15");
+	});
+});

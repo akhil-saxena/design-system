@@ -50,6 +50,14 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
 	{ label, icon, variant = "ghost", size = "md", loading, disabled, className, ...rest },
 	ref,
 ) {
+	// The type makes `label` required, but an empty string satisfies it and still
+	// leaves the control with no name.
+	if (process.env.NODE_ENV !== "production" && !label?.trim()) {
+		console.warn(
+			'IconButton: `label` is empty, so the button has no accessible name. Describe what it does, for example "Close".',
+		);
+	}
+
 	return (
 		<button
 			ref={ref}
