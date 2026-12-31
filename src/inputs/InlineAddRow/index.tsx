@@ -7,7 +7,7 @@ export interface InlineAddRowProps {
 	placeholder?: string;
 	/** Called with the trimmed text when the user presses Enter. */
 	onSave: (value: string) => void;
-	/** Keyboard hint shown at the right edge of the open field. */
+	/** Keyboard hint shown at the right edge of the open field. Hidden on touch devices. */
 	kbdHint?: string;
 	/** Most characters the field accepts. */
 	maxLength?: number;

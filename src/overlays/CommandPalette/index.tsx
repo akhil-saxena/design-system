@@ -30,7 +30,7 @@ export interface CommandPaletteItem {
 	group: string;
 	/** Optional ReactNode icon (16–18px recommended). */
 	icon?: ReactNode;
-	/** Optional keyboard shortcut hint, rendered as a Kbd chip. */
+	/** Optional keyboard shortcut hint, rendered as a Kbd chip. Hidden on touch devices. */
 	shortcut?: string;
 	/** Fires when the item is selected (Enter on active row, or click). */
 	onSelect: () => void;
@@ -264,7 +264,9 @@ export function CommandPalette({
 												<span className="ds-atom-cmd-item-label">{item.label}</span>
 												{item.shortcut ? (
 													<span className="ds-atom-cmd-item-shortcut">
-														<Kbd size="sm">{item.shortcut}</Kbd>
+														<Kbd size="sm" hint>
+															{item.shortcut}
+														</Kbd>
 													</span>
 												) : null}
 											</button>

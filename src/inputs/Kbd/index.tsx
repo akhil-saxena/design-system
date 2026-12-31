@@ -5,6 +5,12 @@ export type KbdSize = "sm" | "md";
 export interface KbdProps extends HTMLAttributes<HTMLElement> {
 	/** Size variant. "sm" for inline hints (9.5px); "md" default (11px). */
 	size?: KbdSize;
+	/**
+	 * Marks the key as a shortcut hint, which is hidden on touch devices, where there
+	 * is no keyboard to press it on. Leave it off when the text is needed to read the
+	 * sentence around it.
+	 */
+	hint?: boolean;
 }
 
 const baseStyle: CSSProperties = {
@@ -25,13 +31,14 @@ const sizeStyles: Record<KbdSize, CSSProperties> = {
 };
 
 export const Kbd = forwardRef<HTMLElement, KbdProps>(function Kbd(
-	{ size = "md", children, style, className, ...rest },
+	{ size = "md", hint = false, children, style, className, ...rest },
 	ref,
 ) {
 	return (
 		<kbd
 			ref={ref}
 			className={`ds-atom-kbd${className ? ` ${className}` : ""}`}
+			data-hint={hint || undefined}
 			style={{ ...baseStyle, ...sizeStyles[size], ...style }}
 			{...rest}
 		>

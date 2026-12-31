@@ -9,7 +9,7 @@ import { InlineAddRow, type InlineAddRowProps } from "./index";
 function WithList({ onSave, ...props }: InlineAddRowProps) {
 	const [items, setItems] = useState<string[]>([]);
 	return (
-		<div style={{ width: 360, display: "grid", gap: 8 }}>
+		<div style={{ width: 360, maxWidth: "calc(100vw - 64px)", display: "grid", gap: 8 }}>
 			{items.map((item) => (
 				<div
 					key={item}

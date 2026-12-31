@@ -10,7 +10,7 @@ function Stateful({ onSelect, onError, errorMessage, ...props }: FileInputProps)
 	const [picked, setPicked] = useState<File[]>([]);
 	const [rejected, setRejected] = useState<string | null>(null);
 	return (
-		<div style={{ width: 420 }}>
+		<div style={{ width: 420, maxWidth: "calc(100vw - 64px)" }}>
 			<FileInput
 				{...props}
 				errorMessage={errorMessage ?? rejected ?? undefined}

@@ -7,14 +7,16 @@ const config: StorybookConfig = {
 			name: "@storybook/addon-essentials",
 			options: {
 				backgrounds: true, // keep toolbar button always mounted
+				measure: false,
+				outline: false,
 			},
 		},
-		// Runs axe-core against the rendered story and surfaces violations in an
-		// "Accessibility" panel. The same rules run headlessly over every story via
-		// .storybook/test-runner.ts, so a regression fails `npm run test:a11y`
-		// rather than waiting to be noticed in the UI.
-		"@storybook/addon-a11y",
+		// The Accessibility panel, in local development only: it adds about 340 KB
+		// (compressed) to every page. The published build does without it, and the same
+		// rules run over every story in CI through .storybook/test-runner.ts.
+		...(process.argv.includes("build") ? [] : ["@storybook/addon-a11y"]),
 	],
+	staticDirs: ["./public"],
 	framework: { name: "@storybook/react-vite", options: {} },
 	docs: { autodocs: "tag" },
 	typescript: { check: false, reactDocgen: "react-docgen-typescript" },

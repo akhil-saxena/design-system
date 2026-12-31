@@ -144,8 +144,8 @@ export const AllPlacements: Story = {
 			style={{
 				display: "grid",
 				gridTemplateColumns: "repeat(2, 1fr)",
-				gap: 80,
-				padding: 80,
+				gap: "clamp(40px, 12vw, 80px)",
+				padding: "clamp(40px, 12vw, 80px)",
 			}}
 		>
 			<AlwaysOpenTooltip content="Top placement" placement="top" />
@@ -246,8 +246,8 @@ export const DarkMode: Story = {
 			style={{
 				display: "grid",
 				gridTemplateColumns: "repeat(2, 1fr)",
-				gap: 80,
-				padding: 80,
+				gap: "clamp(40px, 12vw, 80px)",
+				padding: "clamp(40px, 12vw, 80px)",
 			}}
 		>
 			<AlwaysOpenTooltip content="Top - dark mode" placement="top" />

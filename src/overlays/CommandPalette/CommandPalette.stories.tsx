@@ -24,7 +24,7 @@ useEffect(() => {
 return (
   <>
     <Button variant="secondary" onClick={() => setOpen(true)}>
-      Open Command Palette <Kbd size="sm">⌘K</Kbd>
+      Open Command Palette <Kbd size="sm" hint>⌘K</Kbd>
     </Button>
     <CommandPalette
       open={open}
@@ -162,7 +162,10 @@ function CommandPaletteDemo({
 	return (
 		<>
 			<Button variant="secondary" onClick={() => setOpen(true)}>
-				Open Command Palette <Kbd size="sm">⌘K</Kbd>
+				Open Command Palette{" "}
+				<Kbd size="sm" hint>
+					⌘K
+				</Kbd>
 			</Button>
 			<CommandPalette {...args} open={open} onClose={() => setOpen(false)} items={items} />
 		</>

@@ -376,6 +376,15 @@ fieldset.ds-atom-field {
    shows by itself. It carried neither: a disabled input with an icon or a prefix
    looked exactly like an enabled one, because only the chrome-less inner input was
    :disabled and the border and fill belong to the wrapper. */
+/* A caller's own `kbd` element. Takes no box of its own, and goes on touch. */
+.ds-atom-input-kbd {
+	display: contents;
+}
+@media (pointer: coarse) {
+	.ds-atom-input-kbd {
+		display: none;
+	}
+}
 .ds-atom-input-wrap:has(input:disabled) {
 	opacity: 0.5;
 	cursor: not-allowed;
@@ -5333,6 +5342,7 @@ button.ds-atom-card {
 }
 .ds-atom-calendar-header {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
 	gap: 12px;
@@ -5557,8 +5567,10 @@ button.ds-atom-card {
 	color: var(--ink);
 }
 /* Week view */
+/* Seven columns do not fit a phone, so the week scrolls inside the calendar. */
 .ds-atom-calendar-weekview {
 	padding-top: 8px;
+	overflow-x: auto;
 }
 .ds-atom-calendar-week-row {
 	display: grid;
@@ -6423,11 +6435,9 @@ button.ds-atom-card {
    exists to make them REACHABLE; the query that follows is what makes them
    correct at the narrow end.
 
-   min-width is deliberately NOT set to 0 on the lead. Letting it shrink does not
-   remove the overflow — the anchors inside it do not shrink below their own
-   min-content — it only moves the overflow from the bar to the lead, where it
-   would slide the nav under the toggle instead of past the viewport edge. The gap
-   query is what actually reclaims the pixels. */
+   min-width: 0 on the lead is not enough by itself: the anchors do not shrink below
+   their own min-content, so the nav would slide under the toggle. The phone query
+   below sets it together with a scrolling nav. The gap query reclaims pixels first. */
 .ds-atom-appbar-lead {
 	display: flex;
 	align-items: center;
@@ -6476,6 +6486,29 @@ button.ds-atom-card {
 	}
 	.ds-atom-appbar-nav {
 		gap: 10px;
+	}
+}
+
+/* On a phone a nav that does not fit scrolls sideways inside the bar, and the search
+   field gives up width, so the actions stay on screen. The padding and its matching
+   negative margin leave room for the focus ring, which the scroll box would clip. */
+@media (max-width: 640px) {
+	.ds-atom-appbar-lead {
+		min-width: 0;
+	}
+	.ds-atom-appbar-nav {
+		min-width: 0;
+		overflow-x: auto;
+		scrollbar-width: none;
+		padding: 4px;
+		margin: -4px;
+	}
+	.ds-atom-appbar-actions {
+		flex-shrink: 0;
+	}
+	.ds-atom-appbar .ds-atom-appbar-search {
+		min-width: 0;
+		flex: 0 1 220px;
 	}
 }
 
@@ -7110,6 +7143,13 @@ button.ds-atom-card {
 	border-color: rgba(255, 255, 255, 0.18);
 	color: var(--ink);
 }
+/* A shortcut hint is noise without a keyboard. `!important` because Kbd sets its
+   display inline. A tablet with a trackpad reports a fine pointer and keeps it. */
+@media (pointer: coarse) {
+	.ds-atom-kbd[data-hint] {
+		display: none !important;
+	}
+}
 /* ─── DS atom: RelativeTime ─────────────────────────────────────────
    Inline relative timestamp. Mono font, cursor-default. Token-driven. */
 .ds-atom-relative-time {
@@ -7435,6 +7475,11 @@ button.ds-atom-card {
 	flex-shrink: 0;
 	letter-spacing: 0.04em;
 	white-space: nowrap;
+}
+@media (pointer: coarse) {
+	.ds-atom-inline-add-hint {
+		display: none;
+	}
 }
 /* InlineEditField at rest: text that can be clicked to edit. It had no rule at
    all, so nothing showed it was editable, and with no value and no placeholder it
@@ -8469,6 +8514,12 @@ button.ds-atom-statuspill::after {
    previously had no rule at all — it was a class with nothing behind it. */
 .ds-atom-richtext-hints {
 	transition: opacity 0.15s ease, max-height 0.15s ease;
+}
+/* `!important` because the strip sets its display inline. */
+@media (pointer: coarse) {
+	.ds-atom-richtext-hints {
+		display: none !important;
+	}
 }
 
 /* MiniBar / MiniDonut: the value-driven geometry stays inline; the motion and

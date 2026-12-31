@@ -29,6 +29,7 @@ const DefaultLogo = () => (
 			style={{
 				width: 22,
 				height: 22,
+				flexShrink: 0,
 				borderRadius: 6,
 				// Fixed dark chip, not var(--ink): --ink is a theme-aware *text* token
 				// that becomes #ededed in dark mode, so the amber mark on it dropped to

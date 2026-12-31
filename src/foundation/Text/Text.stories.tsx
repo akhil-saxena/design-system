@@ -107,7 +107,7 @@ export const Leading: Story = {
 		"`leading` sets the line height. `normal` and `relaxed` (the default) are for paragraphs. `tight` and `snug` are the display-heading values, under and just over 1: use them for a single line that must sit close to its neighbours, not for text that wraps.",
 	),
 	render: () => (
-		<div style={{ display: "grid", gridTemplateColumns: "repeat(2, 240px)", gap: 24 }}>
+		<div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 240px))", gap: 24 }}>
 			{(["normal", "relaxed"] as const).map((leading) => (
 				<Text key={leading} leading={leading}>
 					<strong>{leading}</strong> — Long-form copy needs room between its lines to stay readable

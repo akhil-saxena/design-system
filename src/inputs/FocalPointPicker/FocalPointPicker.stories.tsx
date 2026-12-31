@@ -98,7 +98,14 @@ function Demo({
 }: { start?: FocalPoint; width?: number; aspectRatio?: number; label?: string; alt?: string }) {
 	const [value, setValue] = useState<FocalPoint>(start ?? { x: 50, y: 25 });
 	return (
-		<div style={{ display: "grid", gap: 8, width: width ?? 420, maxWidth: "100%" }}>
+		<div
+			style={{
+				display: "grid",
+				gap: 8,
+				width: `min(${width ?? 420}px, 100vw - 32px)`,
+				maxWidth: "100%",
+			}}
+		>
 			<FocalPointPicker
 				label="Crop focus"
 				src={IMAGE}

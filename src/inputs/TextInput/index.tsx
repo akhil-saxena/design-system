@@ -19,7 +19,7 @@ export interface TextInputProps extends Omit<InputHTMLAttributes<HTMLInputElemen
 	prefix?: ReactNode;
 	/** Static text or node rendered after the input (e.g. `".com"`). */
 	suffix?: ReactNode;
-	/** Trailing keyboard-shortcut hint (e.g. `"⌘K"`) styled as a monospace pill. */
+	/** Trailing keyboard-shortcut hint (e.g. `"⌘K"`) styled as a monospace pill. Hidden on touch devices. */
 	kbd?: ReactNode;
 	/**
 	 * Visible label, wired to the input via `htmlFor`/`id`.
@@ -134,9 +134,11 @@ export const TextInput = forwardRef<HTMLInputElement, TextInputProps>(function T
 				    styling inline. */}
 				{kbd ? (
 					typeof kbd === "string" || typeof kbd === "number" ? (
-						<Kbd size="sm">{kbd}</Kbd>
+						<Kbd size="sm" hint>
+							{kbd}
+						</Kbd>
 					) : (
-						kbd
+						<span className="ds-atom-input-kbd">{kbd}</span>
 					)
 				) : null}
 			</div>

@@ -47,9 +47,11 @@ return (
     selectedDate={selected}
     onSelectedDateChange={setSelected} nowOverride={PINNED_NOW} />
 );`,
-	AgendaSlot: `<div style={{ display: "grid", gridTemplateColumns: "1fr 300px", gap: 24 }}>
-  <Calendar events={events} selectedDate={selectedDate} onSelectedDateChange={() => {}} />
-  <div>
+	AgendaSlot: `<div style={{ display: "flex", flexWrap: "wrap", gap: 24 }}>
+  <div style={{ flex: "1 1 480px", minWidth: 0 }}>
+    <Calendar events={events} selectedDate={selectedDate} onSelectedDateChange={() => {}} />
+  </div>
+  <div style={{ flex: "0 1 300px", minWidth: 0 }}>
     <h3>Upcoming</h3>
     <Calendar.Agenda events={events} nowOverride={PINNED_NOW} />
   </div>
@@ -401,10 +403,13 @@ export const DayView: Story = {
 export const AgendaSlot: Story = {
 	name: "Calendar.Agenda slot",
 	parameters: { docs: { source: { code: SRC.AgendaSlot } } },
+	// The agenda sits beside the calendar where there is room, and under it on a phone.
 	render: () => (
-		<div style={{ display: "grid", gridTemplateColumns: "1fr 300px", gap: 24 }}>
-			<Calendar events={BASE_EVENTS} selectedDate={APRIL_2026} onSelectedDateChange={() => {}} />
-			<div>
+		<div style={{ display: "flex", flexWrap: "wrap", gap: 24 }}>
+			<div style={{ flex: "1 1 480px", minWidth: 0 }}>
+				<Calendar events={BASE_EVENTS} selectedDate={APRIL_2026} onSelectedDateChange={() => {}} />
+			</div>
+			<div style={{ flex: "0 1 300px", minWidth: 0 }}>
 				<h3 style={{ margin: "0 0 12px", fontFamily: "var(--font-display)", fontSize: 14 }}>
 					Upcoming
 				</h3>
