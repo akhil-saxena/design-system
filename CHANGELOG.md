@@ -52,6 +52,11 @@ found by reading the components, and each now has a test that fails without the 
 - **`useTableSelection` compared counts, not rows**, so select-all showed checked on a
   page with nothing selected and then cleared instead of selecting. **Behaviour change:**
   `toggleAll` now adds or removes only the ids passed in and keeps the rest.
+- **`DataGrid`'s Export and Archive buttons did nothing.** They were built in with no
+  handler. **Behaviour change:** they are gone; pass your own through `bulkActions`.
+  Also new: `emptyText`, `getRowLabel`, and `sortValue` on a column.
+- **A table column's `width` left out its padding**, so columns rendered 24px wider than
+  asked. **Behaviour change:** `width` is now the whole column.
 - **`DataGrid` swallowed Space** for select-all, its toolbar and pagination buttons.
 - **Releasing a column resize sorted that column.**
 - **`Tabs` in manual mode** could not arrow past the tab next to the selected one.

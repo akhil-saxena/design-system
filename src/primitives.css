@@ -5072,6 +5072,8 @@ fieldset.ds-atom-field {
 	color: var(--ink-2);
 	padding: 8px 12px;
 	vertical-align: middle;
+	/* A column's `width` is its whole width, padding included. */
+	box-sizing: border-box;
 }
 .ds-atom-table-headercell-sortable {
 	cursor: pointer;
@@ -5094,6 +5096,10 @@ fieldset.ds-atom-field {
 	margin-left: 6px;
 	color: var(--amber);
 	vertical-align: middle;
+}
+/* An unsorted column keeps no gap, so a right-aligned label lines up with its cells. */
+.ds-atom-table-sort-indicator:empty {
+	margin-left: 0;
 }
 .ds-atom-table-row {
 	border-bottom: 1px solid var(--rule);
@@ -7493,8 +7499,8 @@ fieldset.ds-atom-field {
 }
 .ds-atom-datagrid-footer-count {
 	font-family: var(--mono);
-	font-size: 10px;
-	color: var(--ink-4);
+	font-size: 11px;
+	color: var(--ink-3);
 }
 
 /* ─── DS atom: OAuthButton ─────────────────────────────────────────────
