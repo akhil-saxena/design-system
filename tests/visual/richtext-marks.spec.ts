@@ -115,7 +115,7 @@ async function selectAll(page: import("@playwright/test").Page) {
 	// document instead. Five attempts, then fail loudly.
 	for (let attempt = 0; attempt < 5; attempt += 1) {
 		await page.locator(".ProseMirror").click();
-		await page.keyboard.press("Meta+a");
+		await page.keyboard.press("ControlOrMeta+a");
 		if ((await selectionWidth()) > 0) return;
 		await page.waitForTimeout(150);
 	}
@@ -147,11 +147,28 @@ async function selectAll(page: import("@playwright/test").Page) {
  * ProseMirror's mirror of the selection lags the DOM by design (measured: 13 of
  * 25 loads still reported the pre-keystroke position while the DOM selection was
  * already correct), so polling the mirror would wait on the wrong clock. The DOM
- * selection is also the thing Chromium's native ⌘B actually acts on, which is
- * the input path this case exercises.
+ * selection is also the thing Chromium's native ⌘B acts on under macOS.
+ *
+ * Off macOS there is no native ⌘B: Ctrl+B goes through ProseMirror's keymap,
+ * which reads the mirror. So once the DOM selection is right, the mirror is
+ * given time to catch up before the caller presses anything. Measured on a CI
+ * runner without that wait: "**Re**duced", "**Reduc**ed", "**Reduce**d".
  */
 async function selectLeadingWord(page: import("@playwright/test").Page, word: string) {
 	const domSelection = () => page.evaluate(() => window.getSelection()?.toString() ?? "");
+	const editorSelection = () =>
+		page.evaluate(() => {
+			const node = document.querySelector(".ProseMirror") as unknown as {
+				editor?: {
+					state: {
+						selection: { from: number; to: number };
+						doc: { textBetween: (from: number, to: number) => string };
+					};
+				};
+			} | null;
+			const state = node?.editor?.state;
+			return state ? state.doc.textBetween(state.selection.from, state.selection.to) : "";
+		});
 	// The click-and-Home is retried as a unit for `selectAll`'s reason: if the
 	// editor was not focused when the click resolved, Home went to the document
 	// and every extension after it starts from the wrong place.
@@ -162,7 +179,12 @@ async function selectLeadingWord(page: import("@playwright/test").Page, word: st
 		// is simply pressed again; there is no budget to exhaust.
 		for (let i = 0; i < word.length * 3; i += 1) {
 			const current = await domSelection();
-			if (current === word) return;
+			if (current === word) {
+				await expect
+					.poll(editorSelection, { message: "the editor never caught up with the DOM selection" })
+					.toBe(word);
+				return;
+			}
 			// Longer than the target, or diverging from it, means the anchor is
 			// wrong — more presses cannot fix that, so start over.
 			if (current.length >= word.length || !word.startsWith(current)) break;
@@ -189,9 +211,15 @@ const KEYMAP = {
 
 /**
  * The combinations Chromium handles natively on a contenteditable, pressed with
- * the ⌘ a macOS operator actually uses.
+ * the modifier the platform uses: ⌘ on macOS, Ctrl on Linux (CI). On Linux the
+ * keymap is bound to Ctrl as well, so the two input paths arrive together there
+ * and only a macOS run tells them apart.
  */
-const NATIVE = { bold: "Meta+b", italic: "Meta+i", underline: "Meta+u" } as const;
+const NATIVE = {
+	bold: "ControlOrMeta+b",
+	italic: "ControlOrMeta+i",
+	underline: "ControlOrMeta+u",
+} as const;
 
 test.describe("G-3: the unrestricted editor — every path is reachable", () => {
 	test("⌘B applies bold, through Chromium's native contenteditable path", async ({ page }) => {
@@ -230,12 +258,13 @@ test.describe("G-3: the unrestricted editor — every path is reachable", () => 
 		await openEditor(page, STORY.unrestricted);
 		await selectAll(page);
 		const before = await editorHtml(page);
-		await page.keyboard.press("Meta+k");
+		await page.keyboard.press("ControlOrMeta+k");
 		expect(await editorHtml(page), "⌘K").toBe(before);
 		expect(await editorHtml(page), "⌘K makes no link").not.toContain("<a ");
 	});
 
 	test("Ctrl+K is macOS kill-line, and still not a link", async ({ page }) => {
+		test.skip(process.platform !== "darwin", "kill-line is a macOS binding");
 		// Recorded because it surprised this spec's first draft, which asserted "no
 		// change" for both modifiers and went red. Ctrl+K is the system
 		// kill-to-end-of-line binding on macOS: it emptied the paragraph. So the
@@ -345,7 +374,7 @@ test.describe("G-4: the stored shape, in a browser", () => {
 		await expect(stored).toContainText("Reduced **p95 latency** by 40%");
 		// Bold the first word too and watch the stored string gain a second run.
 		await selectLeadingWord(page, "Reduced");
-		await page.keyboard.press("Meta+b");
+		await page.keyboard.press(NATIVE.bold);
 		await expect(stored).toContainText("**Reduced**");
 		// And no markup string anywhere in the stored value — the whole point.
 		expect(await stored.textContent()).not.toContain("<");

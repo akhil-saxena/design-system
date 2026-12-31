@@ -8,46 +8,47 @@ on:
 
 permissions:
   contents: read
-  id-token: write # required for npm trusted publishing (OIDC) + provenance
+
+# Two releases never publish at once, and one that has started is never cancelled.
+concurrency:
+  group: publish
+  cancel-in-progress: false
 
 jobs:
+  checks:
+    uses: ./.github/workflows/ci.yaml
+
+  # npm trusted publishing: npm swaps this job's GitHub OIDC token for a short-lived
+  # credential, so there is no npm token to store. The trusted-publisher settings on
+  # npmjs.com name THIS file (publish.yaml); renaming it breaks releases with a misleading
+  # "package not found".
   publish:
+    needs: checks
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
     steps:
-      - uses: actions/checkout@v4
-
-      # Deliberately NO `registry-url`: that input makes setup-node write an
-      # .npmrc with a placeholder `_authToken`, which suppresses OIDC trusted
-      # publishing. The publish registry comes from publishConfig.registry.
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: "22"
+          persist-credentials: false
 
-      # Trusted publishing (OIDC) requires npm >= 11.5.1; Node 22 ships npm 10.
-      # Pinned to a major: this job holds an OIDC publish credential, so it should
-      # not pick up whatever was released to `latest` a minute ago.
+      # Deliberately NO `registry-url`: it makes setup-node write a placeholder auth token,
+      # which turns trusted publishing off. No dependency cache either, so nothing another
+      # run saved can end up in a release.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      # Trusted publishing needs npm 11.5.1 or later; Node 22 ships npm 10.
       - run: npm install -g npm@11
 
       - run: npm ci
-      - run: npm run typecheck
-      - run: npm run check
-      # Build BEFORE test, deliberately. src/packaging.test.ts and
-      # tests/treeshake/subpath.test.ts both assert against dist/ and skip
-      # themselves when it is absent, so with `npm test` first the published-
-      # surface checks and the DS-09 subpath tree-shaking gate silently skipped
-      # here — green, and measuring nothing.
-      - run: npm run build
-      - run: npm test
 
-      # No NODE_AUTH_TOKEN: npm exchanges the GitHub OIDC token for a
-      # short-lived publish credential and attaches provenance automatically.
-      # NOTE: the npmjs trusted-publisher config must reference THIS filename
-      # (publish.yaml) exactly — a mismatch 404s as "package not found".
-      # `npm publish` with no --tag applies `latest` ALWAYS -- it does not
-      # detect a prerelease suffix. Publishing 2.0.0-beta.1 bare would make the
-      # beta the default install for everyone doing a bare `npm i`. Derive the
-      # dist-tag from the version instead: any version containing `-` is a
-      # prerelease and goes to `next`.
+      # `npm publish` always applies `latest` unless told otherwise, even to a beta, so a
+      # version containing `-` goes to `next` instead.
       - name: Derive dist-tag, and assert the tag matches package.json
         id: dist
         run: |
@@ -66,5 +67,7 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "Publishing $VERSION under dist-tag '$TAG'"
 
+      # The package's prepublishOnly script builds and runs the unit tests first, so what
+      # is uploaded was built and tested in this job.
       - name: Publish to npm
         run: npm publish --tag "${{ steps.dist.outputs.tag }}"

@@ -70,6 +70,7 @@
 		"prepare": "is-ci || husky",
 		"prepublishOnly": "npm run build && npm test",
 		"test:a11y": "node scripts/storybook-runner.mjs --mode a11y",
+		"test:a11y:built": "start-server-and-test \"python3 -m http.server 6006 --bind 127.0.0.1 -d storybook-static\" http://127.0.0.1:6006 \"DS_TEST_MODE=a11y TARGET_URL=http://127.0.0.1:6006 test-storybook --url http://127.0.0.1:6006\"",
 		"test:visual:capture": "start-server-and-test \"npm run storybook -- --quiet --no-open\" http://localhost:6006 \"DS_TEST_MODE=visual test-storybook\"",
 		"test:coverage": "vitest run --coverage",
 		"css:check": "node scripts/split-css.mjs --check"
