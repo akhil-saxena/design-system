@@ -33,7 +33,6 @@ export function StatCard({
 	ref,
 	...rest
 }: StatCardProps) {
-	const up = changeDir === "up";
 	const sentimentColor =
 		changeDir === "up" ? "var(--green)" : changeDir === "down" ? "var(--red)" : "var(--amber)";
 
@@ -87,11 +86,14 @@ export function StatCard({
 						style={{
 							padding: "3px 7px",
 							borderRadius: 4,
-							background: up ? "rgba(34,197,94,.1)" : "rgba(239,68,68,.08)",
+							// Without a direction the change is neither good nor bad news.
+							background: changeDir
+								? `color-mix(in srgb, ${sentimentColor} 10%, transparent)`
+								: "var(--surf-2)",
 							fontFamily: "var(--mono)",
 							fontSize: 10,
 							fontWeight: 700,
-							color: up ? "var(--green)" : "var(--red)",
+							color: changeDir ? sentimentColor : "var(--ink-2)",
 						}}
 					>
 						{change}
@@ -102,7 +104,7 @@ export function StatCard({
 			{/* Sparkline */}
 			{data && data.length >= 2 && (
 				<div style={{ marginTop: 10 }}>
-					<Sparkline data={data} color={sentimentColor} />
+					<Sparkline data={data} color={sentimentColor} ariaLabel={`${label} trend`} />
 				</div>
 			)}
 		</div>
