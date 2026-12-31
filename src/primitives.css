@@ -4078,6 +4078,8 @@ fieldset.ds-atom-field {
 	border-radius: 999px;
 	font-family: var(--font-body);
 	font-weight: 500;
+	/* The height is fixed, so a wrapped label would spill out of its segment. */
+	white-space: nowrap;
 	transition: background-color 120ms ease, color 120ms ease;
 }
 .ds-atom-segmented-btn:hover:not([data-active]):not(:disabled) {
@@ -4105,6 +4107,10 @@ fieldset.ds-atom-field {
 .ds-atom-segmented-btn:disabled {
 	cursor: not-allowed;
 	opacity: 0.5;
+}
+/* The disabled group is already dimmed as a whole. */
+.ds-atom-segmented[data-disabled="true"] .ds-atom-segmented-btn:disabled {
+	opacity: 1;
 }
 /* Sizes */
 .ds-atom-segmented[data-size="sm"] .ds-atom-segmented-btn {
