@@ -40,4 +40,9 @@ describe("Sparkline", () => {
 		const { container } = render(<Sparkline data={[42]} />);
 		expect(container.querySelector("svg")).toBeNull();
 	});
+
+	it("draws a flat series through the middle", () => {
+		const { container } = render(<Sparkline data={[5, 5, 5]} height={28} />);
+		expect(container.querySelector("circle")?.getAttribute("cy")).toBe("14");
+	});
 });
