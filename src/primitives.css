@@ -4391,6 +4391,11 @@ fieldset.ds-atom-field {
 	flex-direction: row;
 	align-items: flex-start;
 	gap: 0;
+	/* Events keep a readable width, so a long timeline scrolls inside itself rather
+	   than widening the page. The padding leaves room for a focus ring. */
+	overflow-x: auto;
+	padding: 4px;
+	margin: -4px;
 }
 .ds-atom-timeline[data-orientation="vertical"] {
 	flex-direction: column;
@@ -4508,7 +4513,9 @@ fieldset.ds-atom-field {
 	grid-row: 3;
 }
 
-/* Trigger button - same layout as its container */
+/* Trigger button. It fills the event and repeats its layout, so it is a real box
+   that can take focus, show a ring and be pressed anywhere. It used to be
+   `display: contents`, which has no box for any of those. */
 .ds-atom-timeline-trigger {
 	appearance: none;
 	background: transparent;
@@ -4516,18 +4523,28 @@ fieldset.ds-atom-field {
 	padding: 0;
 	cursor: pointer;
 	text-align: left;
-	display: contents; /* lets grid/flex items flow directly into parent grid */
 	color: inherit;
 	font: inherit;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 6px;
+	border-radius: 4px;
 }
-/* `display: contents` above removes the button's own box, so an outline declared
-   on the button itself has nothing to paint on — a keyboard user got no visible
-   focus indicator at all on a clickable event. The ring goes on the child, which
-   is the box actually occupying the grid cell. */
-.ds-atom-timeline-trigger:focus-visible > * {
+.ds-atom-timeline[data-orientation="vertical"] .ds-atom-timeline-trigger {
+	grid-column: 1 / -1;
+	display: grid;
+	grid-template-columns: 24px 1fr;
+	column-gap: 12px;
+	row-gap: 2px;
+}
+.ds-atom-timeline-trigger:hover .ds-atom-timeline-label {
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.ds-atom-timeline-trigger:focus-visible {
 	outline: 2px solid var(--focus);
 	outline-offset: 2px;
-	border-radius: 4px;
 }
 /* Dark mode */
 .dark .ds-atom-timeline-date {

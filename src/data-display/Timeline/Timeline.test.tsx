@@ -147,4 +147,11 @@ describe("Timeline — dates", () => {
 		render(<Timeline events={[{ id: "1", date: "soon", label: "Launch" }]} />);
 		expect(screen.getByText("Launch")).toBeInTheDocument();
 	});
+
+	it("puts a date-only string in dateTime unchanged, whatever the timezone", () => {
+		const { container } = render(
+			<Timeline events={[{ id: 1, date: "2026-03-10", label: "Review" }]} />,
+		);
+		expect(container.querySelector("time")?.getAttribute("datetime")).toBe("2026-03-10");
+	});
 });

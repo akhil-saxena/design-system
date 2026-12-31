@@ -47,13 +47,15 @@ const DATE_FMT = new Intl.DateTimeFormat("en-US", {
 	year: "numeric",
 });
 
+const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
 /**
  * A date-only string ("2026-03-10") means that calendar day wherever the reader is.
  * `new Date("2026-03-10")` is midnight UTC, which formats as the 9th west of UTC.
  */
 function toDate(d: Date | string): Date {
 	if (d instanceof Date) return d;
-	const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
+	const dateOnly = DATE_ONLY.exec(d);
 	if (dateOnly) return new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]));
 	return new Date(d);
 }
@@ -74,7 +76,10 @@ export const Timeline = forwardRef<HTMLOListElement, TimelineProps>(function Tim
 				const dateObj = toDate(ev.date);
 				// An unparseable date must not take the page down: toISOString() throws on one.
 				const isValid = !Number.isNaN(dateObj.getTime());
-				const iso = isValid ? dateObj.toISOString() : undefined;
+				// A date-only string is already what `dateTime` wants. Going through UTC moved
+				// it to the day before anywhere east of Greenwich.
+				const isDateOnly = typeof ev.date === "string" && DATE_ONLY.test(ev.date);
+				const iso = isDateOnly ? (ev.date as string) : isValid ? dateObj.toISOString() : undefined;
 				const formatted = isValid ? DATE_FMT.format(dateObj) : String(ev.date);
 
 				const dot = (
