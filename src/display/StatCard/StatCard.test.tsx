@@ -88,7 +88,7 @@ describe("StatCard", () => {
 		const badge = container.querySelector<HTMLElement>("[data-part='badge']");
 		expect(badge).not.toBeNull();
 		expect(badge!.style.background).toBe("color-mix(in srgb, var(--green) 10%, transparent)");
-		expect(badge!.style.color).toBe("var(--green)");
+		expect(badge!.style.color).toBe("var(--green-ink)");
 	});
 
 	it("negative changeDir renders red badge", () => {
@@ -96,7 +96,7 @@ describe("StatCard", () => {
 		const badge = container.querySelector<HTMLElement>("[data-part='badge']");
 		expect(badge).not.toBeNull();
 		expect(badge!.style.background).toBe("color-mix(in srgb, var(--red) 10%, transparent)");
-		expect(badge!.style.color).toBe("var(--red)");
+		expect(badge!.style.color).toBe("var(--red-ink)");
 	});
 
 	it("does not render badge when change prop is absent", () => {

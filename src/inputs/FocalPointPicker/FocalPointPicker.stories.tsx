@@ -118,7 +118,9 @@ export const Default: Story = {
 	parameters: story(
 		"Click or drag on the image, or focus it and use the arrow keys. The stored value is printed below.",
 	),
-	render: (args) => <Demo aspectRatio={args.aspectRatio} label={args.label} alt={args.alt} />,
+	render: (args) => (
+		<Demo aspectRatio={args.aspectRatio} label={args.label} alt={args.alt ?? ALT} />
+	),
 };
 
 /**

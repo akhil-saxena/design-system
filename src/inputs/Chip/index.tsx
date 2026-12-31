@@ -78,7 +78,7 @@ const toneStyles: Record<CanonicalChipTone, CSSProperties> = {
 	// it made were indistinguishable from a neutral chip.
 	accent: {
 		background: "color-mix(in srgb, var(--amber) 10%, transparent)",
-		color: "var(--amber-d)",
+		color: "var(--amber-ink)",
 		borderColor: "color-mix(in srgb, var(--amber) 25%, transparent)",
 	},
 };

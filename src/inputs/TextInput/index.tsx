@@ -116,9 +116,18 @@ export const TextInput = forwardRef<HTMLInputElement, TextInputProps>(function T
 				{icon ? (
 					<span style={{ display: "inline-flex", color: "var(--ink-3)" }}>{icon}</span>
 				) : null}
-				{prefix ? <span style={affixStyle}>{prefix}</span> : null}
+				{prefix ? (
+					// Dimmed with the field, so it is marked disabled with it too.
+					<span style={affixStyle} aria-disabled={rest.disabled || undefined}>
+						{prefix}
+					</span>
+				) : null}
 				<input ref={composedRef} className="ds-atom-input-inner" {...inputProps} />
-				{suffix ? <span style={affixStyle}>{suffix}</span> : null}
+				{suffix ? (
+					<span style={affixStyle} aria-disabled={rest.disabled || undefined}>
+						{suffix}
+					</span>
+				) : null}
 				{/* A plain string is wrapped in the Kbd primitive; an element is rendered
 				    as-is so a caller can pass their own <Kbd size="md"> without nesting
 				    one <kbd> inside another. Previously this re-implemented Kbd's

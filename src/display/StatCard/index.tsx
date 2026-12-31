@@ -35,6 +35,13 @@ export function StatCard({
 }: StatCardProps) {
 	const sentimentColor =
 		changeDir === "up" ? "var(--green)" : changeDir === "down" ? "var(--red)" : "var(--amber)";
+	// The -ink shades stay readable as text on a tint of their own colour.
+	const changeInk =
+		changeDir === "up"
+			? "var(--green-ink)"
+			: changeDir === "down"
+				? "var(--red-ink)"
+				: "var(--ink-2)";
 
 	return (
 		<div
@@ -93,7 +100,7 @@ export function StatCard({
 							fontFamily: "var(--mono)",
 							fontSize: 10,
 							fontWeight: 700,
-							color: changeDir ? sentimentColor : "var(--ink-2)",
+							color: changeInk,
 						}}
 					>
 						{change}
