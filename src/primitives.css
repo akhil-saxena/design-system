@@ -5716,7 +5716,7 @@ fieldset.ds-atom-field {
 }
 .ds-atom-richtext-toolbar [data-active] {
 	background: color-mix(in srgb, var(--amber) 12%, transparent) !important;
-	color: var(--amber) !important;
+	color: var(--amber-d) !important;
 }
 
 /* ── Heading dropdown menu ────────────────────────────────────────────────── */
