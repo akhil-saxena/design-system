@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ComponentProps, useState } from "react";
 import { Sheet } from ".";
 import { Badge } from "../../inputs/Badge";
@@ -241,9 +241,9 @@ export const WithFooter: Story = {
 
 export const MobileFullWidth: Story = {
 	name: "Mobile full width",
+	globals: { viewport: { value: "mobile" } },
 	parameters: {
 		controls: { disable: true },
-		viewport: { defaultViewport: "iphone6" },
 		docs: {
 			description: {
 				story: "On viewports under 640 px the sheet auto-fills the screen via CSS media query.",

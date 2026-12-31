@@ -6,6 +6,18 @@ Format: `## X.Y.Z — Release summary` with subsections per change type.
 
 ---
 
+## Unreleased
+
+### Changed — tooling
+
+- **Storybook 8.6 → 11.1.** Its test runner has no version for Storybook 11, so the
+  accessibility checks moved to Playwright: `npm run test:a11y` still checks every story,
+  and `DS_BRAND=monochrome` still selects the other brand. `test:visual:capture` is gone.
+  Storybook's own interface now needs a recent browser: Chrome 147, Edge 150, Firefox 152
+  or Safari 26.5. The components' browser support has not changed.
+
+---
+
 ## 2.0.0 — Stable
 
 The first stable 2.x release: `npm install @akhil-saxena/design-system` now installs it.

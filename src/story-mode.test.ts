@@ -144,15 +144,16 @@ function findPinnedDarkBackgrounds(sf: ts.SourceFile): string[] {
 	return hits;
 }
 
-/** `globals: { backgrounds: { value: "#1c1917" } }` — dark selected by hex match. */
-function findHexDarkGlobals(sf: ts.SourceFile): string[] {
+/** `globals: { backgrounds: { value: "dark" } }`, by name or by hex: a dark canvas, not dark mode. */
+function findDarkBackgroundGlobals(sf: ts.SourceFile): string[] {
 	const hits: string[] = [];
 	(function visit(n: ts.Node) {
 		if (ts.isPropertyAssignment(n) && n.name.getText(sf) === "globals") {
 			const text = n.getText(sf);
 			if (
 				/backgrounds/.test(text) &&
-				DARK_HEXES.test(`#${/#([0-9a-f]{6})/i.exec(text)?.[1] ?? ""}`)
+				(/value:\s*["']dark["']/.test(text) ||
+					DARK_HEXES.test(`#${/#([0-9a-f]{6})/i.exec(text)?.[1] ?? ""}`))
 			)
 				hits.push(`${sf.fileName}:${line(sf, n)} ${text.replace(/\s+/g, " ")}`);
 		}
@@ -192,7 +193,7 @@ describe("story files do not own their colour mode (E29)", () => {
 	});
 
 	it("no story requests dark by pinning a backgrounds hex instead of the theme global", () => {
-		const hits = files.flatMap((f) => findHexDarkGlobals(parse(f)));
+		const hits = files.flatMap((f) => findDarkBackgroundGlobals(parse(f)));
 		expect(hits).toEqual([]);
 	});
 

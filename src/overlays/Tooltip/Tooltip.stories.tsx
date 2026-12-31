@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Tooltip } from ".";
 const SRC = {
 	Default: `<Tooltip content="Star this item">
@@ -90,7 +90,7 @@ const buttonStyle = {
 
 /**
  * NOTE on baseline capture: tooltips open on hover/focus, which the
- * test-runner's headless Chromium does NOT trigger automatically. Stories
+ * screenshot tests' headless Chromium does NOT trigger automatically. Stories
  * that need the tooltip OPEN in the captured baseline render the tooltip in
  * its open state by wrapping the trigger in a tiny ref-callback that fires a
  * synthetic `mouseenter` on mount with delay={0}, so DSPortal has time to

@@ -7,8 +7,8 @@ import { describe, expect, it } from "vitest";
 /**
  * NOTE, LATER: the second store described below, tests/visual-baselines/, is no longer
  * tracked. Nothing compared against it, 164 of its directories were named for story ids
- * that had since been renamed, and it added 226 PNGs to every clone. It is still where
- * `npm run test:visual:capture` writes, as local, git-ignored output. The checks this
+ * that had since been renamed, and it added 226 PNGs to every clone. The command that wrote
+ * it, `npm run test:visual:capture`, went with Storybook's test runner. The checks this
  * file used to make about it and its RENAME-PENDING.json manifest went with it; the
  * history below is kept because it explains why the gating store is checked as it is.
  *
@@ -28,7 +28,7 @@ import { describe, expect, it } from "vitest";
  *     out: "all 488 visual baselines".
  *
  *   tests/visual-baselines/<id>/{light,dark}.png
- *     Written by .storybook/test-runner.ts under DS_TEST_MODE=visual, i.e.
+ *     Was written by .storybook/test-runner.ts under DS_TEST_MODE=visual, i.e.
  *     `npm run test:visual:capture`, which D-31 deliberately makes local-only and
  *     NOT a CI job. Nothing compares against it.
  *

@@ -40,7 +40,7 @@ async function openGallery(page: Page) {
 	await page.goto(
 		"/iframe.html?id=overlays-lightbox--gallery&viewMode=story&globals=theme:light;brand:monochrome",
 	);
-	await page.waitForSelector("#storybook-root", { state: "attached", timeout: 20_000 });
+	await page.waitForSelector("body.sb-show-main", { state: "attached", timeout: 30_000 });
 	await page.evaluate(() => document.fonts.ready.then(() => undefined));
 	await page.getByRole("button", { name: /open gallery/i }).click();
 	await page.waitForSelector(".ds-atom-lightbox-backdrop", { timeout: 10_000 });

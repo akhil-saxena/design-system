@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { Carousel, type CarouselSlide } from ".";
 import { storyImage } from "../../_internals/storyImage";

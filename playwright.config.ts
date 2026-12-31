@@ -18,7 +18,7 @@ export default defineConfig({
 	},
 	projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
 	webServer: {
-		command: "npm run storybook -- --quiet --no-open",
+		command: "npm run storybook -- --quiet --ci",
 		url: "http://localhost:6006",
 		reuseExistingServer: !process.env.CI,
 		timeout: 120_000,

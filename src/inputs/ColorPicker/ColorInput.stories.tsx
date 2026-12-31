@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { TextInput } from "../TextInput";
 import { ColorInput } from "./ColorInput";
@@ -18,15 +18,15 @@ const meta: Meta<typeof ColorInput> = {
 	title: "Inputs/ColorInput",
 	component: ColorInput,
 	tags: ["autodocs"],
+	globals: { backgrounds: { value: "white" } },
 	parameters: {
 		layout: "centered",
 		backgrounds: {
-			default: "white",
-			values: [
-				{ name: "white", value: "#ffffff" },
-				{ name: "light", value: "#f5f3f0" },
-				{ name: "dark", value: "#1c1917" },
-			],
+			options: {
+				white: { name: "white", value: "#ffffff" },
+				light: { name: "light", value: "#f5f3f0" },
+				dark: { name: "dark", value: "#1c1917" },
+			},
 		},
 		docs: {
 			description: {

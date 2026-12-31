@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Briefcase, Check, MapPin, Star } from "lucide-react";
 import { Card } from ".";
 import { RollingNumber } from "../../display/RollingNumber";

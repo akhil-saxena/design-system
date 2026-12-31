@@ -75,7 +75,7 @@ export async function probeComputed(
 	await page.goto(`/iframe.html?id=${encodeURIComponent(story)}&viewMode=story&globals=${globals}`);
 	// `attached`, never `visible`: Lightbox stories auto-open a dialog that hides
 	// #storybook-root from the accessibility tree, and `visible` times out on them.
-	await page.waitForSelector("#storybook-root", { state: "attached", timeout: 15_000 });
+	await page.waitForSelector("body.sb-show-main", { state: "attached", timeout: 30_000 });
 
 	// Wait for the decorator to have run, not merely for the container to exist.
 	// #storybook-root is in iframe.html's static markup, so it is attached long

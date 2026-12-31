@@ -66,6 +66,8 @@ const READOUT = '[role="status"]';
 function watchErrors(page: Page) {
 	const errors: string[] = [];
 	page.on("console", (m) => {
+		// Storybook's dev server reporting on itself, not on the component.
+		if (m.text().startsWith("Open-service sync:")) return;
 		if (m.type() === "error" || m.type() === "warning")
 			errors.push(`console.${m.type()}: ${m.text()}`);
 	});
@@ -566,7 +568,7 @@ test.describe("frame geometry", () => {
 test("every part of the component is inside #storybook-root, so test:a11y sees it", async ({
 	page,
 }) => {
-	// `.storybook/test-runner.ts` runs `checkA11y(page, "#storybook-root")`. The
+	// `tests/a11y/stories.spec.ts` runs axe on `#storybook-root`. The
 	// portal target used elsewhere in this library is `document.body`, which is
 	// OUTSIDE that scope — so anything a component portals is invisible to the
 	// whole a11y suite and a missing accessible name there would never be reported.

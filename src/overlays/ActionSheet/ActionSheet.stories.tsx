@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { Button } from "../../inputs/Button";
 import { ActionSheet } from "./index";
@@ -31,21 +31,19 @@ type Story = StoryObj<typeof meta>;
 
 /** Slides up from the bottom. Arrow keys move, Enter picks, Escape or a tap outside closes. */
 export const Default: Story = {
+	args: {
+		items: [
+			{ label: "Edit", onSelect: () => {} },
+			{ label: "Duplicate", onSelect: () => {} },
+			{ label: "Delete", variant: "destructive", onSelect: () => {} },
+		],
+	},
 	render: (args) => {
 		const [open, setOpen] = useState(false);
 		return (
 			<div style={{ padding: 24 }}>
 				<Button onClick={() => setOpen(true)}>Open actions</Button>
-				<ActionSheet
-					items={[
-						{ label: "Edit", onSelect: () => {} },
-						{ label: "Duplicate", onSelect: () => {} },
-						{ label: "Delete", variant: "destructive", onSelect: () => {} },
-					]}
-					{...args}
-					open={open}
-					onClose={() => setOpen(false)}
-				/>
+				<ActionSheet {...args} open={open} onClose={() => setOpen(false)} />
 			</div>
 		);
 	},

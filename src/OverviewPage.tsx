@@ -1,5 +1,5 @@
-import { addons } from "@storybook/preview-api";
 import { useEffect, useRef, useState } from "react";
+import { addons } from "storybook/preview-api";
 
 // ─── Theme (wired to Storybook's `theme` global → `.dark` class on <html>) ─────
 

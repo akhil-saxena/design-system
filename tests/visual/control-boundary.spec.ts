@@ -151,7 +151,7 @@ test("every control's boundary clears 3:1 in monochrome light", async ({ page, c
 		// components silently left the roster. computed.ts guards the same race for
 		// the same reason. Never `visible`: Lightbox auto-opens a dialog that hides
 		// the root.
-		await page.waitForSelector("#storybook-root", { state: "attached", timeout: 15_000 });
+		await page.waitForSelector("body.sb-show-main", { state: "attached", timeout: 30_000 });
 		await page
 			.waitForFunction(
 				() => (document.querySelector("#storybook-root")?.children.length ?? 0) > 0,
@@ -232,7 +232,7 @@ test("every control's boundary clears 3:1 in monochrome light", async ({ page, c
 		// not optional: without it a control that changed state moments ago reports
 		// a colour it is on its way out of. Every other probe in this repository
 		// does the same thing for the same reason — computed.ts, storybook.spec.ts
-		// and .storybook/test-runner.ts all inject this before reading anything —
+		// and tests/a11y/stories.spec.ts all inject this before reading anything —
 		// and this spec was the one that did not.
 		await page.addStyleTag({
 			content:

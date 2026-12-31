@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AppBar } from ".";
 import { Avatar } from "../../display/Avatar";
 import { Link } from "../../foundation/Link";

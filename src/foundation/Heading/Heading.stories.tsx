@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Heading } from ".";
 
 const SIZES = ["2xs", "xs", "sm", "base", "md", "lg", "xl", "2xl", "3xl", "4xl"] as const;

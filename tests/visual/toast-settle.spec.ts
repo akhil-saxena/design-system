@@ -109,7 +109,7 @@ async function openSettled(page: Page, id: string, brand: string): Promise<void>
 	await page.goto(
 		`http://localhost:6006/iframe.html?id=${id}&viewMode=story&globals=brand:${brand}`,
 	);
-	await page.waitForSelector("#storybook-root", { state: "attached", timeout: 5000 });
+	await page.waitForSelector("body.sb-show-main", { state: "attached", timeout: 30_000 });
 	await page.waitForFunction(
 		() => (document.querySelector("#storybook-root")?.childElementCount ?? 0) > 0,
 		null,
