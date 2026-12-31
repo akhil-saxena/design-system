@@ -15,12 +15,12 @@ describe("StarRating", () => {
 		expect(fn).toHaveBeenCalledWith(3);
 	});
 
-	it("renders amber-vivid fill for stars 1..value, transparent for the rest", () => {
+	it("renders the accent fill for stars 1..value, transparent for the rest", () => {
 		const { container } = render(<StarRating value={3} onChange={() => {}} label="x" />);
 		const svgs = container.querySelectorAll<SVGElement>(".ds-atom-star-btn svg");
-		expect(svgs[0]!.getAttribute("fill")).toBe("var(--amber-vivid)");
-		expect(svgs[1]!.getAttribute("fill")).toBe("var(--amber-vivid)");
-		expect(svgs[2]!.getAttribute("fill")).toBe("var(--amber-vivid)");
+		expect(svgs[0]!.getAttribute("fill")).toBe("var(--amber)");
+		expect(svgs[1]!.getAttribute("fill")).toBe("var(--amber)");
+		expect(svgs[2]!.getAttribute("fill")).toBe("var(--amber)");
 		expect(svgs[3]!.getAttribute("fill")).toBe("transparent");
 		expect(svgs[4]!.getAttribute("fill")).toBe("transparent");
 	});
@@ -39,8 +39,8 @@ describe("StarRating", () => {
 		const { container } = render(<StarRating value={2} onChange={() => {}} label="x" />);
 		fireEvent.mouseEnter(screen.getByLabelText("4 stars"));
 		const svgs = container.querySelectorAll<SVGElement>(".ds-atom-star-btn svg");
-		expect(svgs[0]!.getAttribute("fill")).toBe("var(--amber-vivid)");
-		expect(svgs[3]!.getAttribute("fill")).toBe("var(--amber-vivid)");
+		expect(svgs[0]!.getAttribute("fill")).toBe("var(--amber)");
+		expect(svgs[3]!.getAttribute("fill")).toBe("var(--amber)");
 		expect(svgs[4]!.getAttribute("fill")).toBe("transparent");
 	});
 

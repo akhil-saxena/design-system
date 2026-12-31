@@ -107,8 +107,8 @@
 /* THE HOVER INK, and why it is scoped to .dark rather than replaced outright.
    The hover fill is --amber-d, which does not merely darken across modes -- it
    INVERTS. It is a dark orange in default light (#b45309) but a bright yellow in
-   default dark (#fbbf24); a mid grey in monochrome light (#64646a) but a light
-   grey in monochrome dark (#95959b). No single ink serves both ends, and that is
+   default dark (#fbbf24); a near-black in monochrome light (#2a2a30) but a light
+   grey in monochrome dark (#d8d8de). No single ink serves both ends, and that is
    measured rather than asserted: #fff reads 5.02 / 5.88 in the two light cells
    and 1.67 / 2.98 in the two dark ones. --ink-inverse is the ink-on-accent-fill
    token and is correct in BOTH dark cells (10.48 default, 6.52 monochrome).

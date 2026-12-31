@@ -125,10 +125,10 @@ export function StarRating({
 		return (
 			<Star
 				size={iconSize}
-				fill={isFilled ? "var(--amber-vivid)" : "transparent"}
+				fill={isFilled ? "var(--amber)" : "transparent"}
 				// --fill-disabled for the empty outline, not --ink-5: on a dark surface
 				// --ink-5 is a hairline grey (1.5:1) and the empty stars all but vanished.
-				stroke={isFilled ? "var(--amber-vivid)" : "var(--fill-disabled)"}
+				stroke={isFilled ? "var(--amber)" : "var(--fill-disabled)"}
 				strokeWidth={2}
 			/>
 		);
