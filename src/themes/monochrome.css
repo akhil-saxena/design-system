@@ -210,6 +210,7 @@
 	--cream-2: #fdfdfe;
 	--paper: var(--cream-2);
 	--cream-3: #f4f4f6;
+	--card-dark: #18181b;
 	--panel2: var(--cream-3);
 
 	/* Accent. THE ACCENT IS THE INK, in both modes, and it is written as an
@@ -459,6 +460,7 @@
 	--cream-2: #17171a;
 	--paper: var(--cream-2);
 	--cream-3: #1e1e22;
+	--card-dark: #18181b;
 	--panel2: var(--cream-3);
 
 	/* Accent, dark. The fill is the candidate palette's accent value, adopted

@@ -55,6 +55,8 @@
 	   Previously referenced by primitives.css but never defined, so every
 	   `var(--ink-inverse, #000)` silently fell back to pure black. */
 	--ink-inverse: #1c1917;
+	/* Card's "dark" variant, which stays dark in both modes. */
+	--card-dark: #1c1917;
 
 	/* Hairline border for raised controls sitting on a light surface. Referenced
 	   by Button/OAuthButton since v0.1.0 but never defined — OAuthButton had no
@@ -364,6 +366,7 @@
 	/* On a filled amber/vivid surface the text stays dark in both themes — the
 	   accent fills do not flip. */
 	--ink-inverse: #1c1917;
+	--card-dark: #1c1917;
 	--wire: rgba(255, 255, 255, 0.22);
 	--track: rgba(255, 255, 255, 0.18);
 	/* Not --ink-5 here: on dark, --ink-5 (#363636) is a *darker* grey than the

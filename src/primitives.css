@@ -1435,16 +1435,16 @@ fieldset.ds-atom-field {
 	border: 1px solid color-mix(in srgb, var(--amber-vivid) 18%, transparent);
 }
 .ds-atom-card[data-variant="dark"] {
-	background: #1c1917;
+	background: var(--card-dark);
 	color: #f5f3f0;
-	border: 1px solid #1c1917;
+	border: 1px solid var(--card-dark);
 	border-radius: var(--radius-lg);
 	padding: 20px 22px;
 }
 /* Dark variant is ALWAYS dark - does NOT respond to .dark cascade.
    Handoff invariant. Force rolling number text to match card color. */
 .dark .ds-atom-card[data-variant="dark"] {
-	background: #1c1917;
+	background: var(--card-dark);
 	color: #f5f3f0;
 }
 .ds-atom-card[data-variant="dark"] .ds-atom-rolling,
@@ -1465,6 +1465,26 @@ fieldset.ds-atom-field {
 .ds-atom-card[data-variant="kanban"]:hover {
 	box-shadow: 0 2px 12px rgba(0, 0, 0, 0.07);
 	border-color: rgba(0, 0, 0, 0.12);
+}
+
+.dark .ds-atom-card[data-variant="kanban"]:hover {
+	border-color: var(--ink-4);
+}
+/* `as="button"` or `as="a"`: drop the element's own look and show keyboard focus. */
+button.ds-atom-card,
+a.ds-atom-card {
+	color: var(--ink);
+	font-size: inherit;
+	text-align: start;
+	text-decoration: none;
+}
+button.ds-atom-card {
+	width: 100%;
+	cursor: pointer;
+}
+.ds-atom-card:focus-visible {
+	outline: none;
+	box-shadow: var(--focus-ring);
 }
 
 /* ─── DS atom: Tooltip ───────────────────────────────────────────────
