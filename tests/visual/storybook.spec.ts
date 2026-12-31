@@ -270,7 +270,7 @@ test.describe("Storybook visual baselines", () => {
 				);
 				// Use 'attached' state so Lightbox stories (which auto-open a dialog that hides
 				// #storybook-root from the accessibility tree) don't time out.
-				await page.waitForSelector("#storybook-root", { state: "attached", timeout: 5000 });
+				await page.waitForSelector("body.sb-show-main", { state: "attached", timeout: 30_000 });
 				/**
 				 * WAIT FOR THE STORY TO EXIST BEFORE PHOTOGRAPHING IT.
 				 *

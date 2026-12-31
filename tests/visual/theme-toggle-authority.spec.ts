@@ -92,7 +92,7 @@ test.describe("the Theme toolbar is authoritative", () => {
 		// Every story boots with the light canvas selected, so asking for the dark theme is
 		// the case where the two disagree.
 		await page.goto(`/iframe.html?id=${STORY}&viewMode=story&globals=theme:dark`);
-		await page.waitForSelector("#storybook-root", { state: "attached", timeout: 30_000 });
+		await page.waitForSelector("body.sb-show-main", { state: "attached", timeout: 30_000 });
 		await page.waitForSelector("body.sb-show-main", { state: "attached" });
 		const r = await read(page);
 		expect(r.bgGlobal?.value, "the default background is not selected").toBe("light");
@@ -106,7 +106,7 @@ test.describe("the Theme toolbar is authoritative", () => {
 		await page.goto(
 			`/iframe.html?id=${STORY}&viewMode=story&globals=theme:light;backgrounds.value:dark`,
 		);
-		await page.waitForSelector("#storybook-root", { state: "attached", timeout: 30_000 });
+		await page.waitForSelector("body.sb-show-main", { state: "attached", timeout: 30_000 });
 		// Waits for the paint: a fixed delay read the colour before the addon had painted on a busy machine.
 		await expect(page.locator("body")).toHaveCSS("background-color", DARK_BG_RGB, {
 			timeout: 15_000,
@@ -130,7 +130,7 @@ test.describe("the Theme toolbar is authoritative", () => {
 		page,
 	}) => {
 		await page.goto(`/iframe.html?id=${STORY}&viewMode=story&globals=theme:light`);
-		await page.waitForSelector("#storybook-root", { state: "attached", timeout: 30_000 });
+		await page.waitForSelector("body.sb-show-main", { state: "attached", timeout: 30_000 });
 		await page.waitForTimeout(800);
 
 		// Pick the dark background from the Backgrounds toolbar.

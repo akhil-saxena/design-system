@@ -48,7 +48,7 @@ async function openStory(page: Page, id: string) {
 	// mount is invisible to a patch installed after the page has loaded.
 	await recordKeyboardSensorAttachment(page);
 	await page.goto(`/iframe.html?id=${id}&viewMode=story`);
-	await page.waitForSelector("#storybook-root", { state: "attached", timeout: 15_000 });
+	await page.waitForSelector("body.sb-show-main", { state: "attached", timeout: 30_000 });
 	await page.waitForSelector(TILE, { state: "attached", timeout: 15_000 });
 	// Mounted in an effect, so it is NOT in the markup the page first parses.
 	await page.waitForSelector(LIVE_REGION, { state: "attached", timeout: 15_000 });

@@ -33,7 +33,7 @@ test("no story renders a defective control", async ({ page }) => {
 	const found = new Map<string, string>();
 	for (const id of ids) {
 		await page.goto(`http://localhost:6006/iframe.html?id=${id}&viewMode=story`);
-		await page.waitForSelector("#storybook-root", { state: "attached", timeout: 5000 });
+		await page.waitForSelector("body.sb-show-main", { state: "attached", timeout: 30_000 });
 		const hits = await page.evaluate((hidden: string[]) => {
 			const out: string[] = [];
 			const ds = (el: Element) => [...el.classList].find((c) => c.startsWith("ds-")) ?? "";

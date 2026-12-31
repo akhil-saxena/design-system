@@ -62,7 +62,7 @@ test.describe("coarse pointer", () => {
 
 	test("the emulation really does select (pointer: coarse)", async ({ page }) => {
 		await page.goto("/iframe.html?id=data-display-filternav--sizes&viewMode=story");
-		await page.waitForSelector("#storybook-root", { state: "attached" });
+		await page.waitForSelector("body.sb-show-main", { state: "attached" });
 		expect(
 			await page.evaluate(() => ({
 				coarse: matchMedia("(pointer: coarse)").matches,
@@ -106,7 +106,7 @@ test.describe("fine pointer", () => {
 
 	test("the emulation really does select (pointer: fine)", async ({ page }) => {
 		await page.goto("/iframe.html?id=data-display-filternav--sizes&viewMode=story");
-		await page.waitForSelector("#storybook-root", { state: "attached" });
+		await page.waitForSelector("body.sb-show-main", { state: "attached" });
 		expect(
 			await page.evaluate(() => ({
 				coarse: matchMedia("(pointer: coarse)").matches,
