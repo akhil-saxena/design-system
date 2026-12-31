@@ -3359,6 +3359,7 @@ button.ds-atom-card {
    Must come after the shared `.ds-atom-split-primary, .ds-atom-split-chevron`
    rule above. */
 .ds-atom-split-chevron {
+	border-radius: 0 7px 7px 0;
 	border-left: 1px solid var(--rule);
 	padding: 0 8px;
 }
