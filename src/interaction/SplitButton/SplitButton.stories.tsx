@@ -208,7 +208,7 @@ export const Sizes: Story = {
 		},
 	},
 	render: () => (
-		<div style={{ padding: 80, display: "flex", gap: 16, alignItems: "center" }}>
+		<div style={{ padding: 80, display: "flex", flexWrap: "wrap", gap: 16, alignItems: "center" }}>
 			<SplitButton actions={baseActions} size="sm" />
 			<SplitButton actions={baseActions} size="md" />
 			<SplitButton actions={baseActions} size="lg" />
