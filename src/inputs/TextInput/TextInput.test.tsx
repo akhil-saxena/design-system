@@ -118,3 +118,31 @@ describe("TextInput — field chrome", () => {
 		expect(screen.getByLabelText("Email")).toHaveClass("mine");
 	});
 });
+
+describe("TextInput — the decorated field behaves as one control", () => {
+	it("focuses the input when the prefix or padding is pressed", () => {
+		const { container } = render(<TextInput aria-label="Site" prefix="https://" />);
+		const input = container.querySelector("input") as HTMLInputElement;
+		const wrap = container.querySelector(".ds-atom-input-wrap") as HTMLElement;
+		const notCancelled = fireEvent.mouseDown(wrap.querySelector("span") as HTMLElement);
+		expect(notCancelled).toBe(false);
+		expect(document.activeElement).toBe(input);
+	});
+
+	it("leaves a press on the input itself to the browser", () => {
+		const { container } = render(<TextInput aria-label="Site" prefix="https://" />);
+		expect(fireEvent.mouseDown(container.querySelector("input") as HTMLInputElement)).toBe(true);
+	});
+
+	it("does not focus a disabled input from its wrapper", () => {
+		const { container } = render(<TextInput aria-label="Site" prefix="https://" disabled />);
+		fireEvent.mouseDown(container.querySelector(".ds-atom-input-wrap") as HTMLElement);
+		expect(document.activeElement).not.toBe(container.querySelector("input"));
+	});
+
+	it("still forwards the ref through the wrapper", () => {
+		const ref = createRef<HTMLInputElement>();
+		render(<TextInput aria-label="Site" prefix="https://" ref={ref} />);
+		expect(ref.current?.tagName).toBe("INPUT");
+	});
+});

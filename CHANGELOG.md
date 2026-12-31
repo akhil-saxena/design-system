@@ -52,6 +52,15 @@ found by reading the components, and each now has a test that fails without the 
 - **`useTableSelection` compared counts, not rows**, so select-all showed checked on a
   page with nothing selected and then cleared instead of selecting. **Behaviour change:**
   `toggleAll` now adds or removes only the ids passed in and keeps the rest.
+- **`DataGrid`'s Export and Archive buttons did nothing.** They were built in with no
+  handler. **Behaviour change:** they are gone; pass your own through `bulkActions`.
+  Also new: `emptyText`, `getRowLabel`, and `sortValue` on a column.
+- **A table column's `width` left out its padding**, so columns rendered 24px wider than
+  asked. **Behaviour change:** `width` is now the whole column.
+- **`InfiniteList` could request the same page twice** when `onLoadMore` was an inline
+  function, and `rootMargin` did nothing inside a scrolling panel.
+- **`Pagination` used an ellipsis to hide a single page.** Its position label now sits
+  beside the buttons.
 - **`DataGrid` swallowed Space** for select-all, its toolbar and pagination buttons.
 - **Releasing a column resize sorted that column.**
 - **`Tabs` in manual mode** could not arrow past the tab next to the selected one.
@@ -102,6 +111,38 @@ found by reading the components, and each now has a test that fails without the 
 - **`NumberStepper` had no focus indicator**, and focus rings were faint inside a scoped
   `.dark` container.
 
+### Fixed — component-by-component pass
+
+- **The monochrome accent looked like secondary text.** It is now near-black in light mode and
+  near-white in dark mode.
+- **`CommandPalette` could run a different command from the highlighted one** when a
+  group's items were not next to each other in `items`.
+- **`Modal`, `Sheet`, `BottomSheet` and `CommandPalette` closed on a drag** that started
+  inside the panel and ended on the backdrop, such as selecting text.
+- **`Tooltip` closed before the pointer could reach it**, replaced the trigger's own `ref`
+  and `aria-describedby`, and could cover its trigger near a window edge.
+- **`Lightbox` changed photo on a pinch**, and took Alt or Cmd with an arrow from the browser.
+- **`HoverCard` stayed behind** when its anchor scrolled.
+- **`BottomSheet`** had no way to close for a touch screen reader; an interrupted drag closed it.
+- **`RichText`'s toolbar did not follow the caret.** Its link box now closes on Escape or an
+  outside click, and adds `https://` to a bare domain.
+- **`Sortable` blocked scrolling on touch screens.** **Behaviour change:** dragging by touch
+  now starts after a short press and hold.
+- **`Toast` and `Snackbar` could disappear while being read.** They pause on hover and
+  focus, and a Snackbar action runs once.
+- **`SplitHero`** hid the top of a form taller than the window.
+- **`InlineEdit` and `InlineConfirm`** lost keyboard focus on finishing.
+- **Nested landmarks:** an `AppBar` or `Footer` inside `AppShell` is no longer a second one.
+- **Monochrome:** `Card`'s amber and dark surfaces and `Wizard`'s step number.
+- **Contrast:** the borders of `InlineAddRow`, the Snackbar action, and hover on `SplitButton`.
+
+### Added
+
+- `ariaLabel` on `Modal`, `Sheet`, `BottomSheet`, `HoverCard` and `SearchAndFilters`;
+  `trapFocus` on `Wizard`; `max` on the toast provider.
+- Every story and prop now has a plain-language description, and overlay stories only
+  show controls that do something.
+
 ### Changed — packaging and repository
 
 - **`exports` uses `default` instead of `import`**, and exposes `./package.json`. The
@@ -113,11 +154,9 @@ found by reading the components, and each now has a test that fails without the 
 - **README** component lists (Field and FilterNav were missing), stylesheet sizes and
   hook signatures corrected. The lists are now checked by a test.
 
-### Needs a re-capture
+### Visual baselines
 
-The gating snapshots in `tests/visual/storybook.spec.ts-snapshots/` were not
-re-recorded. Monochrome stories that used to show amber will differ, by design; run
-`npm run test:visual:update` and review them.
+Re-recorded in both brands.
 
 ---
 

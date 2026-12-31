@@ -122,3 +122,29 @@ describe("Chip — consumer styling boundary (E4)", () => {
 		expect((container.firstElementChild as HTMLElement).style.background).toBe("rgb(1, 2, 3)");
 	});
 });
+
+describe("Chip — tones and the remove button", () => {
+	it("maps the old job-matching names onto the semantic tones", () => {
+		const { container, rerender } = render(<Chip tone="match">A</Chip>);
+		const tone = () => (container.querySelector(".ds-atom-chip") as HTMLElement).dataset.tone;
+		expect(tone()).toBe("success");
+		rerender(<Chip tone="tag">A</Chip>);
+		expect(tone()).toBe("accent");
+		rerender(<Chip>A</Chip>);
+		expect(tone()).toBe("neutral");
+	});
+
+	it("names the remove button after the chip", () => {
+		const { getByRole } = render(<Chip onRemove={() => {}}>React</Chip>);
+		expect(getByRole("button", { name: "Remove React" })).toBeInTheDocument();
+	});
+
+	it("falls back to a plain name when the label is not text", () => {
+		const { getByRole } = render(
+			<Chip onRemove={() => {}}>
+				<em>React</em>
+			</Chip>,
+		);
+		expect(getByRole("button", { name: "Remove" })).toBeInTheDocument();
+	});
+});

@@ -208,8 +208,8 @@ const meta: Meta<typeof RichText> = {
 			description: "Replace the default toolbar with a custom ReactNode.",
 		},
 		ariaLabel: { control: "text", description: "Accessible label for the editor region." },
-		className: { control: false },
-		style: { control: false },
+		className: { control: false, description: "Extra class on the root element." },
+		style: { control: false, description: "Inline styles for the root element." },
 		inline: {
 			control: "boolean",
 			description:

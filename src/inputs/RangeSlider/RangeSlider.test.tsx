@@ -22,8 +22,43 @@ describe("RangeSlider", () => {
 		);
 		const fill = container.querySelector<HTMLElement>(".ds-atom-range-fill");
 		const thumb = container.querySelector<HTMLElement>(".ds-atom-range-thumb");
-		expect(fill?.style.width).toBe("50%");
-		expect(thumb?.style.left).toBe("50%");
+		// The midpoint needs no offset; the ends are inset by half the 16px thumb.
+		expect(fill?.style.width).toBe("calc(50% + 0.00px)");
+		expect(thumb?.style.left).toBe("calc(50% + 0.00px)");
+	});
+
+	it("keeps the thumb inside the track at both ends", () => {
+		const at = (value: number) => {
+			const { container, unmount } = render(
+				<RangeSlider value={value} min={0} max={100} onChange={() => {}} ariaLabel="x" />,
+			);
+			const left = container.querySelector<HTMLElement>(".ds-atom-range-thumb")?.style.left;
+			unmount();
+			return left;
+		};
+		expect(at(0)).toBe("calc(0% + 8.00px)");
+		expect(at(100)).toBe("calc(100% - 8.00px)");
+	});
+
+	it("labels the slider with a real label and reports the formatted value", () => {
+		const { container } = render(
+			<RangeSlider
+				value={75}
+				onChange={() => {}}
+				label="Volume"
+				valueFormat={(n) => `${n}%`}
+				errorMessage="Too loud"
+				aria-describedby="extra"
+			/>,
+		);
+		const input = container.querySelector("input") as HTMLInputElement;
+		const label = container.querySelector("label") as HTMLLabelElement;
+		expect(label.htmlFor).toBe(input.id);
+		expect(input).toHaveAttribute("aria-valuetext", "75%");
+		const ids = (input.getAttribute("aria-describedby") ?? "").split(" ");
+		expect(ids).toContain("extra");
+		expect(ids.length).toBeGreaterThan(1);
+		expect(input).toHaveAttribute("aria-invalid", "true");
 	});
 
 	it("valueFormat displays formatted string alongside label", () => {

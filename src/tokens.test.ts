@@ -77,7 +77,9 @@ const sourceFiles = walk(SRC);
  * geometry, not theme values, so a brand has no business overriding them
  * wholesale.
  */
-const COMPONENT_SCOPED = /^--(ds-appbar-h|ds-sidebar-w|ds-snackbar-offset|ov-[a-z0-9-]+)$/;
+// --ds-divider-color is the Divider's `color` prop, set inline by the component.
+const COMPONENT_SCOPED =
+	/^--(ds-appbar-h|ds-sidebar-w|ds-snackbar-offset|ds-divider-color|ov-[a-z0-9-]+)$/;
 
 describe("token layer", () => {
 	it("declares a light value for every token the dark theme overrides", () => {

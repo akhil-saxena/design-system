@@ -95,7 +95,7 @@ const meta: Meta<typeof Calendar> = {
 		docs: {
 			description: {
 				component:
-					"Full-featured calendar with month, week, and day views; supports event chips, multi-day events, overflow, and an optional Agenda slot.",
+					"A calendar that shows events, with month, week and day views and a switch between them. Each event is a chip on its day; when a day has more than fit, a “+N more” control opens the rest (a popover on desktop, a sheet on a phone). The day view is an hour grid with a line for the current time. The month grid is one tab stop: arrow keys move by day and week. `Calendar.Agenda` is a separate list of the same events. `selectedDate` and `view` can each be controlled or left to the component.",
 			},
 		},
 	},
@@ -123,12 +123,24 @@ const meta: Meta<typeof Calendar> = {
 		events: { control: false, description: "Array of events to display as chips on day cells." },
 		selectedDate: {
 			control: false,
-			description: "Controlled selected date; highlighted in amber.",
+			description: "The selected date, when controlled. It is highlighted on the grid.",
 		},
-		onSelectedDateChange: { control: false },
-		onViewChange: { control: false },
-		className: { control: false },
-		style: { control: false },
+		onSelectedDateChange: {
+			control: false,
+			description: "Called with the date of the day the user picked.",
+		},
+		onViewChange: { control: false, description: "Called with the view the user switched to." },
+		dayViewHeight: {
+			control: "number",
+			description: "Height in px of the day view's scrolling hour grid.",
+		},
+		nowOverride: {
+			control: false,
+			description:
+				"Fixes “now”, which positions the current-time line and the today marker. For tests and stories.",
+		},
+		className: { control: false, description: "Class name added to the root element." },
+		style: { control: false, description: "Inline styles for the root element." },
 	},
 };
 export default meta;
@@ -442,3 +454,26 @@ export const DarkMode: Story = {
 		);
 	},
 };
+
+// Story notes for the docs page, kept in one place so they read as a set.
+const NOTES: Array<[{ parameters?: Record<string, unknown> }, string]> = [
+	[MonthDefault, "The month view with a date selected and no events."],
+	[MonthWithEvents, "Events as chips on their days. Hover a chip for its details."],
+	[
+		MonthOverflowChips,
+		"A day with more events than `maxVisibleEventsPerDay` shows a “+N more” control that opens the rest.",
+	],
+	[MultiDayEvent, "An event with an `endDate` shows on every day it covers."],
+	[WeekView, "The week view: one column a day."],
+	[
+		DayView,
+		"The day view: all-day events on top, then an hour grid with a line at the current time.",
+	],
+	[AgendaSlot, "`Calendar.Agenda` lists the same events in date order, beside or below the grid."],
+	[SundayFirst, "`weekStart={0}` starts the week on Sunday."],
+	[DarkMode, "On a dark surface."],
+];
+for (const [story, note] of NOTES) {
+	const docs = (story.parameters?.docs ?? {}) as Record<string, unknown>;
+	story.parameters = { ...story.parameters, docs: { ...docs, description: { story: note } } };
+}

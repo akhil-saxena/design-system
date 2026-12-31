@@ -148,14 +148,12 @@ describe("primitive composition", () => {
 		//
 		// Root containers whose layout is set inline by the component; the class is
 		// only a targeting hook.
-		"ds-atom-colorpicker",
 		"ds-atom-icon",
 		"ds-atom-calendar-body",
 		"ds-atom-confirm-panel",
 		"ds-atom-fileinput--disabled",
 		"ds-atom-fileinput--dragover",
 		"ds-atom-fileinput-button",
-		"ds-atom-inlineeditfield",
 		"ds-atom-inlineeditfield-input",
 		"ds-atom-inlineeditfield-wrap",
 		"ds-atom-snackbar-progress",

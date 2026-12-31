@@ -115,3 +115,38 @@ describe("Link", () => {
 		});
 	});
 });
+
+describe("Link — safe element defaults", () => {
+	it("does not submit a form when rendered as a button", () => {
+		const { getByRole } = render(
+			<Link as="button" onClick={() => {}}>
+				Clear
+			</Link>,
+		);
+		expect(getByRole("button")).toHaveAttribute("type", "button");
+	});
+
+	it("keeps an explicit button type", () => {
+		const { getByRole } = render(
+			<Link as="button" {...({ type: "submit" } as object)}>
+				Send
+			</Link>,
+		);
+		expect(getByRole("button")).toHaveAttribute("type", "submit");
+	});
+
+	it("adds rel to a link that opens a new tab, unless one is given", () => {
+		const { getByText, rerender } = render(
+			<Link href="https://example.com" target="_blank">
+				Docs
+			</Link>,
+		);
+		expect(getByText("Docs")).toHaveAttribute("rel", "noopener noreferrer");
+		rerender(
+			<Link href="https://example.com" target="_blank" rel="author">
+				Docs
+			</Link>,
+		);
+		expect(getByText("Docs")).toHaveAttribute("rel", "author");
+	});
+});

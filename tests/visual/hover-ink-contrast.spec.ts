@@ -9,8 +9,8 @@ import { type Page, expect, test } from "@playwright/test";
  * `.ds-atom-iconbtn[data-variant="primary"]:hover` pinned `color: #fff` over a
  * `background: var(--amber-d)` fill. --amber-d does not merely darken across
  * modes, it INVERTS: a dark orange in default light (#b45309) but a bright yellow
- * in default dark (#fbbf24); a mid grey in monochrome light (#64646a) but a light
- * grey in monochrome dark (#95959b). White therefore measured 5.02 / 5.88 in the
+ * in default dark (#fbbf24); a near-black in monochrome light (#2a2a30) but a light
+ * grey in monochrome dark (#d8d8de). White therefore measured 5.02 / 5.88 in the
  * two light cells and 1.67 / 2.98 in the two dark ones. Worse, the rule's own base
  * declaration two blocks up already said `color: var(--ink-inverse)` -- the hover
  * was actively undoing a correct declaration with a literal.
@@ -51,8 +51,8 @@ import { type Page, expect, test } from "@playwright/test";
 const CELLS = [
 	{ brand: "default", mode: "light", cream: "#fcfcfc", amber: "#f59e0b", amberD: "#b45309" },
 	{ brand: "default", mode: "dark", cream: "#181818", amber: "#f59e0b", amberD: "#fbbf24" },
-	{ brand: "monochrome", mode: "light", cream: "#fafafb", amber: "#111114", amberD: "#64646a" },
-	{ brand: "monochrome", mode: "dark", cream: "#0d0d0f", amber: "#f2f2f4", amberD: "#95959b" },
+	{ brand: "monochrome", mode: "light", cream: "#fafafb", amber: "#111114", amberD: "#2a2a30" },
+	{ brand: "monochrome", mode: "dark", cream: "#0d0d0f", amber: "#f2f2f4", amberD: "#d8d8de" },
 ] as const;
 
 const CONTROLS = [

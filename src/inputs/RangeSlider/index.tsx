@@ -71,9 +71,21 @@ export const RangeSlider = forwardRef<HTMLInputElement, RangeSliderProps>(functi
 	// is suppressed only for the duration of the drag rather than deleted.
 	const [dragging, setDragging] = useState(false);
 
-	const wiring = useField({ error, errorMessage, hint, id: rest.id });
+	const wiring = useField({
+		error,
+		errorMessage,
+		hint,
+		id: rest.id,
+		describedBy: rest["aria-describedby"],
+	});
 	const range = max - min;
 	const pct = range > 0 ? Math.max(0, Math.min(100, ((value - min) / range) * 100)) : 0;
+	// Where the thumb's centre sits. A native range thumb travels between the two
+	// ends of the track minus half its own width, so it never overhangs. The drawn
+	// thumb used `left: pct%`, which put its centre on the very edge at 0 and 100:
+	// it overhung the track by 8px, and that half was outside the real input, so a
+	// press on it did nothing. This is pct of (track − 16px), offset by 8px.
+	const thumbCentre = `calc(${pct}% + ${(8 - pct * 0.16).toFixed(2)}px)`;
 
 	const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
 		const next = Number(e.target.value);
@@ -90,7 +102,12 @@ export const RangeSlider = forwardRef<HTMLInputElement, RangeSliderProps>(functi
 		>
 			{(label != null || valueFormat) && (
 				<div className="ds-atom-range-label-row">
-					{label != null && <span className="ds-atom-range-label">{label}</span>}
+					{label != null && (
+						// A real <label>, so a click on it focuses the slider.
+						<label className="ds-atom-range-label" htmlFor={wiring.controlId}>
+							{label}
+						</label>
+					)}
 					{valueFormat && <span className="ds-atom-range-value">{valueFormat(value)}</span>}
 				</div>
 			)}
@@ -104,9 +121,9 @@ export const RangeSlider = forwardRef<HTMLInputElement, RangeSliderProps>(functi
 					step={step}
 					value={value}
 					onChange={handleChange}
-					id={wiring.controlId}
-					aria-invalid={wiring.invalid || undefined}
-					aria-describedby={wiring.describedBy}
+					// What a screen reader says for the value: the formatted text, not the
+					// bare number, when a format is given ("75%", "$120k").
+					aria-valuetext={valueFormat ? valueFormat(value) : undefined}
 					onPointerDown={() => setDragging(true)}
 					// pointerup fires on the input; pointercancel covers a drag interrupted
 					// by a scroll gesture or the pointer leaving the window, which would
@@ -116,12 +133,17 @@ export const RangeSlider = forwardRef<HTMLInputElement, RangeSliderProps>(functi
 					onLostPointerCapture={() => setDragging(false)}
 					disabled={disabled}
 					aria-label={ariaLabel ?? label}
+					// `rest` first, so a caller's aria-describedby is merged with the hint
+					// and error ids (through useField above) instead of replacing them.
 					{...rest}
+					id={wiring.controlId}
+					aria-invalid={wiring.invalid || undefined}
+					aria-describedby={wiring.describedBy}
 				/>
 				<div className="ds-atom-range-track" aria-hidden="true">
-					<div className="ds-atom-range-fill" style={{ width: `${pct}%` }} />
+					<div className="ds-atom-range-fill" style={{ width: thumbCentre }} />
 				</div>
-				<div className="ds-atom-range-thumb" style={{ left: `${pct}%` }} aria-hidden="true" />
+				<div className="ds-atom-range-thumb" style={{ left: thumbCentre }} aria-hidden="true" />
 			</div>
 		</div>
 	);

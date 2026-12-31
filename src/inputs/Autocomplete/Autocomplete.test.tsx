@@ -132,3 +132,70 @@ describe("Autocomplete ref", () => {
 		expect(document.activeElement).toBe(ref.current);
 	});
 });
+
+describe("Autocomplete — closing and creating", () => {
+	it("closes the list when focus leaves the field", () => {
+		render(<Wrapper initial="s" />);
+		const input = screen.getByRole("combobox");
+		fireEvent.focus(input);
+		expect(input).toHaveAttribute("aria-expanded", "true");
+		fireEvent.blur(input);
+		expect(input).toHaveAttribute("aria-expanded", "false");
+		expect(document.querySelector('[role="listbox"]')).toBeNull();
+	});
+
+	it("stays open when focus moves to the 'add as new' button", () => {
+		render(<Wrapper initial="zzz" onCreate={() => {}} />);
+		const input = screen.getByRole("combobox");
+		fireEvent.focus(input);
+		const add = screen.getByRole("button", { name: /Add "zzz" as new/ });
+		fireEvent.blur(input, { relatedTarget: add });
+		expect(screen.getByRole("button", { name: /Add "zzz" as new/ })).toBeInTheDocument();
+	});
+
+	it("Enter creates a value that matches nothing, without submitting the form", () => {
+		const onCreate = vi.fn();
+		const onSubmit = vi.fn((e: React.FormEvent) => e.preventDefault());
+		render(
+			<form onSubmit={onSubmit}>
+				<Wrapper initial="zzz" onCreate={onCreate} />
+			</form>,
+		);
+		const input = screen.getByRole("combobox");
+		fireEvent.focus(input);
+		const notPrevented = fireEvent.keyDown(input, { key: "Enter" });
+		expect(onCreate).toHaveBeenCalledWith("zzz");
+		expect(notPrevented).toBe(false);
+	});
+
+	it("does not open an empty panel", () => {
+		render(<Wrapper pool={[]} />);
+		const input = screen.getByRole("combobox");
+		fireEvent.focus(input);
+		fireEvent.change(input, { target: { value: "a" } });
+		fireEvent.change(input, { target: { value: "" } });
+		expect(input).toHaveAttribute("aria-expanded", "false");
+		expect(document.querySelector(".ds-atom-dropdown")).toBeNull();
+		expect(input).not.toHaveAttribute("aria-controls");
+	});
+
+	it("names the field from its label, and stays closed when disabled", () => {
+		render(
+			<Autocomplete<Item>
+				value="s"
+				onValueChange={() => {}}
+				items={POOL}
+				onSelect={() => {}}
+				getItemLabel={(i) => i.name}
+				getItemKey={(i) => i.id}
+				label="Company"
+				disabled
+			/>,
+		);
+		const input = screen.getByLabelText("Company");
+		expect(input).toBeDisabled();
+		expect(input).not.toHaveAttribute("aria-label");
+		fireEvent.focus(input);
+		expect(document.querySelector(".ds-atom-dropdown")).toBeNull();
+	});
+});

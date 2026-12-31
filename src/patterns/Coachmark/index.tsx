@@ -98,7 +98,11 @@ export function Coachmark({
 				{hasSteps && (
 					<div className="ds-atom-coachmark-footer">
 						{/* Step dots */}
-						<div className="ds-atom-coachmark-dots">
+						<div
+							className="ds-atom-coachmark-dots"
+							role="img"
+							aria-label={`Step ${step} of ${total}`}
+						>
 							{Array.from({ length: total ?? 0 }, (_, i) => (
 								<span
 									// biome-ignore lint/suspicious/noArrayIndexKey: step dots are positional by design; no stable ID available

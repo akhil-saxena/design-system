@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SplitButton, type SplitButtonAction } from ".";
 afterEach(() => {
@@ -158,5 +158,23 @@ describe("SplitButton", () => {
 		// Fresh instance - primary face must be actions[0]
 		expect(screen.getByRole("button", { name: "Save" })).toHaveAttribute("data-part", "primary");
 		expect(screen.queryByRole("button", { name: "Save and close" })).toBeNull();
+	});
+
+	it("ArrowDown opens the menu and moves through it", async () => {
+		render(
+			<SplitButton
+				actions={[
+					{ label: "Save", onClick: () => {} },
+					{ label: "Save as", onClick: () => {} },
+				]}
+			/>,
+		);
+		fireEvent.keyDown(screen.getByRole("button", { name: "More actions" }), { key: "ArrowDown" });
+		const items = await screen.findAllByRole("menuitem");
+		await waitFor(() => expect(items[0]).toHaveFocus());
+		fireEvent.keyDown(items[0] as HTMLElement, { key: "ArrowDown" });
+		expect(items[1]).toHaveFocus();
+		fireEvent.keyDown(items[1] as HTMLElement, { key: "ArrowDown" });
+		expect(items[0]).toHaveFocus();
 	});
 });

@@ -1,7 +1,6 @@
 import {
 	type CSSProperties,
 	type FormEvent as ReactFormEvent,
-	type MouseEvent as ReactMouseEvent,
 	type ReactNode,
 	type Ref,
 	useEffect,
@@ -255,12 +254,6 @@ export function ConfirmDialog({
 
 	if (!open) return null;
 
-	// Backdrop click does NOT close ConfirmDialog (all tones require explicit action)
-	function handleBackdropClick(e: ReactMouseEvent<HTMLDivElement>) {
-		if (e.target !== e.currentTarget) return;
-		// closeOnBackdropClick=false for all ConfirmDialog tones — explicit Cancel/Confirm required
-	}
-
 	// Form submit drives confirm: Enter on the default (confirm) submit button
 	// fires onConfirm, while Enter on the Cancel button activates Cancel.
 	function handleSubmit(e: ReactFormEvent<HTMLFormElement>) {
@@ -274,8 +267,8 @@ export function ConfirmDialog({
 
 	return (
 		<DSPortal inline={inline}>
-			{/* biome-ignore lint/a11y/useKeyWithClickEvents: backdrop click is mouse-only UX; keyboard close is via the document Escape handler installed above on `document` */}
-			<div className="ds-atom-modal-backdrop" onClick={handleBackdropClick}>
+			{/* No click handler: a confirmation closes only through its own buttons or Escape. */}
+			<div className="ds-atom-modal-backdrop">
 				<div
 					ref={composedRootRef}
 					className="ds-atom-confirm-panel"
@@ -302,7 +295,7 @@ export function ConfirmDialog({
 						>
 							{t.icon}
 						</div>
-						<div style={{ flex: 1, paddingTop: 2 }}>
+						<div style={{ flex: 1, minWidth: 0, paddingTop: 2 }}>
 							<div
 								id={titleId}
 								style={{
@@ -393,7 +386,9 @@ export function TypeToConfirm({
 	const [v, setV] = useState("");
 	const ok = v === guardWord; // NO trim, case-sensitive — CONSTRAINT-013
 	const generatedTitleId = useId();
+	const generatedDescId = useId();
 	const titleId = title ? generatedTitleId : undefined;
+	const descId = body ? generatedDescId : undefined;
 
 	useFocusTrap(panel, open);
 	// Background must not scroll behind a modal surface.
@@ -416,21 +411,17 @@ export function TypeToConfirm({
 
 	if (!open) return null;
 
-	// Backdrop click does NOT close TypeToConfirm — explicit action required
-	function handleBackdropClick(e: ReactMouseEvent<HTMLDivElement>) {
-		if (e.target !== e.currentTarget) return;
-	}
-
 	return (
 		<DSPortal inline={inline}>
-			{/* biome-ignore lint/a11y/useKeyWithClickEvents: backdrop click is mouse-only UX; keyboard close is via the document Escape handler installed above on `document` */}
-			<div className="ds-atom-modal-backdrop" onClick={handleBackdropClick}>
+			{/* No click handler: a confirmation closes only through its own buttons or Escape. */}
+			<div className="ds-atom-modal-backdrop">
 				<div
 					ref={setPanel}
 					className="ds-atom-confirm-panel"
 					role="alertdialog"
 					aria-modal="true"
 					aria-labelledby={titleId}
+					aria-describedby={descId}
 					tabIndex={-1}
 				>
 					{/* Title */}
@@ -444,6 +435,7 @@ export function TypeToConfirm({
 					{/* Body */}
 					{body ? (
 						<div
+							id={descId}
 							style={{ fontSize: 12.5, color: "var(--ink-2)", lineHeight: 1.5, marginBottom: 12 }}
 						>
 							{body}
@@ -460,7 +452,11 @@ export function TypeToConfirm({
 						<TextInput
 							value={v}
 							onChange={(e) => setV(e.target.value)}
+							aria-label={`Type ${guardWord} to confirm`}
 							placeholder={`Type ${guardWord}`}
+							autoComplete="off"
+							autoCapitalize="off"
+							spellCheck={false}
 							style={{ width: "100%", marginBottom: 14 }}
 						/>
 

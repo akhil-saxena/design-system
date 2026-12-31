@@ -163,4 +163,25 @@ describe("CommandPalette", () => {
 		expect(document.body.style.overflow).toBe("scroll");
 		document.body.style.overflow = "";
 	});
+
+	it("Enter runs the highlighted command when a group is split up in the list", () => {
+		const run = { a1: vi.fn(), b1: vi.fn(), a2: vi.fn() };
+		render(
+			<CommandPalette
+				open
+				onClose={vi.fn()}
+				items={[
+					{ id: "a1", label: "A1", group: "A", onSelect: run.a1 },
+					{ id: "b1", label: "B1", group: "B", onSelect: run.b1 },
+					{ id: "a2", label: "A2", group: "A", onSelect: run.a2 },
+				]}
+			/>,
+		);
+		fireEvent.keyDown(document, { key: "ArrowDown" });
+		fireEvent.keyDown(document, { key: "ArrowDown" });
+		expect(document.querySelector('[aria-selected="true"]')?.textContent).toBe("A2");
+		fireEvent.keyDown(document, { key: "Enter" });
+		expect(run.a2).toHaveBeenCalledTimes(1);
+		expect(run.b1).not.toHaveBeenCalled();
+	});
 });

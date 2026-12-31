@@ -94,4 +94,10 @@ describe("CopyToClipboard — callbacks", () => {
 		expect(onCopy).not.toHaveBeenCalled();
 		document.execCommand = original;
 	});
+
+	it("says so in its name once copied", async () => {
+		render(<CopyToClipboard value="abc" />);
+		fireEvent.click(screen.getByRole("button", { name: "Copy abc" }));
+		expect(await screen.findByRole("button", { name: "Copied abc" })).toBeInTheDocument();
+	});
 });

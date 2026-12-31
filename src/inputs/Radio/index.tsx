@@ -15,6 +15,8 @@ interface RadioGroupContextValue {
 	readonly name: string;
 	readonly value?: string;
 	readonly onChange: (value: string, e: ChangeEvent<HTMLInputElement>) => void;
+	readonly disabled: boolean;
+	readonly invalid: boolean;
 }
 
 const RadioGroupContext = createContext<RadioGroupContextValue | null>(null);
@@ -28,8 +30,15 @@ export interface RadioGroupProps {
 	defaultValue?: string;
 	/** Called when any Radio in the group is selected with the new value and native event. */
 	onChange?: (value: string, e: ChangeEvent<HTMLInputElement>) => void;
-	/** Radio children to render in a vertical flex column. */
+	/** The `Radio` children. */
 	children: ReactNode;
+	/**
+	 * Lays the options out in a column, or in a row that wraps.
+	 * @default "vertical"
+	 */
+	orientation?: "vertical" | "horizontal";
+	/** Disables every radio in the group. */
+	disabled?: boolean;
 	/** Inline styles applied to the `role="radiogroup"` div. */
 	style?: CSSProperties;
 	/** Additional className applied to the `role="radiogroup"` div. */
@@ -53,6 +62,8 @@ export function RadioGroup({
 	defaultValue,
 	onChange,
 	children,
+	orientation = "vertical",
+	disabled = false,
 	style,
 	className,
 	label,
@@ -75,15 +86,21 @@ export function RadioGroup({
 
 	const wiring = useField({ error, errorMessage, hint });
 
-	const ctx = useMemo(() => ({ name, value, onChange: handleChange }), [name, value, handleChange]);
+	const ctx = useMemo(
+		() => ({ name, value, onChange: handleChange, disabled, invalid: wiring.invalid }),
+		[name, value, handleChange, disabled, wiring.invalid],
+	);
 
 	const groupEl = (
 		<div
 			role="radiogroup"
-			className={className}
+			className={["ds-atom-radiogroup", className].filter(Boolean).join(" ")}
+			data-orient={orientation}
+			aria-orientation={orientation}
+			aria-disabled={disabled || undefined}
 			aria-invalid={wiring.invalid || undefined}
 			aria-describedby={wiring.describedBy}
-			style={{ display: "flex", flexDirection: "column", gap: 8, ...style }}
+			style={style}
 		>
 			{children}
 		</div>
@@ -112,9 +129,13 @@ export interface RadioProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
 	value: string;
 }
 
+// Top-aligned, with the text on the control's own 18px line: a one-line label sits
+// centred on the control exactly as before, and a label that wraps keeps the
+// control on its first line instead of floating beside the middle of the paragraph.
 const labelStyle: CSSProperties = {
 	display: "inline-flex",
-	alignItems: "center",
+	alignItems: "flex-start",
+	lineHeight: "18px",
 	gap: 8,
 	cursor: "pointer",
 	fontFamily: "var(--font)",
@@ -130,28 +151,12 @@ const labelStyle: CSSProperties = {
 // property is deprecated, and Checkbox/Radio/Toggle each kept their own copy.
 const VISUALLY_HIDDEN = "ds-visually-hidden";
 
-// Box uses separate border properties (NOT shorthand) so the CSS
-// :checked rule can override border-color without !important fighting
-// inline-style specificity.
-const boxStyle: CSSProperties = {
-	width: 18,
-	height: 18,
-	borderRadius: "50%",
-	borderWidth: 2,
-	borderStyle: "solid",
-	borderColor: "var(--ink-4)",
-	display: "inline-flex",
-	alignItems: "center",
-	justifyContent: "center",
-	flexShrink: 0,
-	background: "transparent",
-};
-
 export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
-	{ label, className, disabled, value, name, checked, onChange, style, ...rest },
+	{ label, className, disabled: ownDisabled, value, name, checked, onChange, style, ...rest },
 	ref,
 ) {
 	const ctx = useContext(RadioGroupContext);
+	const disabled = ownDisabled || ctx?.disabled || false;
 	const resolvedName = name ?? ctx?.name;
 	const resolvedChecked = ctx ? ctx.value === value : checked;
 
@@ -177,9 +182,12 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
 					ctx?.onChange(value, e);
 					onChange?.(e);
 				}}
+				data-error={ctx?.invalid ? "true" : undefined}
 				{...rest}
 			/>
-			<span className="ds-atom-radio-box" style={boxStyle} aria-hidden="true">
+			{/* Drawn by .ds-atom-radio-box in primitives.css, not inline, so the sheet's
+			    checked, error and dark rules apply without !important. */}
+			<span className="ds-atom-radio-box" aria-hidden="true">
 				<span className="ds-atom-radio-dot" />
 			</span>
 			{label ? <span style={style}>{label}</span> : null}

@@ -47,3 +47,32 @@ describe("Textarea", () => {
 		expect(container.textContent).not.toContain("/");
 	});
 });
+
+describe("Textarea — wiring and counter", () => {
+	it("keeps the hint in aria-describedby when the caller passes one too", () => {
+		const { container } = render(
+			<Textarea label="Note" hint="A few sentences" aria-describedby="extra-help" />,
+		);
+		const described = (container.querySelector("textarea") as HTMLElement)
+			.getAttribute("aria-describedby")
+			?.split(" ");
+		expect(described).toContain("extra-help");
+		expect(described?.length).toBeGreaterThan(1);
+	});
+
+	it("leaves room for the counter and flags the limit", () => {
+		const { container } = render(
+			<Textarea aria-label="Headline" maxLength={5} defaultValue="12345" />,
+		);
+		expect((container.querySelector("textarea") as HTMLElement).style.paddingBottom).toBe("26px");
+		expect(container.querySelector(".ds-atom-textarea-count")).toHaveAttribute(
+			"data-at-limit",
+			"true",
+		);
+	});
+
+	it("resizes vertically only", () => {
+		const { container } = render(<Textarea aria-label="Note" />);
+		expect((container.querySelector("textarea") as HTMLElement).style.resize).toBe("vertical");
+	});
+});

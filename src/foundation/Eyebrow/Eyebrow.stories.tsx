@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { Eyebrow } from ".";
+import { Heading } from "../Heading";
 
 const meta: Meta<typeof Eyebrow> = {
 	title: "Foundation/Eyebrow",
@@ -10,17 +11,19 @@ const meta: Meta<typeof Eyebrow> = {
 		docs: {
 			description: {
 				component:
-					"Mono-caps eyebrow / overline. Used as form field labels, hero kickers, section headers, and stage-chip captions.",
+					"Small monospace capitals: the overline above a headline, a section label, a caption under a figure. Write the text in normal case; the component uppercases it, so screen readers and copy-paste still get real words.",
 			},
 		},
 	},
-	args: { children: "WELCOME BACK" },
+	args: { children: "Welcome back" },
 	argTypes: {
-		size: { control: "select", options: ["xs", "sm", "md"] },
-		tone: { control: "select", options: [undefined, "ink-3", "ink-4", "amber"] },
-		color: { control: "color" },
-		className: { control: false },
-		style: { control: false },
+		size: { control: "inline-radio", options: ["xs", "sm", "md"] },
+		tone: { control: "select", options: [undefined, "muted", "accent"] },
+		// No colour picker: `tone` follows the theme and the brand, a literal does not.
+		color: { control: false },
+		children: { control: "text", description: "The label text. It is uppercased for you." },
+		className: { control: false, description: "Extra class names for the element." },
+		style: { control: false, description: "Inline styles for the element." },
 	},
 };
 
@@ -28,24 +31,43 @@ export default meta;
 
 type Story = StoryObj<typeof Eyebrow>;
 
-export const Default: Story = {};
+const describe = (story: string) => ({ docs: { description: { story } } });
+const column = { display: "flex", flexDirection: "column", alignItems: "flex-start" } as const;
+
+export const Default: Story = {
+	parameters: describe("Use the controls to try each size and tone."),
+};
 
 export const Sizes: Story = {
+	parameters: describe("Three sizes. `xs` is for the tightest captions only."),
 	render: () => (
-		<div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-			<Eyebrow size="xs">SIZE XS</Eyebrow>
-			<Eyebrow size="sm">SIZE SM</Eyebrow>
-			<Eyebrow size="md">SIZE MD</Eyebrow>
+		<div style={{ ...column, gap: 10 }}>
+			<Eyebrow size="xs">Size xs</Eyebrow>
+			<Eyebrow size="sm">Size sm</Eyebrow>
+			<Eyebrow size="md">Size md</Eyebrow>
 		</div>
 	),
 };
 
 export const Tones: Story = {
+	parameters: describe("`muted` is the default look; `accent` picks up the brand accent."),
 	render: () => (
-		<div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-			<Eyebrow>DEFAULT (INK-3)</Eyebrow>
-			<Eyebrow tone="muted">MUTED</Eyebrow>
-			<Eyebrow tone="accent">ACCENT</Eyebrow>
+		<div style={{ ...column, gap: 10 }}>
+			<Eyebrow>Default</Eyebrow>
+			<Eyebrow tone="muted">Muted</Eyebrow>
+			<Eyebrow tone="accent">Accent</Eyebrow>
+		</div>
+	),
+};
+
+export const AboveAHeading: Story = {
+	parameters: describe("Its usual place: an overline that names the section above the headline."),
+	render: () => (
+		<div style={{ ...column, gap: 8 }}>
+			<Eyebrow tone="accent">Release notes</Eyebrow>
+			<Heading level={2} size="2xl" weight="black">
+				Everything new in this version
+			</Heading>
 		</div>
 	),
 };

@@ -58,8 +58,6 @@ import {
 	forwardRef,
 	isValidElement,
 	useCallback,
-	useRef,
-	useState,
 } from "react";
 import { useResizableColumns } from "../../hooks/useResizableColumns";
 import { useSortableTable } from "../../hooks/useSortableTable";
@@ -103,6 +101,11 @@ export interface DataGridColumn {
 	 * mappings this component used to apply automatically by column key.
 	 */
 	render?: (value: unknown, row: DataGridRow) => React.ReactNode;
+	/**
+	 * The value to sort this column by, when the cell's own value does not order
+	 * correctly: a formatted date or amount, or a React element.
+	 */
+	sortValue?: (row: DataGridRow) => string | number;
 }
 
 export type DataGridRow = Record<string, unknown> & { id: string | number };
@@ -179,6 +182,19 @@ export interface DataGridProps extends React.HTMLAttributes<HTMLDivElement> {
 	loading?: boolean;
 	/** Text shown while `loading`. @default "Loading…" */
 	loadingText?: string;
+	/** Shown in place of the body when there are no rows. @default "No rows" */
+	emptyText?: React.ReactNode;
+	/**
+	 * Buttons for the bar that appears while rows are selected. Receives the
+	 * selected ids and a function that clears the selection. Without it the bar
+	 * shows only the count and Clear.
+	 */
+	bulkActions?: (selectedIds: Array<string | number>, clear: () => void) => React.ReactNode;
+	/**
+	 * Names a row for its checkbox, announced as "Select <name>". Defaults to the
+	 * first column's value when that is text or a number, and to "row <id>" otherwise.
+	 */
+	getRowLabel?: (row: DataGridRow) => string;
 }
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -264,6 +280,13 @@ export const dataGridPresets = {
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
+/** Ascending order, with missing values first (as `useSortableTable` does by default). */
+function compareValues(a: unknown, b: unknown): number {
+	if (a == null || b == null) return a == null ? (b == null ? 0 : -1) : 1;
+	const [x, y] = [a as string | number, b as string | number];
+	return x < y ? -1 : x > y ? 1 : 0;
+}
+
 /** Elements that handle Space themselves. */
 const INTERACTIVE_SELECTOR = "button, a[href], input, select, textarea, [contenteditable='true']";
 
@@ -273,6 +296,9 @@ export const DataGrid = forwardRef<HTMLDivElement, DataGridProps>(function DataG
 		rows,
 		loading = false,
 		loadingText = "Loading…",
+		emptyText = "No rows",
+		bulkActions,
+		getRowLabel,
 		density = "comfortable",
 		selectable = true,
 		ariaLabel = "Data grid",
@@ -289,102 +315,51 @@ export const DataGrid = forwardRef<HTMLDivElement, DataGridProps>(function DataG
 ) {
 	// 1. Hooks
 	const rowIds = rows.map((r) => r.id);
-	const { sorted, sortCol, sortDir, toggleSort } = useSortableTable<DataGridRow>(rows);
+	const comparator = useCallback(
+		(a: DataGridRow, b: DataGridRow, key: keyof DataGridRow) => {
+			const sortValue = columns.find((c) => c.key === key)?.sortValue;
+			return compareValues(sortValue?.(a) ?? a[key], sortValue?.(b) ?? b[key]);
+		},
+		[columns],
+	);
+	const { sorted, sortCol, sortDir, toggleSort } = useSortableTable<DataGridRow>(rows, {
+		comparator,
+	});
 	const initialWidths = Object.fromEntries(columns.map((c) => [c.key, c.width]));
 	const { widths, startResize } = useResizableColumns(initialWidths, { minWidth: 60 });
 	const { selectedIds, isAllSelected, isIndeterminate, isSelected, toggle, toggleAll, clear } =
 		useTableSelection(rowIds, { onSelectionChange });
 
-	// 2. Roving tabindex for arrow-key grid navigation.
-	//    Row index -1 represents the sortable columnheader row; 0..N-1 are body
-	//    rows. Column 0 is the checkbox column WHEN selectable; data columns are
-	//    offset by `selCols` so that turning selection off shifts the whole model
-	//    left by one rather than leaving every arrow key one column out.
-	const HEADER_ROW = -1;
+	// 2. Space toggles the row. Arrow keys, Home and End belong to the inner Table,
+	//    which already navigates any role="grid".
+	const handleGridKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+		onKeyDown?.(e);
+		// With no selection column, Space is left to the page so it still scrolls.
+		if (e.defaultPrevented || e.key !== " " || !selectable) return;
+
+		// Space on a control belongs to that control: select-all, the bulk actions,
+		// the pagination buttons, any input a cell renders.
+		const target = e.target as HTMLElement;
+		if (target.closest(INTERACTIVE_SELECTOR)) return;
+
+		// Only a data row toggles. The header, loading and empty rows do nothing.
+		const tr = target.closest("tr");
+		const tbody = tr?.parentElement;
+		if (loading || !tr || tbody?.tagName !== "TBODY") return;
+		const row = sorted[Array.from(tbody.children).indexOf(tr)];
+		if (!row) return;
+		e.preventDefault();
+		toggle(row.id);
+	};
+
 	const selCols = selectable ? 1 : 0;
-	const [focusedCell, setFocusedCell] = useState<[number, number]>([HEADER_ROW, selCols]);
-	const tableRef = useRef<HTMLTableElement>(null);
-
-	// Focus the inner interactive control of a cell (selection checkbox, sortable
-	// header button) so Space/Enter reach it; fall back to the cell wrapper when
-	// the cell has no inner control (plain data cells, columnheader <th> which is
-	// itself interactive via role="columnheader").
-	const focusCell = useCallback((r: number, c: number) => {
-		const table = tableRef.current;
-		if (!table) return;
-		let cell: HTMLElement | null | undefined;
-		if (r === HEADER_ROW) {
-			const headerRow = table.querySelector<HTMLElement>("thead tr");
-			cell = headerRow?.querySelectorAll<HTMLElement>("th")?.[c];
-		} else {
-			const trs = table.querySelectorAll<HTMLElement>("tbody tr");
-			cell = trs?.[r]?.querySelectorAll<HTMLElement>("td")?.[c];
-		}
-		if (!cell) return;
-		// Delegate to the first focusable inner control when present.
-		const inner = cell.querySelector<HTMLElement>(
-			"input:not([type='hidden']), button, a[href], select, textarea, [tabindex]:not([tabindex='-1'])",
-		);
-		(inner ?? cell).focus();
-	}, []);
-
-	const handleGridKeyDown = useCallback(
-		(e: ReactKeyboardEvent<HTMLDivElement>) => {
-			onKeyDown?.(e);
-			if (e.defaultPrevented) return;
-
-			const totalRows = sorted.length;
-			const totalCols = columns.length + selCols;
-			let [r, c] = focusedCell;
-
-			if (e.key === "ArrowDown") {
-				e.preventDefault();
-				// Header row (-1) → first body row (0) → … → last body row.
-				r = Math.min(r + 1, totalRows - 1);
-			} else if (e.key === "ArrowUp") {
-				e.preventDefault();
-				// Allow stepping up into the header row (-1).
-				r = Math.max(r - 1, HEADER_ROW);
-			} else if (e.key === "ArrowRight") {
-				e.preventDefault();
-				c = Math.min(c + 1, totalCols - 1);
-			} else if (e.key === "ArrowLeft") {
-				e.preventDefault();
-				c = Math.max(c - 1, 0);
-			} else if (e.key === " ") {
-				// Space toggles row selection. With no selection column there is
-				// nothing to toggle, so the key is left to the page — swallowing it
-				// would break Space-to-scroll on a grid that cannot be selected.
-				if (!selectable) return;
-				// Space on a control belongs to that control. This handler sits on the
-				// wrapper, so it also hears Space from the select-all checkbox, the bulk
-				// actions, the pagination buttons and any input a cell renders; cancelling
-				// those made select-all unusable from the keyboard and stopped a cell's
-				// text field from taking a space.
-				const target = e.target as HTMLElement;
-				if (target.closest(INTERACTIVE_SELECTOR)) return;
-
-				// Only a body row toggles. The header row and the toolbar do nothing.
-				const tr = target.closest("tr");
-				const tbody = tr?.parentElement;
-				if (!tr || tbody?.tagName !== "TBODY") return;
-
-				e.preventDefault();
-				const row = sorted[Array.from(tbody.children).indexOf(tr)];
-				if (row) toggle(row.id);
-				return;
-			} else {
-				return;
-			}
-
-			// Clamp in case `selectable` changed after mount: the stored column can
-			// otherwise point one past the last cell.
-			c = Math.min(Math.max(c, 0), totalCols - 1);
-			setFocusedCell([r, c]);
-			focusCell(r, c);
-		},
-		[focusedCell, sorted, columns.length, selCols, selectable, toggle, onKeyDown, focusCell],
-	);
+	const rowLabel = (row: DataGridRow): string => {
+		if (getRowLabel) return getRowLabel(row);
+		const first = columns[0] ? row[columns[0].key] : undefined;
+		return (typeof first === "string" && first) || typeof first === "number"
+			? String(first)
+			: `row ${row.id}`;
+	};
 
 	const selectionCount = selectable ? selectedIds.length : 0;
 
@@ -400,12 +375,7 @@ export const DataGrid = forwardRef<HTMLDivElement, DataGridProps>(function DataG
 			{selectionCount > 0 && (
 				<div className="ds-atom-datagrid-bulkbar">
 					<span className="ds-atom-datagrid-bulkbar-count">{selectionCount} selected</span>
-					<Button variant="secondary" size="xs">
-						Export
-					</Button>
-					<Button variant="danger" size="xs">
-						Archive
-					</Button>
+					{bulkActions?.(selectedIds, clear)}
 					<Button variant="ghost" size="xs" style={{ marginLeft: "auto" }} onClick={clear}>
 						Clear
 					</Button>
@@ -415,10 +385,13 @@ export const DataGrid = forwardRef<HTMLDivElement, DataGridProps>(function DataG
 			{/* Scrollable table */}
 			<div className="ds-atom-datagrid-scroll">
 				<Table.Root
-					ref={tableRef}
 					// biome-ignore lint/a11y/useSemanticElements: role="grid" is intentional — DataGrid implements WAI-ARIA grid pattern requiring arrow key navigation
 					role="grid"
+					// Turns on Table's grid keyboard navigation, wanted with or without
+					// selection. The ARIA attribute is only true when rows can be selected.
 					multiSelectable
+					aria-multiselectable={selectable || undefined}
+					aria-busy={loading || undefined}
 					ariaLabel={ariaLabel}
 					density={density}
 					style={{ tableLayout: "fixed", width: "100%" }}
@@ -430,79 +403,58 @@ export const DataGrid = forwardRef<HTMLDivElement, DataGridProps>(function DataG
 									isAllSelected={isAllSelected}
 									isIndeterminate={isIndeterminate}
 									onToggleAll={toggleAll}
-									tabIndex={focusedCell[0] === HEADER_ROW && focusedCell[1] === 0 ? 0 : -1}
 								/>
 							) : null}
-							{columns.map((col, colIdx) => {
-								// Sortable header cells are interactive (role="columnheader"
-								// carries its own tabIndex inside Table.HeaderCell); join them to
-								// the roving model so the header row participates in arrow nav.
-								const headerTabIndex =
-									focusedCell[0] === HEADER_ROW && focusedCell[1] === colIdx + selCols ? 0 : -1;
-								return (
-									<Table.HeaderCell
-										key={col.key}
-										sortable={col.sortable}
-										sortDir={sortCol === col.key ? sortDir : null}
-										onToggleSort={() => col.sortable && toggleSort(col.key as keyof DataGridRow)}
-										resizable
-										width={widths[col.key]}
-										onResizeStart={(e) => startResize(col.key, e)}
-										style={{ textAlign: col.align ?? "left" }}
-										tabIndex={col.sortable ? headerTabIndex : undefined}
-									>
-										{col.label}
-									</Table.HeaderCell>
-								);
-							})}
+							{columns.map((col) => (
+								<Table.HeaderCell
+									key={col.key}
+									sortable={col.sortable}
+									sortDir={sortCol === col.key ? sortDir : null}
+									onToggleSort={() => toggleSort(col.key)}
+									resizable
+									// A column added after mount has no stored width yet.
+									width={widths[col.key] ?? col.width}
+									onResizeStart={(e) => startResize(col.key, e)}
+									style={{ textAlign: col.align ?? "left" }}
+								>
+									{col.label}
+								</Table.HeaderCell>
+							))}
 						</Table.Row>
 					</Table.Header>
 
 					<Table.Body>
 						{loading ? (
-							<Table.Row>
-								{/* aria-live so the transition out of loading is announced; the
-								    cell spans every visible column, selection column included
-								    when there is one. */}
-								<Table.Cell colSpan={columns.length + selCols} aria-live="polite">
-									{loadingText}
-								</Table.Cell>
-							</Table.Row>
-						) : null}
-						{loading
-							? null
-							: sorted.map((row, rowIdx) => (
-									<Table.Row key={String(row.id)} selected={isSelected(row.id)}>
-										{selectable ? (
-											<Table.SelectCell
-												selected={isSelected(row.id)}
-												onToggle={() => toggle(row.id)}
-												tabIndex={focusedCell[0] === rowIdx && focusedCell[1] === 0 ? 0 : -1}
-											/>
-										) : null}
-										{columns.map((col, colIdx) => {
-											const cellTabIndex =
-												focusedCell[0] === rowIdx && focusedCell[1] === colIdx + selCols ? 0 : -1;
-											const value = row[col.key];
-											return (
-												<Table.Cell
-													key={col.key}
-													tabIndex={cellTabIndex}
-													style={{ textAlign: col.align ?? "left" }}
-												>
-													{col.render ? col.render(value, row) : renderCellValue(value)}
-												</Table.Cell>
-											);
-										})}
-									</Table.Row>
-								))}
+							<Table.StateRow colSpan={columns.length + selCols}>{loadingText}</Table.StateRow>
+						) : sorted.length === 0 ? (
+							<Table.StateRow colSpan={columns.length + selCols}>{emptyText}</Table.StateRow>
+						) : (
+							sorted.map((row) => (
+								<Table.Row key={String(row.id)} selected={selectable && isSelected(row.id)}>
+									{selectable ? (
+										<Table.SelectCell
+											selected={isSelected(row.id)}
+											onToggle={() => toggle(row.id)}
+											ariaLabel={`Select ${rowLabel(row)}`}
+										/>
+									) : null}
+									{columns.map((col) => (
+										<Table.Cell key={col.key} style={{ textAlign: col.align ?? "left" }}>
+											{col.render ? col.render(row[col.key], row) : renderCellValue(row[col.key])}
+										</Table.Cell>
+									))}
+								</Table.Row>
+							))
+						)}
 					</Table.Body>
 				</Table.Root>
 			</div>
 
 			{/* Footer — sibling of scroll div, NOT inside Table.Root */}
 			<div className="ds-atom-datagrid-footer">
-				<span className="ds-atom-datagrid-footer-count">{rows.length} rows</span>
+				<span className="ds-atom-datagrid-footer-count">
+					{loading ? "" : `${rows.length} ${rows.length === 1 ? "row" : "rows"}`}
+				</span>
 				{pagination ? (
 					<Pagination
 						totalPages={totalPages}

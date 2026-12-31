@@ -9,12 +9,18 @@ import {
 	useState,
 } from "react";
 import { DSPortal } from "../../_internals/DSPortal";
+import {
+	type PausableTimer,
+	startPausableTimer,
+	useHoldWhileInUse,
+} from "../../_internals/pausableTimer";
 import { AlertTriangle, CheckCircle2, Info, X, XCircle } from "../../icons";
 import { IconButton } from "../../inputs/IconButton";
 export type ToastTone = "success" | "error" | "info" | "warning";
 
 export interface ToastOptions {
-	/** Auto-dismiss after `duration` ms. Default 3000. Pass `Infinity` to disable auto-dismiss. */
+	/** Auto-dismiss after `duration` ms. Default 3000. Pass `Infinity` to disable auto-dismiss.
+	 * The countdown waits while the toast is hovered or holds focus. */
 	duration?: number;
 }
 
@@ -37,7 +43,7 @@ interface ToastApi {
 const ToastContext = createContext<ToastApi | null>(null);
 
 const DEFAULT_DURATION = 3000;
-const MAX_CONCURRENT = 3;
+const DEFAULT_MAX = 3;
 const SLIDE_OUT_MS = 200; // matches @keyframes ds-atom-toast-slideout
 
 /**
@@ -65,6 +71,11 @@ let nextToastId = 0;
 
 export interface ToastProviderProps {
 	children: ReactNode;
+	/**
+	 * How many toasts can be on screen at once. One more pushes out the oldest.
+	 * @default 3
+	 */
+	max?: number;
 }
 
 /**
@@ -75,9 +86,9 @@ export interface ToastProviderProps {
  *   </ToastProvider>
  *
  * Mounts a fixed top-right region (z-1100) that renders only when ≥1 toast
- * is active. Max 3 concurrent LIVE toasts; 4th added → oldest FIFO drops.
+ * is active. At most `max` (default 3) LIVE toasts; one more → oldest FIFO drops.
  * A dropped toast keeps its node for SLIDE_OUT_MS while it animates out, so the
- * region may briefly hold more than 3 nodes - but never more than 3 live ones.
+ * region may briefly hold more than `max` nodes - but never more than `max` live ones.
  * Each toast auto-dismisses after `duration` ms (default 3000); pass
  * `duration: Infinity` to disable auto-dismiss.
  *
@@ -85,15 +96,15 @@ export interface ToastProviderProps {
  * line 79 + Popover line 73 pattern). Animations start cleanly once DSPortal
  * commits the portaled node and React fires the callback ref.
  */
-export function ToastProvider({ children }: ToastProviderProps) {
+export function ToastProvider({ children, max = DEFAULT_MAX }: ToastProviderProps) {
 	const [toasts, setToasts] = useState<ToastEntry[]>([]);
-	const dismissTimers = useRef<Map<number, number>>(new Map());
+	const dismissTimers = useRef<Map<number, PausableTimer>>(new Map());
 
 	// Callback-ref-as-state (Tooltip line 79 + Popover line 73 pattern). Tracks
 	// the portaled stack-container DOM element as state. Any portal-dependent
 	// effect lists `stackEl` in deps so it re-runs once DSPortal commits the
 	// node. NOT the Modal mount-tick boolean flag - that pattern is wrong here.
-	const [, setStackEl] = useState<HTMLDivElement | null>(null);
+	const [, setStackEl] = useState<HTMLElement | null>(null);
 
 	// Schedule full removal of a dismissing toast after slide-out animation.
 	const scheduleRemoval = useCallback((id: number) => {
@@ -105,11 +116,8 @@ export function ToastProvider({ children }: ToastProviderProps) {
 	// Mark a toast as dismissing (triggers slide-out CSS) and clean up auto-dismiss timer.
 	const startDismiss = useCallback(
 		(id: number) => {
-			const timerId = dismissTimers.current.get(id);
-			if (timerId !== undefined) {
-				window.clearTimeout(timerId);
-				dismissTimers.current.delete(id);
-			}
+			dismissTimers.current.get(id)?.clear();
+			dismissTimers.current.delete(id);
 			setToasts((prev) => {
 				let mutated = false;
 				const next = prev.map((t) => {
@@ -137,7 +145,7 @@ export function ToastProvider({ children }: ToastProviderProps) {
 				// inside the window evicted a second live toast and the region settled BELOW
 				// the cap - 2 live at the 5th, 1 live at the 6th (F-8).
 				const live = prev.reduce((n, t) => (t.dismissing ? n : n + 1), 0);
-				const overflow = live + 1 - MAX_CONCURRENT;
+				const overflow = live + 1 - Math.max(1, max);
 				let next = prev;
 				if (overflow > 0) {
 					// FIFO drop: pick the OLDEST non-dismissing toast(s) and mark them dismissing.
@@ -152,12 +160,14 @@ export function ToastProvider({ children }: ToastProviderProps) {
 				return [...next, { id, tone, message, duration, dismissing: false }];
 			});
 			if (Number.isFinite(duration)) {
-				const timerId = window.setTimeout(() => startDismiss(id), duration);
-				dismissTimers.current.set(id, timerId);
+				dismissTimers.current.set(
+					id,
+					startPausableTimer(() => startDismiss(id), duration),
+				);
 			}
 			return id;
 		},
-		[scheduleRemoval, startDismiss],
+		[scheduleRemoval, startDismiss, max],
 	);
 
 	const api = useMemo<ToastApi>(
@@ -175,7 +185,7 @@ export function ToastProvider({ children }: ToastProviderProps) {
 	useEffect(() => {
 		const timers = dismissTimers.current;
 		return () => {
-			for (const timerId of timers.values()) window.clearTimeout(timerId);
+			for (const timer of timers.values()) timer.clear();
 			timers.clear();
 		};
 	}, []);
@@ -190,11 +200,17 @@ export function ToastProvider({ children }: ToastProviderProps) {
 			{children}
 			{showRegion ? (
 				<DSPortal>
-					<div ref={setStackEl} className="ds-atom-toast-region" aria-label="Notifications">
+					<section ref={setStackEl} className="ds-atom-toast-region" aria-label="Notifications">
 						{toasts.map((t) => (
-							<ToastNode key={t.id} entry={t} onDismiss={() => startDismiss(t.id)} />
+							<ToastNode
+								key={t.id}
+								entry={t}
+								onDismiss={() => startDismiss(t.id)}
+								onHold={() => dismissTimers.current.get(t.id)?.pause()}
+								onRelease={() => dismissTimers.current.get(t.id)?.resume()}
+							/>
 						))}
-					</div>
+					</section>
 				</DSPortal>
 			) : null}
 		</ToastContext.Provider>
@@ -211,9 +227,12 @@ const TONE_ICON: Record<ToastTone, ReactNode> = {
 interface ToastNodeProps {
 	entry: ToastEntry;
 	onDismiss: () => void;
+	onHold: () => void;
+	onRelease: () => void;
 }
 
-function ToastNode({ entry, onDismiss }: ToastNodeProps) {
+function ToastNode({ entry, onDismiss, onHold, onRelease }: ToastNodeProps) {
+	const hold = useHoldWhileInUse(onHold, onRelease);
 	const role = entry.tone === "error" || entry.tone === "warning" ? "alert" : "status";
 	const ariaLive = role === "alert" ? "assertive" : "polite";
 	return (
@@ -223,6 +242,7 @@ function ToastNode({ entry, onDismiss }: ToastNodeProps) {
 			data-dismissing={entry.dismissing ? "true" : undefined}
 			role={role}
 			aria-live={ariaLive}
+			{...hold}
 		>
 			<span className="ds-atom-toast-icon" aria-hidden="true">
 				{TONE_ICON[entry.tone]}

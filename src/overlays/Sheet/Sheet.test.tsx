@@ -124,4 +124,21 @@ describe("Sheet", () => {
 		expect(document.body.style.overflow).toBe("scroll");
 		document.body.style.overflow = "";
 	});
+
+	it("a press that starts inside and ends on the backdrop does not close", () => {
+		const onClose = vi.fn();
+		render(
+			<Sheet open onClose={onClose} ariaLabel="Notes">
+				<p>select me</p>
+			</Sheet>,
+		);
+		expect(document.querySelector('[role="dialog"]')?.getAttribute("aria-label")).toBe("Notes");
+		const backdrop = document.querySelector(".ds-atom-sheet-backdrop") as HTMLElement;
+		fireEvent.mouseDown(backdrop.querySelector("p") as HTMLElement);
+		fireEvent.click(backdrop);
+		expect(onClose).not.toHaveBeenCalled();
+		fireEvent.mouseDown(backdrop);
+		fireEvent.click(backdrop);
+		expect(onClose).toHaveBeenCalledTimes(1);
+	});
 });

@@ -1,4 +1,5 @@
-import { type CSSProperties, type ReactNode, forwardRef } from "react";
+import { type CSSProperties, type ReactNode, forwardRef, useContext } from "react";
+import { ShellSlotContext } from "../../_internals/shellSlot";
 import { Button } from "../../inputs/Button";
 import { TextInput } from "../../inputs/TextInput";
 export type AppBarVariant = "minimal" | "withSearch" | "default" | "centered";
@@ -190,12 +191,14 @@ export const AppBar = forwardRef<HTMLElement, AppBarProps>(
 		},
 		ref,
 	) => {
+		const role = useContext(ShellSlotContext) ? "none" : undefined;
 		const logoNode = logo ?? <DefaultLogo />;
 
 		if (variant === "minimal") {
 			return (
 				<header
 					ref={ref}
+					role={role}
 					className={`ds-atom-appbar${className ? ` ${className}` : ""}`}
 					data-variant="minimal"
 					data-scrolled={String(scrolled)}
@@ -211,6 +214,7 @@ export const AppBar = forwardRef<HTMLElement, AppBarProps>(
 			return (
 				<header
 					ref={ref}
+					role={role}
 					className={`ds-atom-appbar${className ? ` ${className}` : ""}`}
 					data-variant="centered"
 					data-scrolled={String(scrolled)}
@@ -235,6 +239,7 @@ export const AppBar = forwardRef<HTMLElement, AppBarProps>(
 			return (
 				<header
 					ref={ref}
+					role={role}
 					className={`ds-atom-appbar${className ? ` ${className}` : ""}`}
 					data-variant="withSearch"
 					data-scrolled={String(scrolled)}
@@ -246,6 +251,7 @@ export const AppBar = forwardRef<HTMLElement, AppBarProps>(
 							type="search"
 							className="ds-atom-appbar-search"
 							placeholder={searchPlaceholder}
+							aria-label={searchPlaceholder}
 							onChange={(e) => onSearchChange?.(e.target.value)}
 						/>
 					</div>
@@ -258,6 +264,7 @@ export const AppBar = forwardRef<HTMLElement, AppBarProps>(
 		return (
 			<header
 				ref={ref}
+				role={role}
 				className={`ds-atom-appbar${className ? ` ${className}` : ""}`}
 				data-variant="default"
 				data-scrolled={String(scrolled)}

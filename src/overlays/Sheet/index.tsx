@@ -1,12 +1,6 @@
-import {
-	type CSSProperties,
-	type MouseEvent as ReactMouseEvent,
-	type ReactNode,
-	type Ref,
-	useId,
-	useState,
-} from "react";
+import { type CSSProperties, type ReactNode, type Ref, useId, useState } from "react";
 import { DSPortal } from "../../_internals/DSPortal";
+import { useBackdropPress } from "../../_internals/useBackdropPress";
 import { useComposedRefs } from "../../hooks/useComposedRefs";
 import { useDismiss } from "../../hooks/useDismiss";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
@@ -26,6 +20,8 @@ export interface SheetProps {
 	side?: SheetSide;
 	/** Heading rendered in the sheet header; auto-wired to `aria-labelledby`. */
 	title?: ReactNode;
+	/** Name for screen readers when there is no visible `title`. */
+	ariaLabel?: string;
 	/** Short description rendered above children; auto-wired to `aria-describedby`. */
 	description?: string;
 	/** Content for the footer slot (typically action buttons). */
@@ -81,6 +77,7 @@ export function Sheet({
 	onClose,
 	side = "right",
 	title,
+	ariaLabel,
 	description,
 	footer,
 	children,
@@ -118,6 +115,10 @@ export function Sheet({
 	// (a ConfirmDialog raised from this surface) release correctly.
 	useScrollLock(open);
 
+	const backdrop = useBackdropPress(() => {
+		if (closeOnBackdropClick) onClose();
+	});
+
 	if (!open) return null;
 
 	// No `.dark` wrapper around the portal. With no anchor to inspect, the only case
@@ -125,21 +126,15 @@ export function Sheet({
 	// the portal and a wrapper re-declares the default brand's dark tokens over a theme
 	// set at the root. See needsDarkWrapper in _internals/darkContext.
 
-	function handleBackdropClick(e: ReactMouseEvent<HTMLDivElement>) {
-		if (e.target === e.currentTarget && closeOnBackdropClick) {
-			onClose();
-		}
-	}
-
 	const sheetEl = (
-		// biome-ignore lint/a11y/useKeyWithClickEvents: backdrop click is mouse-only UX; keyboard close via document Escape handler
-		<div className="ds-atom-sheet-backdrop" onClick={handleBackdropClick}>
+		<div className="ds-atom-sheet-backdrop" {...backdrop}>
 			<div
 				ref={composedPanelRef}
 				className={["ds-atom-sheet", className].filter(Boolean).join(" ")}
 				data-side={side}
 				role={dialogRole}
 				aria-modal="true"
+				aria-label={titleId ? undefined : ariaLabel}
 				aria-labelledby={titleId}
 				aria-describedby={descId}
 				style={style}

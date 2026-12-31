@@ -83,3 +83,57 @@ describe("RadioGroup", () => {
 		expect((getByLabelText("A") as HTMLInputElement).checked).toBe(false);
 	});
 });
+
+describe("RadioGroup options", () => {
+	it("disables every radio when the group is disabled", () => {
+		const { getAllByRole, getByRole } = render(
+			<RadioGroup name="g" disabled>
+				<Radio value="a" label="A" />
+				<Radio value="b" label="B" />
+			</RadioGroup>,
+		);
+		for (const radio of getAllByRole("radio")) expect(radio).toBeDisabled();
+		expect(getByRole("radiogroup")).toHaveAttribute("aria-disabled", "true");
+	});
+
+	it("keeps a single disabled radio disabled in an enabled group", () => {
+		const { getByLabelText } = render(
+			<RadioGroup name="g">
+				<Radio value="a" label="A" />
+				<Radio value="b" label="B" disabled />
+			</RadioGroup>,
+		);
+		expect(getByLabelText("A")).not.toBeDisabled();
+		expect(getByLabelText("B")).toBeDisabled();
+	});
+
+	it("marks each radio when the group has an error", () => {
+		const { getAllByRole, getByRole } = render(
+			<RadioGroup name="g" errorMessage="Choose one">
+				<Radio value="a" label="A" />
+				<Radio value="b" label="B" />
+			</RadioGroup>,
+		);
+		for (const radio of getAllByRole("radio")) expect(radio.dataset.error).toBe("true");
+		expect(getByRole("radiogroup")).toHaveAttribute("aria-invalid", "true");
+		expect(getByRole("alert")).toHaveTextContent("Choose one");
+	});
+
+	it("lays the options out in a wrapping row when horizontal", () => {
+		const { getByRole } = render(
+			<RadioGroup name="g" orientation="horizontal">
+				<Radio value="a" label="A" />
+			</RadioGroup>,
+		);
+		const group = getByRole("radiogroup");
+		expect(group).toHaveAttribute("aria-orientation", "horizontal");
+		// The layout itself is .ds-atom-radiogroup[data-orient] in primitives.css.
+		expect(group).toHaveAttribute("data-orient", "horizontal");
+		expect(group.getAttribute("style")).toBeNull();
+	});
+
+	it("leaves the ring unstyled inline, so the sheet draws it", () => {
+		const { container } = render(<Radio name="x" value="a" label="A" />);
+		expect(container.querySelector(".ds-atom-radio-box")?.getAttribute("style")).toBeNull();
+	});
+});

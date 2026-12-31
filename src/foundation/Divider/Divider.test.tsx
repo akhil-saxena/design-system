@@ -40,15 +40,46 @@ describe("Divider", () => {
 		expect(el.style.background).toBe("");
 	});
 
-	it("color prop overrides inline background (when no accent set)", () => {
+	it("passes the color prop to the sheet as a custom property", () => {
 		const { container } = render(<Divider color="#ff0000" />);
 		const el = container.querySelector(".ds-atom-divider") as HTMLDivElement;
-		expect(el.style.background).toContain("rgb(255, 0, 0)");
+		expect(el.style.getPropertyValue("--ds-divider-color")).toBe("#ff0000");
+		// Thickness and fill are the sheet's job; inline ones used to override the accents.
+		expect(el.style.height).toBe("");
+		expect(el.style.background).toBe("");
+	});
+
+	it("is a separator, vertical when asked", () => {
+		const { getByRole, rerender } = render(<Divider />);
+		expect(getByRole("separator")).not.toHaveAttribute("aria-orientation");
+		rerender(<Divider vertical />);
+		expect(getByRole("separator")).toHaveAttribute("aria-orientation", "vertical");
+	});
+
+	it("applies an accent to a labelled divider", () => {
+		const { container } = render(<Divider label="OR" accent="dashed" />);
+		const el = container.querySelector(".ds-atom-divider") as HTMLDivElement;
+		expect(el.dataset.style).toBe("dashed");
+		expect(el.querySelectorAll(".ds-atom-divider-line")).toHaveLength(2);
+	});
+
+	it("ignores a label when vertical, where there is no room for one", () => {
+		const { container, queryByText } = render(<Divider vertical label="OR" />);
+		expect(queryByText("OR")).toBeNull();
+		expect(container.querySelector(".ds-atom-divider")?.hasAttribute("data-labeled")).toBe(false);
 	});
 
 	it("forwards ref", () => {
 		const ref = createRef<HTMLDivElement>();
 		render(<Divider ref={ref} />);
 		expect(ref.current).toBeInstanceOf(HTMLDivElement);
+	});
+
+	it("draws the brand accent, and still accepts its old name", () => {
+		const { container, rerender } = render(<Divider accent="brand" />);
+		const style = () => (container.querySelector(".ds-atom-divider") as HTMLElement).dataset.style;
+		expect(style()).toBe("brand");
+		rerender(<Divider accent="amber" />);
+		expect(style()).toBe("brand");
 	});
 });

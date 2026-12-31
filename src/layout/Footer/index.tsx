@@ -1,4 +1,5 @@
-import { type CSSProperties, forwardRef } from "react";
+import { type CSSProperties, forwardRef, useContext } from "react";
+import { ShellSlotContext } from "../../_internals/shellSlot";
 import { Link } from "../../foundation/Link";
 
 export type FooterVariant = "compact" | "expanded";
@@ -15,7 +16,7 @@ export interface FooterProps {
 	copyright?: string;
 	/** Compact variant: right-side link row. */
 	links?: Array<{ label: string; href?: string; onClick?: () => void }>;
-	/** Expanded variant: array of column definitions (4 columns recommended). */
+	/** Expanded variant: the link columns. They wrap when there is no room. */
 	columns?: FooterColumn[];
 	className?: string;
 	style?: CSSProperties;
@@ -40,13 +41,20 @@ export const Footer = forwardRef<HTMLElement, FooterProps>(
 		},
 		ref,
 	) => {
+		const role = useContext(ShellSlotContext) ? "none" : undefined;
 		const renderLink = (
 			item: { label: string; href?: string; onClick?: () => void },
 			key: string,
 		) => {
 			if (item.href) {
 				return (
-					<Link key={key} href={item.href} variant="footer" className="ds-atom-footer-link">
+					<Link
+						key={key}
+						href={item.href}
+						onClick={item.onClick}
+						variant="footer"
+						className="ds-atom-footer-link"
+					>
 						{item.label}
 					</Link>
 				);
@@ -62,6 +70,7 @@ export const Footer = forwardRef<HTMLElement, FooterProps>(
 			return (
 				<footer
 					ref={ref}
+					role={role}
 					className={`ds-atom-footer${className ? ` ${className}` : ""}`}
 					data-variant="expanded"
 					style={style}
@@ -98,13 +107,14 @@ export const Footer = forwardRef<HTMLElement, FooterProps>(
 		return (
 			<footer
 				ref={ref}
+				role={role}
 				className={`ds-atom-footer${className ? ` ${className}` : ""}`}
 				data-variant="compact"
 				style={style}
 			>
 				<span>{copyright}</span>
 				{links.length > 0 && (
-					<div style={{ display: "flex", gap: 16 }}>
+					<div style={{ display: "flex", flexWrap: "wrap", gap: "4px 16px" }}>
 						{links.map((link) => renderLink(link, link.label))}
 					</div>
 				)}

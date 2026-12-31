@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { useState } from "react";
+import { type ComponentProps, useState } from "react";
 import { Modal } from ".";
 import { Button } from "../../inputs/Button";
 import { ConfirmDialog } from "../ConfirmDialog";
@@ -164,7 +164,7 @@ const meta: Meta<typeof Modal> = {
 		},
 	},
 	argTypes: {
-		open: { control: "boolean", description: "Controls visibility; returns null when false." },
+		open: { control: false, description: "Controls visibility; returns null when false." },
 		onClose: {
 			control: false,
 			description: "Called when the user closes the modal via Escape or backdrop click.",
@@ -205,27 +205,28 @@ const meta: Meta<typeof Modal> = {
 			control: false,
 			description: "Ref to the element that should receive focus when the modal opens.",
 		},
-		className: { control: false },
-		style: { control: false },
+		className: { control: false, description: "Extra class on the panel." },
+		style: { control: false, description: "Inline styles for the panel." },
 	},
 };
 export default meta;
 type Story = StoryObj<typeof Modal>;
 
-function BasicDemo() {
+function BasicDemo(args: Partial<ComponentProps<typeof Modal>>) {
 	const [open, setOpen] = useState(false);
 	return (
 		<>
 			<Button onClick={() => setOpen(true)}>Open Modal</Button>
-			<Modal open={open} onClose={() => setOpen(false)} title="Add item">
+			<Modal title="Add item" {...args} open={open} onClose={() => setOpen(false)}>
 				<p>Body content here. Tab cycles focus inside the panel; Escape closes.</p>
 			</Modal>
 		</>
 	);
 }
+/** Escape, the cross or a click outside closes it. */
 export const Basic: Story = {
 	parameters: { docs: { source: { code: SRC.Basic } } },
-	render: () => <BasicDemo />,
+	render: (args) => <BasicDemo {...args} />,
 };
 
 function WithFooterDemo() {
@@ -254,8 +255,9 @@ function WithFooterDemo() {
 		</>
 	);
 }
+/** With actions at the bottom. */
 export const WithFooter: Story = {
-	parameters: { docs: { source: { code: SRC.WithFooter } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.WithFooter } } },
 	render: () => <WithFooterDemo />,
 };
 
@@ -273,8 +275,9 @@ function LargeContentDemo() {
 		</>
 	);
 }
+/** Long content scrolls between a fixed header and footer. */
 export const LargeContent: Story = {
-	parameters: { docs: { source: { code: SRC.LargeContent } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.LargeContent } } },
 	render: () => <LargeContentDemo />,
 };
 
@@ -295,14 +298,16 @@ function AlertDialogDemo() {
 		</>
 	);
 }
+/** Announced as an alert, for something that needs an answer. */
 export const AlertDialog: Story = {
-	parameters: { docs: { source: { code: SRC.AlertDialog } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.AlertDialog } } },
 	render: () => <AlertDialogDemo />,
 };
 
+/** On a dark page. */
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
-	parameters: { docs: { source: { code: SRC.DarkMode } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.DarkMode } } },
 	decorators: [
 		(Story) => (
 			<div
@@ -341,7 +346,7 @@ export const DarkMode: Story = {
  */
 export const NotClosable: Story = {
 	name: "Not closable (fail-closed re-auth)",
-	parameters: { docs: { source: { code: SRC.NotClosable } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.NotClosable } } },
 	render: () => (
 		<Modal
 			inline
@@ -386,8 +391,9 @@ function ConfirmDialogBasicDemo() {
 		</>
 	);
 }
+/** A question with two answers. */
 export const ConfirmDialogBasic: Story = {
-	parameters: { docs: { source: { code: SRC.ConfirmDialogBasic } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.ConfirmDialogBasic } } },
 	render: () => <ConfirmDialogBasicDemo />,
 };
 
@@ -413,8 +419,12 @@ function ConfirmDialogDestructiveDemo() {
 		</>
 	);
 }
+/** A question before deleting something. */
 export const ConfirmDialogDestructive: Story = {
-	parameters: { docs: { source: { code: SRC.ConfirmDialogDestructive } } },
+	parameters: {
+		controls: { disable: true },
+		docs: { source: { code: SRC.ConfirmDialogDestructive } },
+	},
 	render: () => <ConfirmDialogDestructiveDemo />,
 };
 
@@ -439,13 +449,21 @@ function ConfirmDialogWithDescriptionNodeDemo() {
 		</>
 	);
 }
+/** With richer text explaining the result. */
 export const ConfirmDialogWithDescription: Story = {
-	parameters: { docs: { source: { code: SRC.ConfirmDialogWithDescription } } },
+	parameters: {
+		controls: { disable: true },
+		docs: { source: { code: SRC.ConfirmDialogWithDescription } },
+	},
 	render: () => <ConfirmDialogWithDescriptionNodeDemo />,
 };
 
+/** The delete question on a dark page. */
 export const ConfirmDialogDarkMode: Story = {
 	globals: { theme: "dark" },
-	parameters: { docs: { source: { code: SRC.ConfirmDialogDarkMode } } },
+	parameters: {
+		controls: { disable: true },
+		docs: { source: { code: SRC.ConfirmDialogDarkMode } },
+	},
 	render: () => <ConfirmDialogDestructiveDemo />,
 };

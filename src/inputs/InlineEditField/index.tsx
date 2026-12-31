@@ -72,7 +72,8 @@ const FONT_PRESETS: Record<"default" | "mono" | "serif", CSSProperties> = {
 		padding: "4px 0",
 	},
 	serif: {
-		fontFamily: "'Newsreader', Georgia, serif",
+		// The brand's serif, with the original face as the fallback.
+		fontFamily: "var(--font-serif, 'Newsreader', Georgia, serif)",
 		fontSize: 14,
 		lineHeight: 1.55,
 		background: "var(--panel)",
@@ -231,10 +232,13 @@ export function InlineEditField({
 			}}
 			style={style}
 		>
-			{value ||
-				(placeholder ? (
-					<span style={{ color: "var(--ink-4)", fontStyle: "italic" }}>{placeholder}</span>
-				) : null)}
+			{value || (
+				// Always something to see and click. With no value and no placeholder this
+				// rendered nothing, leaving an invisible zero-width button.
+				<span className="ds-atom-inlineeditfield-placeholder" style={{ fontStyle: "italic" }}>
+					{placeholder ?? "Empty"}
+				</span>
+			)}
 		</span>
 	);
 }

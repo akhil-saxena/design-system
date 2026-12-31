@@ -11,7 +11,7 @@ return (
     <span ref={ref} style={{ color: "var(--amber-d)", fontWeight: 600, cursor: "pointer" }}>
       @jordan.lee
     </span>{" "}
-    to see her profile.
+    to see their profile.
     <HoverCard anchorRef={ref}>
       <div style={{ fontWeight: 700 }}>Jordan Lee</div>
       <div style={{ fontSize: 11, color: "var(--ink-3)" }}>Contact · Acme Corp</div>
@@ -106,15 +106,16 @@ const meta: Meta<typeof HoverCard> = {
 			control: "number",
 			description: "Milliseconds to wait after mouseleave before closing.",
 		},
-		className: { control: false },
+		className: { control: false, description: "Extra class on the panel." },
 	},
 };
 export default meta;
 type Story = StoryObj<typeof HoverCard>;
 
+/** Hover or tab to the name. A click keeps the card open. */
 export const UserProfilePreview: Story = {
 	parameters: { docs: { source: { code: SRC.UserProfilePreview } } },
-	render: () => {
+	render: (args) => {
 		const ref = useRef<HTMLSpanElement>(null);
 		return (
 			<p style={{ fontSize: 13, lineHeight: 1.5, padding: 16 }}>
@@ -130,8 +131,8 @@ export const UserProfilePreview: Story = {
 				>
 					@jordan.lee
 				</span>{" "}
-				to see her profile.
-				<HoverCard anchorRef={ref}>
+				to see their profile.
+				<HoverCard {...args} anchorRef={ref}>
 					<div style={{ display: "flex", gap: 12, marginBottom: 10 }}>
 						<Avatar name="Jordan Lee" size={40} gradient />
 						<div>
@@ -156,8 +157,9 @@ export const UserProfilePreview: Story = {
 	},
 };
 
+/** A preview of where a link goes. */
 export const LinkPreview: Story = {
-	parameters: { docs: { source: { code: SRC.LinkPreview } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.LinkPreview } } },
 	render: () => {
 		const ref = useRef<HTMLAnchorElement>(null);
 		return (
@@ -187,8 +189,9 @@ export const LinkPreview: Story = {
 	},
 };
 
+/** With a picture on top. */
 export const WithImage: Story = {
-	parameters: { docs: { source: { code: SRC.WithImage } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.WithImage } } },
 	render: () => {
 		const ref = useRef<HTMLButtonElement>(null);
 		return (
@@ -215,8 +218,9 @@ export const WithImage: Story = {
 	},
 };
 
+/** Attached to a button. */
 export const ButtonAnchor: Story = {
-	parameters: { docs: { source: { code: SRC.ButtonAnchor } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.ButtonAnchor } } },
 	render: () => {
 		const ref = useRef<HTMLButtonElement>(null);
 		return (
@@ -236,9 +240,10 @@ export const ButtonAnchor: Story = {
 	},
 };
 
+/** On a dark page. */
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
-	parameters: { docs: { source: { code: SRC.DarkMode } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.DarkMode } } },
 	decorators: [
 		(Story) => (
 			<div

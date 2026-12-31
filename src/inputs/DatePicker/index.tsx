@@ -19,7 +19,7 @@ import { addMonths, isSameDay, isToday, startOfMonth } from "../../_internals/da
 // v0.6.0 - `variant="popover"` renders a trigger pill that opens the calendar in
 // a DS Popover. Backwards-compatible: default variant stays "inline".
 import { useDateGrid } from "../../hooks/useDateGrid";
-import { ChevronLeft, ChevronRight } from "../../icons";
+import { ChevronDown, ChevronLeft, ChevronRight } from "../../icons";
 import { Popover } from "../../overlays/Popover";
 import { Button } from "../Button";
 import { Field, useField } from "../Field";
@@ -67,6 +67,8 @@ export interface DatePickerProps extends Omit<HTMLAttributes<HTMLDivElement>, "o
 	placeholder?: string;
 	/** Override the date formatter for the trigger pill label. Only used when `variant="popover"`. */
 	formatLabel?: (d: Date, showTime: boolean) => string;
+	/** Visible label above the control. With `variant="popover"` it is wired to the trigger. */
+	label?: ReactNode;
 	/** Helper text under the control, wired to `aria-describedby`. */
 	hint?: ReactNode;
 	/** Applies the error state. Implied by `errorMessage`. */
@@ -133,6 +135,7 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(function D
 		formatLabel,
 		className,
 		style,
+		label,
 		hint,
 		error,
 		errorMessage,
@@ -144,10 +147,10 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(function D
 	// DatePicker returns two different trees (inline vs popover trigger), so the
 	// field scaffold is applied through a helper rather than duplicated in both.
 	const withField = (node: ReactNode) =>
-		!hint && !errorMessage ? (
+		!label && !hint && !errorMessage ? (
 			node
 		) : (
-			<Field hint={hint} errorMessage={errorMessage} wiring={wiring}>
+			<Field label={label} hint={hint} errorMessage={errorMessage} wiring={wiring}>
 				{node}
 			</Field>
 		);
@@ -330,6 +333,7 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(function D
 				className="ds-atom-datepicker-grid"
 				// biome-ignore lint/a11y/useSemanticElements: <table> is form-tabular semantic; ARIA grid role on a div is the standard pattern for interactive calendars where each cell is a focusable button (matches react-aria + Radix Calendar)
 				role="grid"
+				aria-label={`${MONTH_NAMES[viewMonth.getMonth()]} ${viewMonth.getFullYear()}`}
 				onKeyDown={dateGrid.onKeyDown}
 				onFocus={dateGrid.onFocus}
 			>
@@ -369,6 +373,14 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(function D
 									type="button"
 									// biome-ignore lint/a11y/useSemanticElements: <td> is for tabular form data; gridcell role on a <button> is required so each calendar day is keyboard-focusable + clickable via Enter/Space (matches react-aria + Radix Calendar pattern)
 									role="gridcell"
+									// The full date. The cell's text is only the day number, so a
+									// screen reader said "17" with no month, year or weekday.
+									aria-label={date.toLocaleDateString(undefined, {
+										weekday: "long",
+										day: "numeric",
+										month: "long",
+										year: "numeric",
+									})}
 									data-date={dateGrid.cellDateAttr(date)}
 									tabIndex={dateGrid.cellTabIndex(date)}
 									aria-selected={selected ? true : undefined}
@@ -412,9 +424,10 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(function D
 					/>
 					<Button
 						size="sm"
-						variant={displayPeriod === "PM" ? "primary" : "secondary"}
+						// Neutral in both states. It was the accent colour for PM and plain
+						// for AM, which made AM look like "off" for a choice with no off.
+						variant="secondary"
 						aria-label={`Currently ${displayPeriod} - click to switch`}
-						aria-pressed={displayPeriod === "PM"}
 						onClick={() => togglePeriod(displayPeriod === "AM" ? "PM" : "AM")}
 						style={{
 							fontFamily: "var(--mono)",
@@ -445,15 +458,14 @@ export const DatePicker = forwardRef<HTMLDivElement, DatePickerProps>(function D
 					className={`ds-atom-datepicker-trigger${popoverOpen ? " is-open" : ""}${className ? ` ${className}` : ""}`}
 					aria-haspopup="dialog"
 					aria-expanded={popoverOpen}
+					data-error={wiring.invalid ? "true" : undefined}
 					onClick={() => setPopoverOpen((o) => !o)}
 					style={style}
 				>
 					<span className={`ds-atom-datepicker-trigger-label${value ? "" : " is-placeholder"}`}>
 						{triggerLabel}
 					</span>
-					<span aria-hidden="true" className="ds-atom-datepicker-trigger-caret">
-						▾
-					</span>
+					<ChevronDown size={13} aria-hidden="true" className="ds-atom-datepicker-trigger-caret" />
 				</button>
 				<Popover
 					anchorRef={triggerRef}

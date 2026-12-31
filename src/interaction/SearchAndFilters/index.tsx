@@ -1,4 +1,4 @@
-import { type CSSProperties, type Ref, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type Ref, useEffect, useId, useRef, useState } from "react";
 import { DSDropdown } from "../../_internals/DSDropdown";
 import { Button } from "../../inputs/Button";
 import { Chip } from "../../inputs/Chip";
@@ -17,6 +17,8 @@ export interface SearchSuggestion {
 export interface SearchAndFiltersProps {
 	/** Controlled value for the search input. */
 	value?: string;
+	/** Name of the search field for screen readers. Defaults to the placeholder. */
+	ariaLabel?: string;
 	/** Placeholder text for the search input.
 	 * @default "Search..."
 	 */
@@ -64,6 +66,7 @@ export interface SearchAndFiltersProps {
 export function SearchAndFilters({
 	value,
 	placeholder = "Search...",
+	ariaLabel,
 	suggestions,
 	activeFilters,
 	onSearch,
@@ -75,6 +78,7 @@ export function SearchAndFilters({
 	ref,
 }: SearchAndFiltersProps) {
 	const inputRef = useRef<HTMLInputElement>(null);
+	const listId = useId();
 	const [open, setOpen] = useState(false);
 	const [activeIndex, setActiveIndex] = useState(-1);
 	const [inputValue, setInputValue] = useState(value ?? "");
@@ -91,11 +95,14 @@ export function SearchAndFilters({
 		const v = e.target.value;
 		setInputValue(v);
 		onSearch?.(v);
-		if (hasSuggestions) setOpen(true);
+		// Open on the text alone. Suggestions often arrive after this keystroke, and
+		// waiting for them here left the list shut until the next one.
+		setOpen(v !== "");
+		setActiveIndex(-1);
 	}
 
 	function handleFocus() {
-		if (hasSuggestions && inputValue) setOpen(true);
+		if (inputValue) setOpen(true);
 	}
 
 	function handleSelect(idx: number) {
@@ -104,6 +111,7 @@ export function SearchAndFilters({
 			onSuggestionSelect?.(s);
 		}
 		setOpen(false);
+		setActiveIndex(-1);
 		setInputValue("");
 		// The field is now empty, so the parent's query has to be too.
 		onSearch?.("");
@@ -128,6 +136,11 @@ export function SearchAndFilters({
 					aria-expanded={hasSuggestions && open}
 					aria-autocomplete="list"
 					aria-haspopup="listbox"
+					aria-label={ariaLabel ?? placeholder}
+					aria-controls={hasSuggestions && open ? listId : undefined}
+					aria-activedescendant={
+						hasSuggestions && open && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined
+					}
 				/>
 				{hasFilters && (
 					<Button
@@ -152,22 +165,25 @@ export function SearchAndFilters({
 					onSelect={handleSelect}
 					typeAheadGetText={(idx) => suggestions?.[idx]?.label ?? ""}
 					matchAnchorWidth
+					keepAnchorFocus
 				>
 					{/* biome-ignore lint/a11y/useFocusableInteractive: combobox listbox is not focusable; aria-activedescendant on the input drives active-option focus per D-501 */}
-					{/* biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: D-501 mandates <ul role="listbox"> for combobox semantic */}
 					{/* biome-ignore lint/a11y/useSemanticElements: native <select> can't host combobox/listbox composition; ARIA listbox is the spec'd path per D-501 */}
-					<ul role="listbox" style={{ listStyle: "none", margin: 0, padding: 0 }}>
+					{/* biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: D-501 mandates <ul role="listbox"> for combobox semantic */}
+					<ul id={listId} role="listbox" aria-label="Suggestions" className="ds-atom-suggestions">
 						{suggestions!.map((s, i) => (
 							// biome-ignore lint/a11y/useFocusableInteractive: combobox listbox option is non-tabbable; keyboard driven at document level in DSDropdown per D-501
 							// biome-ignore lint/a11y/useKeyWithClickEvents: keyboard navigation centralized at document level in DSDropdown; onClick is the mouse equivalent
 							<li
 								key={s.id}
+								id={`${listId}-${i}`}
 								// biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: D-501 mandates <li role="option"> inside listbox
 								// biome-ignore lint/a11y/useSemanticElements: native <option> only valid inside <select>; combobox spec requires <li role="option"> per D-501
 								role="option"
 								aria-selected={i === activeIndex}
-								className="ds-atom-searchfilters-option"
+								className={`ds-atom-searchfilters-option${i === activeIndex ? " is-active" : ""}`}
 								data-active={i === activeIndex}
+								onMouseEnter={() => setActiveIndex(i)}
 								onClick={() => handleSelect(i)}
 							>
 								{s.label}
@@ -180,7 +196,11 @@ export function SearchAndFilters({
 			{hasFilters && (
 				<div className="ds-atom-searchfilters-chips">
 					{activeFilters!.map((f) => (
-						<Chip key={f.id} tone={f.tone ?? "default"} onRemove={() => onFilterRemove?.(f)}>
+						<Chip
+							key={f.id}
+							tone={f.tone ?? "default"}
+							onRemove={onFilterRemove ? () => onFilterRemove(f) : undefined}
+						>
 							{f.label}
 						</Chip>
 					))}

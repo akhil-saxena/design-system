@@ -56,8 +56,8 @@ const meta: Meta<typeof StickyNote> = {
 				"Tilts the note surface to mimic a hand-pinned look. `left` = −2°, `right` = +2° (default), `none` = flat. Use mixed rotations when showing multiple notes side-by-side.",
 		},
 		children: { control: false, description: "Arbitrary JSX content rendered inside the note." },
-		className: { control: false },
-		style: { control: false },
+		className: { control: false, description: "Extra class on the note." },
+		style: { control: false, description: "Inline styles for the note." },
 	},
 };
 
@@ -73,6 +73,7 @@ const hintStyle = {
 	textTransform: "uppercase" as const,
 };
 
+/** A paper note with a slight tilt. */
 export const Default: Story = {
 	parameters: { docs: { source: { code: SRC.Default } } },
 	args: {
@@ -87,10 +88,18 @@ export const Default: Story = {
 	},
 };
 
+/** Tilted left, right and straight. */
 export const Rotations: Story = {
-	parameters: { docs: { source: { code: SRC.Rotations } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.Rotations } } },
 	render: () => (
-		<div style={{ display: "grid", gridTemplateColumns: "repeat(3, 220px)", gap: 14, padding: 20 }}>
+		<div
+			style={{
+				display: "grid",
+				gridTemplateColumns: "repeat(auto-fit, minmax(180px, 220px))",
+				gap: 14,
+				padding: 20,
+			}}
+		>
 			<StickyNote rotation="left">
 				<div style={{ fontSize: 13, lineHeight: 1.5 }}>Left tilt - rotate(-0.6deg).</div>
 				<div style={hintStyle}>left</div>
@@ -107,10 +116,18 @@ export const Rotations: Story = {
 	),
 };
 
+/** Several notes side by side. They wrap on a narrow screen. */
 export const Group: Story = {
-	parameters: { docs: { source: { code: SRC.Group } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.Group } } },
 	render: () => (
-		<div style={{ display: "grid", gridTemplateColumns: "repeat(3, 220px)", gap: 14, padding: 20 }}>
+		<div
+			style={{
+				display: "grid",
+				gridTemplateColumns: "repeat(auto-fit, minmax(180px, 220px))",
+				gap: 14,
+				padding: 20,
+			}}
+		>
 			<StickyNote rotation="right">
 				<div style={{ fontSize: 13, lineHeight: 1.5 }}>
 					Follow up before Thursday. Review project scope with the team.
@@ -134,9 +151,10 @@ export const Group: Story = {
 	),
 };
 
+/** On a dark page. */
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
-	parameters: { docs: { source: { code: SRC.DarkMode } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.DarkMode } } },
 	decorators: [
 		(Story) => (
 			<div
@@ -153,7 +171,14 @@ export const DarkMode: Story = {
 		),
 	],
 	render: () => (
-		<div style={{ display: "grid", gridTemplateColumns: "repeat(3, 220px)", gap: 14, padding: 20 }}>
+		<div
+			style={{
+				display: "grid",
+				gridTemplateColumns: "repeat(auto-fit, minmax(180px, 220px))",
+				gap: 14,
+				padding: 20,
+			}}
+		>
 			<StickyNote rotation="left">
 				<div style={{ fontSize: 13, lineHeight: 1.5 }}>
 					Sticky notes stay yellow in dark mode - handoff invariant.

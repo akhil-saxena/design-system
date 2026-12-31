@@ -1,283 +1,191 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { useState } from "react";
-import { DatePicker } from ".";
-const SRC = {
-	Default: `const [value, setValue] = useState(new Date(2026, 3, 22));
-return <DatePicker value={value} onChange={setValue} />;`,
-	WithEvents: `const [value, setValue] = useState(new Date(2026, 3, 15));
-const events = [
-  new Date(2026, 3, 7),
-  new Date(2026, 3, 14),
-  new Date(2026, 3, 21),
-  new Date(2026, 3, 28),
+import { useEffect, useState } from "react";
+import { DatePicker, type DatePickerProps } from ".";
+
+// A fixed month, so the stories (and their snapshots) do not change with the calendar.
+const APRIL_22 = new Date(2026, 3, 22);
+const APRIL_22_AFTERNOON = new Date(2026, 3, 22, 14, 30);
+const EVENTS = [
+	new Date(2026, 3, 7),
+	new Date(2026, 3, 14),
+	new Date(2026, 3, 21),
+	new Date(2026, 3, 28),
 ];
-return <DatePicker value={value} onChange={setValue} events={events} />;`,
-	DisablePast: `const [value, setValue] = useState(null);
-return <DatePicker value={value} onChange={setValue} disablePast />;`,
-	WithTimePicker: `const [value, setValue] = useState(new Date(2026, 3, 22, 14, 30));
-return <DatePicker value={value} onChange={setValue} showTime />;`,
-	PopoverVariant: `const [value, setValue] = useState(null);
-return (
-  <DatePicker
-    variant="popover"
-    value={value}
-    onChange={setValue}
-    showTime
-    placeholder="Pick a date"
-  />
-);`,
-	Playground: `const [value, setValue] = useState(new Date(2026, 3, 22));
-return (
-  <DatePicker
-    value={value}
-    onChange={setValue}
-    events={[new Date(2026, 3, 10), new Date(2026, 3, 18)]}
-    disablePast
-    inRange={(d) => d.getMonth() === 3 && d.getDate() >= 10 && d.getDate() <= 22}
-  />
-);`,
-	DarkMode: `const [value, setValue] = useState(new Date(2026, 3, 22));
-return (
-  <DatePicker
-    value={value}
-    onChange={setValue}
-    events={[new Date(2026, 3, 14), new Date(2026, 3, 21)]}
-  />
-);`,
-};
+
+/** Holds the value, so every story is a working picker and every control applies. */
+function Stateful({ value: initial, onChange, ...props }: DatePickerProps) {
+	const [value, setValue] = useState<Date | null>(initial);
+	useEffect(() => setValue(initial), [initial]);
+	return (
+		<DatePicker
+			{...props}
+			value={value}
+			onChange={(next) => {
+				setValue(next);
+				onChange?.(next);
+			}}
+		/>
+	);
+}
+
+const story = (text: string) => ({ docs: { description: { story: text } } });
 
 const meta: Meta<typeof DatePicker> = {
 	title: "Inputs/DatePicker",
 	component: DatePicker,
 	tags: ["autodocs"],
 	parameters: {
-		layout: "padded",
-		backgrounds: {
-			default: "white",
-			values: [
-				{ name: "white", value: "#ffffff" },
-				{ name: "light", value: "#f5f3f0" },
-				{ name: "dark", value: "#1c1917" },
-			],
-		},
+		layout: "centered",
 		docs: {
 			description: {
 				component:
-					"Single-date picker with a popover calendar, optional range-highlight predicate, and controlled value via `value` + `onChange`.",
+					'Picks a single date, with an optional time. `variant="inline"` shows the calendar in the page; `variant="popover"` shows a compact trigger that opens it, with Cancel and Apply. The grid is one tab stop: arrow keys move by day and week, Page Up and Page Down by month, Home and End to the ends of the week. Dates can be switched off with `disablePast`, `disableFuture` or a `disabled` predicate, and `events` marks days with a dot. It is controlled: pass `value` and `onChange`.',
 			},
 		},
 	},
+	args: {
+		value: APRIL_22,
+		variant: "inline",
+		showTime: false,
+		disablePast: false,
+		disableFuture: false,
+		error: false,
+	},
 	argTypes: {
-		value: { control: false, description: "Controlled selected date; pass null for no selection." },
-		onChange: { control: false, description: "Called when the user clicks a calendar day cell." },
+		value: { control: false, description: "The selected date, or `null` for none." },
+		onChange: { control: false, description: "Called with the date the user picked." },
 		onMonthChange: {
 			control: false,
-			description: "Called when the user navigates to a different month.",
+			description: "Called with the first day of the month the user moved to.",
 		},
-		disabled: {
-			control: false,
-			description: "Predicate that returns true for dates that should be disabled.",
-		},
-		events: { control: false, description: "Array of dates that receive an event-dot indicator." },
-		disablePast: {
-			control: "boolean",
-			description: "When true, all dates before today are disabled.",
-		},
-		disableFuture: {
-			control: "boolean",
-			description: "When true, all dates after today are disabled.",
+		variant: {
+			control: "inline-radio",
+			options: ["inline", "popover"],
+			description:
+				"`inline` shows the calendar in the page; `popover` shows a trigger that opens it.",
 		},
 		showTime: {
 			control: "boolean",
-			description: "When true, renders a 12-hour time picker row below the grid.",
+			description: "Adds an hour, minute and AM/PM row under the grid.",
 		},
-		inRange: { control: false, description: "Predicate for cells in an in-progress date range." },
-		defaultMonth: { control: false, description: "Initial month displayed when value is null." },
-		isCellSelected: {
+		disablePast: { control: "boolean", description: "Switches off every date before today." },
+		disableFuture: { control: "boolean", description: "Switches off every date after today." },
+		disabled: {
 			control: false,
-			description: "Override cell-selected detection; used by DateRangePicker.",
+			description: "A predicate that returns true for a date that cannot be picked.",
 		},
-		isRangeStart: { control: false, description: "Marks a cell as the start of a range." },
-		isRangeEnd: { control: false, description: "Marks a cell as the end of a range." },
-		variant: {
-			control: { type: "inline-radio" },
-			options: ["inline", "popover"],
-			description:
-				"`inline` (default) renders the calendar in flow. `popover` renders a trigger pill that opens the calendar in an anchored DS Popover.",
+		events: { control: false, description: "Dates that get a dot under their number." },
+		label: { control: "text", description: "Label above the control." },
+		hint: { control: "text", description: "Help text under the control, announced with it." },
+		error: { control: "boolean", description: "Marks the control invalid." },
+		errorMessage: {
+			control: "text",
+			description: "Error text under the control. Setting it also marks it invalid.",
 		},
 		placeholder: {
 			control: "text",
-			description: "Trigger pill placeholder when value is null (popover variant only).",
+			description: "With `popover`: the trigger's text while no date is selected.",
 		},
 		formatLabel: {
 			control: false,
-			description: "Override the trigger pill date formatter (popover variant only).",
+			description: "With `popover`: formats the selected date shown on the trigger.",
 		},
-		className: { control: false },
-		style: { control: false },
+		defaultMonth: { control: false, description: "The month shown first when `value` is `null`." },
+		inRange: {
+			control: false,
+			description: "For range pickers: returns true for a day inside the range.",
+		},
+		isCellSelected: {
+			control: false,
+			description: "For range pickers: overrides which days are drawn as selected.",
+		},
+		isRangeStart: {
+			control: false,
+			description: "For range pickers: marks the first day of the range.",
+		},
+		isRangeEnd: {
+			control: false,
+			description: "For range pickers: marks the last day of the range.",
+		},
+		className: {
+			control: false,
+			description: "Class name added to the calendar, or to the trigger.",
+		},
+		style: { control: false, description: "Inline styles for the calendar, or for the trigger." },
 	},
+	render: (args) => <Stateful {...args} />,
 };
 
 export default meta;
 type Story = StoryObj<typeof DatePicker>;
 
 export const Default: Story = {
-	parameters: { docs: { source: { code: SRC.Default } } },
-	render: () => {
-		const [value, setValue] = useState<Date | null>(new Date(2026, 3, 22));
-		return (
-			<div>
-				<div
-					style={{
-						fontFamily: "var(--mono)",
-						fontSize: 10,
-						letterSpacing: "0.08em",
-						textTransform: "uppercase",
-						color: "var(--ink-3)",
-						marginBottom: 8,
-					}}
-				>
-					Selected date
-				</div>
-				<DatePicker value={value} onChange={setValue} />
-			</div>
-		);
-	},
-};
-
-export const WithEvents: Story = {
-	parameters: { docs: { source: { code: SRC.WithEvents } } },
-	render: () => {
-		const [value, setValue] = useState<Date | null>(new Date(2026, 3, 15));
-		const events = [
-			new Date(2026, 3, 7),
-			new Date(2026, 3, 14),
-			new Date(2026, 3, 21),
-			new Date(2026, 3, 28),
-		];
-		return <DatePicker value={value} onChange={setValue} events={events} />;
-	},
-};
-
-export const DisablePast: Story = {
-	parameters: { docs: { source: { code: SRC.DisablePast } } },
-	render: () => {
-		const [value, setValue] = useState<Date | null>(null);
-		return <DatePicker value={value} onChange={setValue} disablePast />;
-	},
-};
-
-export const WithTimePicker: Story = {
-	parameters: { docs: { source: { code: SRC.WithTimePicker } } },
-	render: () => {
-		const [value, setValue] = useState<Date | null>(new Date(2026, 3, 22, 14, 30));
-		return (
-			<div>
-				<div
-					style={{
-						fontFamily: "var(--mono)",
-						fontSize: 10,
-						letterSpacing: "0.08em",
-						textTransform: "uppercase",
-						color: "var(--ink-3)",
-						marginBottom: 8,
-					}}
-				>
-					Event date &amp; time
-				</div>
-				<DatePicker value={value} onChange={setValue} showTime />
-			</div>
-		);
-	},
-};
-
-export const PopoverVariant: Story = {
-	parameters: { docs: { source: { code: SRC.PopoverVariant } } },
-	render: () => {
-		const [value, setValue] = useState<Date | null>(null);
-		return (
-			<div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-				<div
-					style={{
-						fontFamily: "var(--mono)",
-						fontSize: 10,
-						letterSpacing: "0.08em",
-						textTransform: "uppercase",
-						color: "var(--ink-3)",
-					}}
-				>
-					When
-				</div>
-				<DatePicker
-					variant="popover"
-					value={value}
-					onChange={setValue}
-					showTime
-					placeholder="Pick a date"
-				/>
-				<div style={{ fontFamily: "var(--mono)", fontSize: 11, color: "var(--ink-3)" }}>
-					Selected: {value ? value.toLocaleString() : "(none)"}
-				</div>
-			</div>
-		);
-	},
+	parameters: story("The inline calendar with a date selected."),
 };
 
 export const Playground: Story = {
-	parameters: { docs: { source: { code: SRC.Playground } } },
-	render: () => {
-		const [value, setValue] = useState<Date | null>(new Date(2026, 3, 22));
-		return (
-			<div style={{ display: "inline-grid", gap: 16 }}>
-				<DatePicker value={value} onChange={setValue} />
-				<div style={{ fontFamily: "var(--mono)", fontSize: 11, color: "var(--ink-3)" }}>
-					Selected: {value ? value.toDateString() : "(none)"}
-				</div>
-			</div>
-		);
+	parameters: story("Use the controls to try each prop: variant, time, limits, label, error."),
+};
+
+export const WithEvents: Story = {
+	args: { value: new Date(2026, 3, 15), events: EVENTS },
+	parameters: story("`events` puts a dot under each of those days."),
+};
+
+export const DisablePast: Story = {
+	args: { value: null, disablePast: true },
+	parameters: story(
+		"`disablePast` switches off every day before today. This story follows the real date.",
+	),
+};
+
+export const WithTimePicker: Story = {
+	args: { value: APRIL_22_AFTERNOON, showTime: true },
+	parameters: story("`showTime` adds the time row. Picking another day keeps the time."),
+};
+
+export const WithLabelAndHint: Story = {
+	args: { label: "Start date", hint: "The first day the offer is valid." },
+	parameters: story("`label` and `hint` around the inline calendar."),
+};
+
+export const PopoverVariant: Story = {
+	args: {
+		variant: "popover",
+		value: null,
+		showTime: true,
+		label: "When",
+		placeholder: "Pick a date",
 	},
+	parameters: story(
+		'`variant="popover"`: a compact trigger that opens the calendar. Cancel puts back the date it opened with.',
+	),
+};
+
+export const PopoverWithValue: Story = {
+	args: { variant: "popover", value: APRIL_22_AFTERNOON, showTime: true, label: "When" },
+	parameters: story("The trigger shows the selected date, and the time when `showTime` is on."),
+};
+
+export const PopoverWithError: Story = {
+	args: {
+		variant: "popover",
+		value: null,
+		label: "When",
+		errorMessage: "Choose a date to continue.",
+	},
+	parameters: story("`errorMessage` outlines the trigger in red and explains what is needed."),
 };
 
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
-	parameters: { docs: { source: { code: SRC.DarkMode } } },
+	args: { events: EVENTS },
+	parameters: story("On a dark surface."),
 	decorators: [
 		(Story) => (
-			<div
-				style={{
-					background: "var(--cream-2)",
-					padding: 16,
-					borderRadius: 8,
-					overflowX: "auto",
-					minWidth: 0,
-				}}
-			>
+			<div style={{ background: "var(--cream-2)", padding: 16, borderRadius: 8 }}>
 				<Story />
 			</div>
 		),
 	],
-	render: () => {
-		const [value, setValue] = useState<Date | null>(new Date(2026, 3, 22));
-		return (
-			<div>
-				<div
-					style={{
-						fontFamily: "var(--mono)",
-						fontSize: 10,
-						letterSpacing: "0.08em",
-						textTransform: "uppercase",
-						color: "var(--ink-3)",
-						marginBottom: 8,
-					}}
-				>
-					Selected date (dark)
-				</div>
-				<DatePicker
-					value={value}
-					onChange={setValue}
-					events={[new Date(2026, 3, 14), new Date(2026, 3, 21)]}
-				/>
-			</div>
-		);
-	},
 };

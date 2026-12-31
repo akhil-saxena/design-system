@@ -39,7 +39,7 @@ import { Field, useField } from "../../inputs/Field";
 
 /**
  * Optional per-option active colors. When set, the option uses these
- * foreground/background colors *while active* instead of the default amber
+ * foreground/background colors *while active* instead of the default accent
  * pill. Prefer DS CSS-var tokens (e.g. `var(--green)`). Inactive options are
  * unaffected and render with default styling.
  */
@@ -56,7 +56,7 @@ export interface SegmentedOption<T extends string = string> {
 	disabled?: boolean;
 	/**
 	 * Optional per-option active tone. When provided, the *active* segment
-	 * renders with `tone.fg` / `tone.activeBg` instead of the default amber.
+	 * renders with `tone.fg` / `tone.activeBg` instead of the default accent.
 	 * Omit for the standard styling (fully backward compatible).
 	 */
 	tone?: SegmentedTone;

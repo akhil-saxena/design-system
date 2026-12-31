@@ -4,13 +4,15 @@ import { Accordion } from ".";
 const meta: Meta<typeof Accordion> = {
 	title: "Data Display/Accordion",
 	component: Accordion,
+	// Accordion.Item's props are listed in their own tab of the props table.
+	subcomponents: { "Accordion.Item": Accordion.Item },
 	tags: ["autodocs"],
 	parameters: {
 		layout: "padded",
 		docs: {
 			description: {
 				component:
-					"Disclosure accordion using the WAI-ARIA pattern (`<button aria-expanded>` inside a heading). Supports `single` (one open at a time) and `multi` (independent) modes. Controlled via `openIds` + `onOpenIdsChange`, or uncontrolled via `defaultOpenIds`.",
+					"A stack of headings that each open to show their content: for FAQs, settings sections and long reference pages. Each title is a real heading with a button in it, so the items appear in the page outline and work from the keyboard (Tab to a title, Enter or Space to toggle). `mode` chooses whether one item or several can be open. It is uncontrolled with `defaultOpenIds`, or controlled with `openIds` and `onOpenIdsChange`.",
 			},
 		},
 	},
@@ -23,10 +25,13 @@ const meta: Meta<typeof Accordion> = {
 		},
 		defaultOpenIds: { control: false, description: "Uncontrolled: IDs open on first render." },
 		openIds: { control: false, description: "Controlled open state. Use with `onOpenIdsChange`." },
-		onOpenIdsChange: { control: false },
+		onOpenIdsChange: {
+			control: false,
+			description: "Called with the ids that are open after an item is toggled.",
+		},
 		className: { control: "text", description: "Extra CSS class on the root element." },
 		style: { control: false, description: "Inline style on the root element." },
-		children: { control: false },
+		children: { control: false, description: "The `Accordion.Item` children." },
 	},
 };
 export default meta;
@@ -97,12 +102,15 @@ export const Single: Story = {
 	name: "Single - one open at a time",
 	parameters: {
 		docs: {
-			description: { story: "Default mode. Opening one item closes the previously open item." },
+			description: {
+				story:
+					"The default mode, with the first item open. Opening another closes it; clicking an open item closes it too.",
+			},
 			source: { code: SOURCE.single },
 		},
 	},
 	render: () => (
-		<Accordion mode="single" style={{ maxWidth: 560 }}>
+		<Accordion mode="single" defaultOpenIds={[ITEMS[0]!.id]} style={{ maxWidth: 560 }}>
 			{ITEMS.map((item) => (
 				<Accordion.Item key={item.id} id={item.id} title={item.q}>
 					{item.a}
@@ -117,13 +125,13 @@ export const Multi: Story = {
 	parameters: {
 		docs: {
 			description: {
-				story: "Each item toggles independently - multiple items can be open simultaneously.",
+				story: "Each item opens and closes on its own, so several can be open at once.",
 			},
 			source: { code: SOURCE.multi },
 		},
 	},
 	render: () => (
-		<Accordion mode="multi" style={{ maxWidth: 560 }}>
+		<Accordion mode="multi" defaultOpenIds={[ITEMS[0]!.id, ITEMS[2]!.id]} style={{ maxWidth: 560 }}>
 			{ITEMS.map((item) => (
 				<Accordion.Item key={item.id} id={item.id} title={item.q}>
 					{item.a}

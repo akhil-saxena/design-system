@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { type ReactNode, useEffect, useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type SnackbarOptions, SnackbarProvider, useSnackbar } from ".";
@@ -22,6 +22,8 @@ function FireOnMount({
 	}, [snack, message, opts, onId]);
 	return null;
 }
+
+const HOLD = { duration: 1000 };
 
 describe("Snackbar", () => {
 	beforeEach(() => {
@@ -160,5 +162,34 @@ describe("Snackbar — dismissing a replaced snackbar", () => {
 			vi.advanceTimersByTime(5000);
 		});
 		expect(screen.queryByText("Deleted")).not.toBeInTheDocument();
+	});
+
+	it("waits while hovered", () => {
+		render(
+			<SnackbarProvider>
+				<FireOnMount message="Hold" opts={HOLD} />
+			</SnackbarProvider>,
+		);
+		const bar = screen.getByRole("status");
+		fireEvent.mouseEnter(bar);
+		act(() => void vi.advanceTimersByTime(10_000));
+		expect(screen.getByText("Hold")).toBeInTheDocument();
+		fireEvent.mouseLeave(bar);
+		act(() => void vi.advanceTimersByTime(1300));
+		expect(screen.queryByText("Hold")).toBeNull();
+	});
+
+	it("a double click runs the action once", () => {
+		const onClick = vi.fn();
+		const opts = { action: { label: "UNDO", onClick } };
+		render(
+			<SnackbarProvider>
+				<FireOnMount message="Deleted" opts={opts} />
+			</SnackbarProvider>,
+		);
+		const undo = screen.getByText("UNDO");
+		fireEvent.click(undo);
+		fireEvent.click(undo);
+		expect(onClick).toHaveBeenCalledTimes(1);
 	});
 });

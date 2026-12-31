@@ -165,4 +165,19 @@ describe("InlineConfirm", () => {
 		// Yes is a <Button>, which sets data-variant on its root <button>
 		expect(yes.closest("button")).toHaveAttribute("data-variant", "primary");
 	});
+
+	it("moves keyboard focus into the prompt, and back to the trigger on cancel", () => {
+		render(
+			<InlineConfirm
+				trigger={(p) => <Button {...p}>Delete</Button>}
+				onConfirm={() => {}}
+				autoCancelMs={Number.POSITIVE_INFINITY}
+			/>,
+		);
+		act(() => screen.getByRole("button", { name: "Delete" }).focus());
+		fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+		expect(screen.getByRole("button", { name: "No" })).toHaveFocus();
+		fireEvent.keyDown(document.activeElement as Element, { key: "Escape" });
+		expect(screen.getByRole("button", { name: "Delete" })).toHaveFocus();
+	});
 });

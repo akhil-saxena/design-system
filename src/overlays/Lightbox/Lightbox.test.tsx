@@ -751,4 +751,20 @@ describe("Lightbox", () => {
 		rerender(<Lightbox open onClose={() => {}} items={threeItems} />);
 		expect(liveRegionOf(baseElement)?.textContent).toBe("");
 	});
+
+	it("leaves Alt and Cmd with an arrow to the browser", () => {
+		const onIndexChange = vi.fn();
+		render(
+			<Lightbox
+				open
+				onClose={vi.fn()}
+				items={twoItems}
+				activeIndex={0}
+				onIndexChange={onIndexChange}
+			/>,
+		);
+		expect(fireEvent.keyDown(document, { key: "ArrowLeft", altKey: true })).toBe(true);
+		expect(fireEvent.keyDown(document, { key: "ArrowRight", metaKey: true })).toBe(true);
+		expect(onIndexChange).not.toHaveBeenCalled();
+	});
 });

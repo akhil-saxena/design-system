@@ -16,8 +16,15 @@ import { DSDropdown } from "../../_internals/DSDropdown";
 import { Link } from "../../foundation/Link";
 import { ChevronRight, MoreHorizontal } from "../../icons";
 export interface BreadcrumbItem {
+	/** The text of the crumb. */
 	label: string;
+	/** Where the crumb goes. Leave it out for a crumb that is not a link. */
 	href?: string;
+	/**
+	 * Called when the crumb is activated. With `href` it runs before the link is
+	 * followed (call `preventDefault` to route yourself); without `href` the crumb
+	 * is a button.
+	 */
 	onClick?: (e: React.MouseEvent) => void;
 }
 
@@ -130,10 +137,27 @@ export const Breadcrumbs = forwardRef<HTMLElement, BreadcrumbsProps>(function Br
 									matchAnchorWidth={false}
 								>
 									<ul ref={menuRef} role="menu" className="ds-atom-breadcrumbs-menu">
-										{hidden.map((h) => (
-											<li key={h.label} className="ds-atom-breadcrumbs-menuitem">
+										{hidden.map((h, i) => (
+											// A menu's children must be menuitems. The <li> is there
+											// only for layout, so it is taken out of the tree, and the
+											// link or button inside carries the role.
+											<li
+												// Index, not label: two crumbs can share a label.
+												// biome-ignore lint/suspicious/noArrayIndexKey: the hidden crumbs are positional and never reorder
+												key={i}
+												role="presentation"
+												className={`ds-atom-breadcrumbs-menuitem${i === activeIndex ? " is-active" : ""}`}
+												onMouseEnter={() => setActiveIndex(i)}
+											>
 												{h.href ? (
+													// Link's `quiet` variant, here and in the trail: muted, and
+													// underlined only on hover. The default variant sets its
+													// accent colour and underline inline, which outranked the
+													// breadcrumb rules, so every crumb was an accent-coloured
+													// underlined link and not the muted trail the sheet describes.
 													<Link
+														variant="quiet"
+														role="menuitem"
 														href={h.href}
 														onClick={(e) => {
 															h.onClick?.(e);
@@ -145,6 +169,7 @@ export const Breadcrumbs = forwardRef<HTMLElement, BreadcrumbsProps>(function Br
 												) : (
 													<button
 														type="button"
+														role="menuitem"
 														onClick={(e) => {
 															h.onClick?.(e);
 															setOverflowOpen(false);
@@ -169,10 +194,23 @@ export const Breadcrumbs = forwardRef<HTMLElement, BreadcrumbsProps>(function Br
 						<li key={entry.index} className="ds-atom-breadcrumbs-li">
 							{item.href ? (
 								<Link
+									variant="quiet"
 									href={item.href}
 									onClick={item.onClick}
 									aria-current={isCurrent ? "page" : undefined}
 									className={isCurrent ? "ds-atom-breadcrumbs-current" : "ds-atom-breadcrumbs-link"}
+								>
+									{item.label}
+								</Link>
+							) : item.onClick && !isCurrent ? (
+								// A crumb with a handler and no href is a button. It used to be a
+								// plain span, so the handler was dropped and the crumb did nothing,
+								// though the same item worked from the overflow menu.
+								<Link
+									as="button"
+									variant="quiet"
+									onClick={item.onClick}
+									className="ds-atom-breadcrumbs-link"
 								>
 									{item.label}
 								</Link>

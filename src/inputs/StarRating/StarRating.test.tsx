@@ -15,21 +15,23 @@ describe("StarRating", () => {
 		expect(fn).toHaveBeenCalledWith(3);
 	});
 
-	it("renders amber-vivid fill for stars 1..value, transparent for the rest", () => {
+	it("renders the accent fill for stars 1..value, transparent for the rest", () => {
 		const { container } = render(<StarRating value={3} onChange={() => {}} label="x" />);
 		const svgs = container.querySelectorAll<SVGElement>(".ds-atom-star-btn svg");
-		expect(svgs[0]!.getAttribute("fill")).toBe("var(--amber-vivid)");
-		expect(svgs[1]!.getAttribute("fill")).toBe("var(--amber-vivid)");
-		expect(svgs[2]!.getAttribute("fill")).toBe("var(--amber-vivid)");
+		expect(svgs[0]!.getAttribute("fill")).toBe("var(--amber)");
+		expect(svgs[1]!.getAttribute("fill")).toBe("var(--amber)");
+		expect(svgs[2]!.getAttribute("fill")).toBe("var(--amber)");
 		expect(svgs[3]!.getAttribute("fill")).toBe("transparent");
 		expect(svgs[4]!.getAttribute("fill")).toBe("transparent");
 	});
 
-	it("readOnly disables buttons and prevents onChange", () => {
+	it("readOnly is one labelled image with no controls in it", () => {
 		const fn = vi.fn();
-		render(<StarRating value={3} onChange={fn} readOnly label="x" />);
-		expect(screen.getByLabelText("5 stars")).toBeDisabled();
-		fireEvent.click(screen.getByLabelText("5 stars"));
+		const { container } = render(<StarRating value={3} onChange={fn} readOnly label="Hotel" />);
+		const image = screen.getByRole("img", { name: "Hotel: 3 out of 5 stars" });
+		expect(image.querySelectorAll("button, [role='radio']")).toHaveLength(0);
+		expect(container.querySelectorAll(".ds-atom-star-btn")).toHaveLength(5);
+		fireEvent.click(container.querySelectorAll(".ds-atom-star-btn")[4] as Element);
 		expect(fn).not.toHaveBeenCalled();
 	});
 
@@ -37,8 +39,8 @@ describe("StarRating", () => {
 		const { container } = render(<StarRating value={2} onChange={() => {}} label="x" />);
 		fireEvent.mouseEnter(screen.getByLabelText("4 stars"));
 		const svgs = container.querySelectorAll<SVGElement>(".ds-atom-star-btn svg");
-		expect(svgs[0]!.getAttribute("fill")).toBe("var(--amber-vivid)");
-		expect(svgs[3]!.getAttribute("fill")).toBe("var(--amber-vivid)");
+		expect(svgs[0]!.getAttribute("fill")).toBe("var(--amber)");
+		expect(svgs[3]!.getAttribute("fill")).toBe("var(--amber)");
 		expect(svgs[4]!.getAttribute("fill")).toBe("transparent");
 	});
 
@@ -118,11 +120,16 @@ describe("StarRating", () => {
 		expect(fn).toHaveBeenCalledWith(2);
 	});
 
-	it("readOnly ignores keyboard interaction", () => {
-		const fn = vi.fn();
-		render(<StarRating value={3} onChange={fn} readOnly label="x" />);
-		fireEvent.keyDown(screen.getByLabelText("3 stars"), { key: "ArrowRight" });
-		expect(fn).not.toHaveBeenCalled();
+	it("readOnly has nothing in the tab order", () => {
+		const { container } = render(<StarRating value={3} readOnly label="x" />);
+		expect(container.querySelectorAll("[tabindex]")).toHaveLength(0);
+	});
+
+	it("marks the group invalid for the error style", () => {
+		const { container } = render(
+			<StarRating value={0} onChange={() => {}} label="x" errorMessage="Pick a rating" />,
+		);
+		expect(container.querySelector(".ds-atom-star")).toHaveAttribute("data-error", "true");
 	});
 
 	it("disabled ignores keyboard interaction", () => {

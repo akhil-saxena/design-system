@@ -36,4 +36,18 @@ describe("DotGrid", () => {
 		render(<DotGrid ref={ref} />);
 		expect(ref.current).toBeInstanceOf(HTMLDivElement);
 	});
+
+	it("defaults to the surface's text colour, so the dots show in either theme", () => {
+		const { container } = render(<DotGrid />);
+		const el = container.querySelector(".ds-atom-dotgrid") as HTMLDivElement;
+		expect(el.style.backgroundImage.toLowerCase()).toContain("currentcolor");
+	});
+
+	it("clamps a tile, radius or opacity that would break the pattern", () => {
+		const { container } = render(<DotGrid tile={0} dotRadius={50} opacity={4} />);
+		const el = container.querySelector(".ds-atom-dotgrid") as HTMLDivElement;
+		expect(el.style.backgroundSize).toBe("2px 2px");
+		expect(el.style.opacity).toBe("1");
+		expect(el.style.backgroundImage).toContain("0.8px");
+	});
 });

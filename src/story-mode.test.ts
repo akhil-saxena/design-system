@@ -162,14 +162,15 @@ function findHexDarkGlobals(sf: ts.SourceFile): string[] {
 }
 
 /**
- * DotGrid renders a decorative dot texture whose entire subject is a DARK hero
- * panel, in a fixed 480x240 demo tile, and it carries no `.dark` class — so it
- * cannot shadow the brand layer, which is the E29 mechanism. It is exempt
- * because the design system has no token meaning "a surface that is dark in both
- * modes": `--cream` follows the mode and `--ink` inverts with it. Raised as a
- * finding by plan 01-19.1 rather than worked around silently.
+ * Empty now, kept so the next exemption has somewhere to go and a reason to give.
+ *
+ * DotGrid was the one entry. Its stories pinned a dark hex panel because its dots
+ * defaulted to `--cream`, which only showed on a surface that stayed dark in both
+ * modes, and no token means that. The dots now default to `currentColor`, so they
+ * show on any surface, and the stories use an inverted `--ink` panel that follows
+ * the mode like everything else.
  */
-const PINNED_BACKGROUND_EXEMPT = new Set(["src/foundation/DotGrid/DotGrid.stories.tsx"]);
+const PINNED_BACKGROUND_EXEMPT = new Set<string>([]);
 
 describe("story files do not own their colour mode (E29)", () => {
 	const files = storyFiles();

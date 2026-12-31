@@ -74,7 +74,7 @@ const meta: Meta<typeof SplitButton> = {
 			options: ["sm", "md", "lg"],
 			description: "Size token applied to the primary face and chevron button.",
 		},
-		className: { control: false },
+		className: { control: false, description: "Extra class on the root element." },
 	},
 };
 export default meta;

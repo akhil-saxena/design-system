@@ -88,6 +88,9 @@ export const AlertBanner = forwardRef<HTMLDivElement, AlertBannerProps>(function
 			className={`ds-atom-banner${className ? ` ${className}` : ""}`}
 			data-variant={tone}
 			data-bold-title={boldTitle ? undefined : "false"}
+			// Announced when it appears. Pass `role` to change it, for example
+			// "region" for a banner that is always on the page.
+			role={tone === "error" || tone === "warning" ? "alert" : "status"}
 			style={{ ...baseStyle, ...style }}
 			{...rest}
 		>

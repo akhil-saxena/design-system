@@ -25,12 +25,14 @@ export interface PaginationProps {
 
 function getPageRange(current: number, total: number): (number | "…")[] {
 	if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+	// An ellipsis stands for two pages or more. Where it would hide a single page, that
+	// page is shown instead: it takes the same room.
+	const from = current <= 4 ? 2 : current - 1;
+	const to = current >= total - 3 ? total - 1 : current + 1;
 	const items: (number | "…")[] = [1];
-	if (current > 3) items.push("…");
-	for (let p = Math.max(2, current - 1); p <= Math.min(total - 1, current + 1); p++) {
-		items.push(p);
-	}
-	if (current < total - 2) items.push("…");
+	if (from > 2) items.push("…");
+	for (let p = from; p <= to; p++) items.push(p);
+	if (to < total - 1) items.push("…");
 	items.push(total);
 	return items;
 }
@@ -85,7 +87,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(function Pagi
 						disabled={currentPage <= 1}
 						onClick={() => onPageChange(currentPage - 1)}
 					/>
-					<span className="ds-atom-pagination-count">
+					<span className="ds-atom-pagination-count" aria-live="polite">
 						{currentPage} / {totalPages}
 					</span>
 					<IconButton
@@ -161,7 +163,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(function Pagi
 					/>
 				</li>
 			</ol>
-			<span className="ds-atom-pagination-label">
+			<span className="ds-atom-pagination-label" aria-live="polite">
 				Page {currentPage} of {totalPages}
 			</span>
 		</nav>

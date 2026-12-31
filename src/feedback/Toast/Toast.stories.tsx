@@ -91,6 +91,7 @@ function ToneTriggers() {
 	);
 }
 
+/** Each button shows a toast in the top right corner. */
 export const Default: Story = {
 	parameters: { docs: { source: { code: SRC.Default } } },
 	render: () => <ToneTriggers />,
@@ -115,10 +116,11 @@ function FireOnMount({
 	return null;
 }
 
+/** The four tones: success, error, information and warning. */
 export const Tones: Story = {
 	parameters: { docs: { source: { code: SRC.Tones } } },
 	render: () => (
-		<>
+		<ToastProvider max={4}>
 			<FireOnMount
 				tone="success"
 				message="Saved successfully"
@@ -135,10 +137,8 @@ export const Tones: Story = {
 				message="Approaching usage limit"
 				duration={Number.POSITIVE_INFINITY}
 			/>
-			<div style={{ color: "var(--ink-2)", fontSize: 13 }}>
-				Four tones rendered above (top-right of viewport). Click X on any to dismiss.
-			</div>
-		</>
+			<div style={{ color: "var(--ink-2)", fontSize: 13 }}>All four tones, top right.</div>
+		</ToastProvider>
 	),
 };
 
@@ -176,6 +176,7 @@ function StackingDemo() {
 	);
 }
 
+/** Toasts stack, up to `max` at once. One more pushes out the oldest. */
 export const Stacking: Story = {
 	parameters: { docs: { source: { code: SRC.Stacking } } },
 	render: () => <StackingDemo />,
@@ -188,6 +189,7 @@ function AutoTrigger() {
 	);
 }
 
+/** Leaves by itself after three seconds, and waits while you hover or focus it. */
 export const AutoDismiss: Story = {
 	parameters: { docs: { source: { code: SRC.AutoDismiss } } },
 	render: () => <AutoTrigger />,
@@ -208,11 +210,13 @@ function PersistTrigger() {
 	);
 }
 
+/** Stays until it is closed. */
 export const Persistent: Story = {
 	parameters: { docs: { source: { code: SRC.Persistent } } },
 	render: () => <PersistTrigger />,
 };
 
+/** The four tones on a dark page. */
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
 	parameters: { docs: { source: { code: SRC.DarkMode } } },
@@ -232,14 +236,12 @@ export const DarkMode: Story = {
 		),
 	],
 	render: () => (
-		<>
+		<ToastProvider max={4}>
 			<FireOnMount tone="success" message="Saved (dark)" duration={Number.POSITIVE_INFINITY} />
 			<FireOnMount tone="error" message="Failed (dark)" duration={Number.POSITIVE_INFINITY} />
 			<FireOnMount tone="info" message="Info (dark)" duration={Number.POSITIVE_INFINITY} />
 			<FireOnMount tone="warning" message="Warning (dark)" duration={Number.POSITIVE_INFINITY} />
-			<div style={{ color: "var(--ink-2)", fontSize: 13 }}>
-				Tone backgrounds lift saturation in dark mode.
-			</div>
-		</>
+			<div style={{ color: "var(--ink-2)", fontSize: 13 }}>All four tones, top right.</div>
+		</ToastProvider>
 	),
 };

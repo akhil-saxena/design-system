@@ -71,7 +71,9 @@ export const SplitHero = forwardRef<HTMLElement, SplitHeroProps>(function SplitH
 		padding: "48px",
 		display: "flex",
 		flexDirection: "column",
-		justifyContent: "center",
+		// `safe`: plain centring pushed the top of a form taller than the page out of
+		// reach above the scroll area.
+		justifyContent: "safe center",
 		gap: 20,
 		overflowY: "auto",
 	};

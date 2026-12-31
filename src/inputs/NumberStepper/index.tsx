@@ -23,8 +23,10 @@ export interface NumberStepperProps {
 	formatFn?: (value: number) => string;
 	/** When true, disables all interaction including both buttons and the input. */
 	disabled?: boolean;
+	/** Visible label above the control, wired to the numeric field. */
+	label?: ReactNode;
 	/**
-	 * Accessible label for the numeric field.
+	 * Accessible label for the numeric field, when there is no visible `label`.
 	 *
 	 * Applied to the `<input>` itself. It previously landed on the wrapping
 	 * `<div>`, whose implicit `generic` role prohibits naming — so it was
@@ -94,6 +96,7 @@ export const NumberStepper = forwardRef<HTMLInputElement, NumberStepperProps>(
 			suffix,
 			formatFn,
 			disabled,
+			label,
 			ariaLabel = "Value",
 			className,
 			style,
@@ -141,7 +144,12 @@ export const NumberStepper = forwardRef<HTMLInputElement, NumberStepperProps>(
 			// which prohibits naming, so it was discarded. The numeric <input> below
 			// was therefore completely unnamed. The name now goes on the input, which
 			// is the control the user actually lands on.
-			<div className={`ds-atom-stepper${className ? ` ${className}` : ""}`} style={style}>
+			<div
+				className={`ds-atom-stepper${className ? ` ${className}` : ""}`}
+				data-error={wiring.invalid ? "true" : undefined}
+				data-disabled={disabled ? "true" : undefined}
+				style={style}
+			>
 				<IconButton
 					size="sm"
 					className="ds-atom-stepper-btn"
@@ -157,7 +165,19 @@ export const NumberStepper = forwardRef<HTMLInputElement, NumberStepperProps>(
 						className="ds-atom-stepper-input"
 						type="text"
 						inputMode="decimal"
-						aria-label={ariaLabel}
+						// A spinbutton, with its value and limits: as a plain textbox it
+						// announced the formatted text ("50%") and nothing about the range
+						// or that the arrow keys step it.
+						role="spinbutton"
+						aria-valuenow={value}
+						aria-valuemin={min}
+						aria-valuemax={max}
+						aria-valuetext={formatFn ? formatFn(value) : undefined}
+						// A visible label names the field through <label for>.
+						aria-label={label ? undefined : ariaLabel}
+						// Sized to its text (the font is monospaced), so a long number
+						// widens the control and is never cut off.
+						size={Math.max(display.length, 3)}
 						id={wiring.controlId}
 						aria-invalid={wiring.invalid || undefined}
 						aria-describedby={wiring.describedBy}
@@ -198,10 +218,10 @@ export const NumberStepper = forwardRef<HTMLInputElement, NumberStepperProps>(
 			</div>
 		);
 
-		if (!hint && !errorMessage) return control;
+		if (!label && !hint && !errorMessage) return control;
 
 		return (
-			<Field hint={hint} errorMessage={errorMessage} wiring={wiring}>
+			<Field label={label} hint={hint} errorMessage={errorMessage} wiring={wiring}>
 				{control}
 			</Field>
 		);

@@ -1,87 +1,67 @@
 import { type CSSProperties, type KeyboardEvent, forwardRef, useRef, useState } from "react";
+import { Plus } from "../../icons";
 import { TextInput } from "../TextInput";
 
 export interface InlineAddRowProps {
-	/** Placeholder shown in both the dashed trigger and the active input. */
+	/** Text of the dashed trigger, and the placeholder of the field it opens. */
 	placeholder?: string;
-	/** Called with the trimmed value when the user commits (Enter). */
+	/** Called with the trimmed text when the user presses Enter. */
 	onSave: (value: string) => void;
-	/** Keyboard hint rendered at the right edge of the active input. */
+	/** Keyboard hint shown at the right edge of the open field. */
 	kbdHint?: string;
+	/** Most characters the field accepts. */
+	maxLength?: number;
+	/** Dims the trigger and stops it opening. */
+	disabled?: boolean;
 	className?: string;
 	style?: CSSProperties;
 }
 
-const wrapStyle: CSSProperties = { width: "100%" };
-
-const triggerStyle: CSSProperties = {
-	display: "flex",
-	alignItems: "center",
-	width: "100%",
-	height: 40,
-	border: "1px dashed var(--rule-s)",
-	borderRadius: "var(--radius-sm)",
-	padding: "0 10px",
-	fontFamily: "var(--font)",
-	fontSize: 12,
-	color: "var(--ink-4)",
-	fontStyle: "italic",
-	cursor: "text",
-	background: "none",
-	textAlign: "left",
-	boxSizing: "border-box",
-};
-
-const activeStyle: CSSProperties = {
-	display: "flex",
-	alignItems: "center",
-	height: 40,
-	border: "1px solid var(--amber)",
-	borderRadius: "var(--radius-sm)",
-	background: "var(--panel)",
-	boxShadow: "var(--focus-ring)",
-	boxSizing: "border-box",
-	overflow: "hidden",
-};
-
-const hintStyle: CSSProperties = {
-	fontFamily: "var(--mono)",
-	fontSize: 9,
-	color: "var(--ink-4)",
-	padding: "0 10px",
-	flexShrink: 0,
-	letterSpacing: "0.04em",
-	whiteSpace: "nowrap",
-};
-
 /**
- * InlineAddRow — a dashed "+ add" affordance that expands into an inline text
- * input on click. Enter commits (`onSave` with the trimmed value); Esc or blur
- * discards. Use for "add a question / note / person / row" patterns where a full
- * form is overkill.
+ * InlineAddRow — a dashed "add" row that opens into a text field. Use it for "add
+ * a question / note / person / row", where a full form is too much.
+ *
+ * - **Enter** saves the trimmed text (`onSave`) and leaves the field open and empty,
+ *   so several items can be added one after another.
+ * - **Escape** closes the field, discards the text and returns focus to the row.
+ * - **Leaving the field** closes it when it is empty. With text in it the field
+ *   stays open and keeps the text: it used to discard it, so a click anywhere
+ *   else threw away what had just been typed.
  *
  * @example
  * <InlineAddRow placeholder="Add a question…" onSave={(t) => addQuestion(t)} />
  */
 export const InlineAddRow = forwardRef<HTMLDivElement, InlineAddRowProps>(function InlineAddRow(
-	{ placeholder = "Add…", onSave, kbdHint = "↵ · Esc", className, style },
+	{
+		placeholder = "Add…",
+		onSave,
+		kbdHint = "↵ · Esc",
+		maxLength,
+		disabled = false,
+		className,
+		style,
+	},
 	ref,
 ) {
 	const [active, setActive] = useState(false);
 	const [value, setValue] = useState("");
 	const inputRef = useRef<HTMLInputElement>(null);
+	const triggerRef = useRef<HTMLButtonElement>(null);
 
 	const save = () => {
 		const trimmed = value.trim();
-		if (trimmed) onSave(trimmed);
+		if (!trimmed) return;
+		onSave(trimmed);
+		// Stay open and focused for the next item.
+		setValue("");
+	};
+	const close = () => {
 		setValue("");
 		setActive(false);
+		// The field is unmounting; without this, focus would fall to <body>.
+		requestAnimationFrame(() => triggerRef.current?.focus());
 	};
-	const discard = () => {
-		setValue("");
-		setActive(false);
-	};
-	const activate = () => {
+	const open = () => {
 		setActive(true);
 		requestAnimationFrame(() => inputRef.current?.focus());
 	};
@@ -92,7 +72,7 @@ export const InlineAddRow = forwardRef<HTMLDivElement, InlineAddRowProps>(functi
 		}
 		if (e.key === "Escape") {
 			e.preventDefault();
-			discard();
+			close();
 		}
 	};
 
@@ -101,29 +81,42 @@ export const InlineAddRow = forwardRef<HTMLDivElement, InlineAddRowProps>(functi
 			ref={ref}
 			className={`ds-atom-inline-add${className ? ` ${className}` : ""}`}
 			data-active={active}
-			style={{ ...wrapStyle, ...style }}
+			style={style}
 		>
 			{active ? (
-				<div style={activeStyle}>
+				<div className="ds-atom-inline-add-field">
 					<TextInput
 						ref={inputRef}
 						type="text"
 						value={value}
+						maxLength={maxLength}
 						onChange={(e) => setValue(e.target.value)}
 						onKeyDown={onKeyDown}
-						onBlur={discard}
+						onBlur={() => {
+							if (value.trim() === "") {
+								setValue("");
+								setActive(false);
+							}
+						}}
 						placeholder={placeholder}
 						aria-label={placeholder}
 						className="ds-atom-inline-add-input"
 						data-testid="inlineaddrow-input"
 					/>
-					<span aria-hidden="true" style={hintStyle}>
+					<span aria-hidden="true" className="ds-atom-inline-add-hint">
 						{kbdHint}
 					</span>
 				</div>
 			) : (
-				<button type="button" onClick={activate} style={triggerStyle}>
-					{placeholder}
+				<button
+					ref={triggerRef}
+					type="button"
+					className="ds-atom-inline-add-trigger"
+					disabled={disabled}
+					onClick={open}
+				>
+					<Plus size={14} aria-hidden="true" />
+					<span>{placeholder}</span>
 				</button>
 			)}
 		</div>

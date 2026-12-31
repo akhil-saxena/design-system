@@ -2,6 +2,8 @@ import { act, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppShell } from ".";
+import { AppBar } from "../AppBar";
+import { Footer } from "../Footer";
 // ─── localStorage mock ────────────────────────────────────────────────────────
 
 let store: Record<string, string> = {};
@@ -756,5 +758,19 @@ describe("AppShell — the banner slot (G-8)", () => {
 		expect(server).toContain(
 			'<section class="ds-atom-appshell-banner" aria-label="Photo pipeline">',
 		);
+	});
+
+	it("an AppBar and a Footer in the shell do not repeat its landmarks", () => {
+		render(
+			<AppShell
+				sidebar={<div />}
+				topbar={<AppBar />}
+				main={<p>Main</p>}
+				footer={<Footer />}
+				storageKey={null}
+			/>,
+		);
+		expect(screen.getAllByRole("banner")).toHaveLength(1);
+		expect(screen.getAllByRole("contentinfo")).toHaveLength(1);
 	});
 });

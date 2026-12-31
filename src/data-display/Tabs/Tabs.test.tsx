@@ -522,4 +522,18 @@ describe("Tabs - manual activation, repeated arrows", () => {
 		fireEvent.keyDown(tablist, { key: "ArrowLeft" });
 		expect(document.activeElement).toBe(tab("B"));
 	});
+
+	it("keeps a tab stop when the value matches no tab or a disabled one", () => {
+		const tabs = [
+			{ id: "a", label: "A", disabled: true, content: "a" },
+			{ id: "b", label: "B", content: "b" },
+		];
+		for (const value of ["missing", "a"]) {
+			const { unmount } = render(
+				<Tabs tabs={tabs} value={value} onChange={() => {}} ariaLabel="Stops" />,
+			);
+			expect(screen.getByRole("tab", { name: "B" }).tabIndex).toBe(0);
+			unmount();
+		}
+	});
 });

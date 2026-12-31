@@ -21,9 +21,9 @@ export interface RollingNumberProps extends HTMLAttributes<HTMLSpanElement> {
 	variant?: RollingNumberVariant;
 	/** Accessible label for the `aria-live` region; defaults to the full rendered display string. */
 	ariaLabel?: string;
-	/** Additional className applied to the root `<span>` element. */
 	/** Ref to the root `<span>`. */
 	ref?: Ref<HTMLSpanElement>;
+	/** Additional className applied to the root `<span>` element. */
 	className?: string;
 	/** Inline styles applied to the root `<span>` element. */
 	style?: CSSProperties;
@@ -88,16 +88,14 @@ export function RollingNumber({
 			aria-live="polite"
 			aria-label={ariaLabel}
 		>
-			{display.split("").map((char, i) => {
+			{display.split("").map((char, i, chars) => {
+				// Keyed from the right, so 99 to 100 rolls the units and tens and adds a
+				// digit in front, rather than turning the tens into the hundreds.
+				const place = chars.length - i;
 				if (/[0-9]/.test(char)) {
 					const digit = Number.parseInt(char, 10);
 					return (
-						<span
-							// biome-ignore lint/suspicious/noArrayIndexKey: digit-by-position rendering, key by index is correct
-							key={`d-${i}`}
-							className="ds-atom-rolling-cell"
-							aria-hidden="true"
-						>
+						<span key={`d-${place}`} className="ds-atom-rolling-cell" aria-hidden="true">
 							<span
 								className="ds-atom-rolling-strip"
 								style={{
@@ -112,12 +110,7 @@ export function RollingNumber({
 					);
 				}
 				return (
-					<span
-						// biome-ignore lint/suspicious/noArrayIndexKey: char-by-position rendering, key by index is correct
-						key={`s-${i}`}
-						className="ds-atom-rolling-static"
-						aria-hidden="true"
-					>
+					<span key={`s-${place}`} className="ds-atom-rolling-static" aria-hidden="true">
 						{char}
 					</span>
 				);

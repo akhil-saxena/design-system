@@ -84,9 +84,14 @@ export function useGridNavigation({
 	useEffect(() => {
 		if (!enabled) return;
 		const all = rows();
+		// The stored cell can be gone (rows filtered out, a column removed). Clamping
+		// keeps one tab stop; without it Tab skipped the whole grid.
+		const stopRow = Math.min(focused[0], all.length - 1);
 		for (const [r, row] of all.entries()) {
-			for (const [c, cell] of cellsIn(row).entries()) {
-				const isStop = r === focused[0] && c === focused[1];
+			const cells = cellsIn(row);
+			const stopCol = Math.min(focused[1], cells.length - 1);
+			for (const [c, cell] of cells.entries()) {
+				const isStop = r === stopRow && c === stopCol;
 				// A cell containing its own control must not become a tab stop itself,
 				// or Tab would land on the wrapper and then again on the control.
 				const inner = cell.querySelector<HTMLElement>(FOCUSABLE);

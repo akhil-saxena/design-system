@@ -167,7 +167,10 @@ describe("DatePicker", () => {
 		// Single AM/PM toggle button - shows current period, click to flip
 		const toggle = screen.getByRole("button", { name: /Currently PM/i });
 		expect(toggle.textContent).toBe("PM");
-		expect(toggle.getAttribute("aria-pressed")).toBe("true");
+		// The button names the current period in its label; it is not a pressed/unpressed
+		// toggle, so it carries no aria-pressed.
+		expect(toggle).toHaveTextContent("PM");
+		expect(toggle).not.toHaveAttribute("aria-pressed");
 	});
 });
 
@@ -196,5 +199,29 @@ describe("DatePicker — popover Cancel", () => {
 
 		fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 		expect(changes.at(-1)?.getDate()).toBe(3);
+	});
+
+	it("names the grid with its month and each day with its full date", () => {
+		render(<DatePicker value={new Date(2026, 3, 22)} onChange={() => {}} />);
+		expect(screen.getByRole("grid", { name: "April 2026" })).toBeInTheDocument();
+		const day = screen.getByRole("gridcell", { selected: true });
+		expect(day.getAttribute("aria-label")).toMatch(/22/);
+		expect(day.getAttribute("aria-label")).toMatch(/2026/);
+	});
+
+	it("wires a label and the error state to the popover trigger", () => {
+		render(
+			<DatePicker
+				variant="popover"
+				value={null}
+				onChange={() => {}}
+				label="Start date"
+				errorMessage="Pick a date"
+			/>,
+		);
+		const trigger = screen.getByLabelText("Start date");
+		expect(trigger.tagName).toBe("BUTTON");
+		expect(trigger).toHaveAttribute("data-error", "true");
+		expect(trigger).toHaveAttribute("aria-invalid", "true");
 	});
 });

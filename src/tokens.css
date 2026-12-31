@@ -55,6 +55,8 @@
 	   Previously referenced by primitives.css but never defined, so every
 	   `var(--ink-inverse, #000)` silently fell back to pure black. */
 	--ink-inverse: #1c1917;
+	/* Card's "dark" variant, which stays dark in both modes. */
+	--card-dark: #1c1917;
 
 	/* Hairline border for raised controls sitting on a light surface. Referenced
 	   by Button/OAuthButton since v0.1.0 but never defined — OAuthButton had no
@@ -155,6 +157,21 @@
 	   Measured with a 15% tint over the full light surface ramp:
 	     --amber-ink 5.50:1   --green-ink 4.88:1   --red-ink 4.87:1 */
 	--amber-ink: #92400e;
+	/* WARNING STATUS, as its own role.
+	   Warning used to be painted straight from the brand accent family (--amber-vivid,
+	   --amber-ink). In the default brand the accent and the warning hue are the same
+	   amber, so nothing showed. Under a brand that neutralises its accent, warning
+	   went with it: in monochrome a warning badge was the same grey as a neutral one,
+	   while info, success and error kept their colours. These four tokens are what a
+	   warning surface reads, so a brand can restate them without touching its accent.
+	   The defaults are the exact values the components used, so nothing moves here. */
+	--warning-wash: color-mix(in srgb, var(--amber-vivid) 15%, transparent);
+	--warning-edge: color-mix(in srgb, var(--amber-vivid) 35%, transparent);
+	--warning-ink: var(--amber-ink);
+	--warning-mark: var(--amber-vivid);
+	/* The Toggle thumb while on. White on the accent fill; a brand whose accent
+	   is itself near-white in dark mode (monochrome) restates it. */
+	--toggle-thumb-on: #fff;
 	--green-ink: #296b48;
 	--red-ink: #9b3b35;
 	--amber-soft: #fef3c7;
@@ -285,7 +302,15 @@
 	/* Softer glow for text fields, where the border colour change carries the
 	   indication and a solid 3px ring would read as an error state. Was
 	   hand-rolled at 0.12 / 0.2 / 0.25 / 0.28 / 0.35 alpha across the sheet. */
-	--focus-ring-soft: 0 0 0 3px rgba(180, 83, 9, 0.22);
+	--focus-ring-soft: 0 0 0 3px color-mix(in srgb, var(--ink) 12%, transparent);
+	/* A FIELD'S focus is ink, not the accent. A text field shows its focus state on
+	   every click, not only to keyboard users, so it is on screen most of the time a
+	   form is in use. In amber that put the brand's loudest colour around whatever
+	   was being typed, and it read as a warning beside the red error state. The
+	   strongest ink is still an unmistakable change from the --wire resting border
+	   (far above the 3:1 a focus indicator needs), without competing with the content.
+	   Buttons and other controls keep --focus: their ring only shows for the keyboard. */
+	--focus-field: var(--ink);
 	/* Invalid-field ring. Was 0.1 / 0.22 alpha in four different places. */
 	--error-ring: 0 0 0 3px rgba(184, 70, 63, 0.18);
 
@@ -341,6 +366,7 @@
 	/* On a filled amber/vivid surface the text stays dark in both themes — the
 	   accent fills do not flip. */
 	--ink-inverse: #1c1917;
+	--card-dark: #1c1917;
 	--wire: rgba(255, 255, 255, 0.22);
 	--track: rgba(255, 255, 255, 0.18);
 	/* Not --ink-5 here: on dark, --ink-5 (#363636) is a *darker* grey than the
@@ -389,7 +415,8 @@
 	   dark surface ramp. `--focus`/`--focus-ring` derive from --amber-d on :root
 	   and re-resolve here automatically; only the tinted rings need restating so
 	   their alpha is keyed to the dark accent rather than the light one. */
-	--focus-ring-soft: 0 0 0 3px rgba(251, 191, 36, 0.3);
+	--focus-ring-soft: 0 0 0 3px color-mix(in srgb, var(--ink) 22%, transparent);
+	--focus-field: var(--ink);
 	--error-ring: 0 0 0 3px rgba(240, 164, 160, 0.24);
 	/* Restated, not inherited. A custom property that contains var() is resolved on
 	   the element that declares it, so the :root declarations of these three resolve
@@ -415,6 +442,14 @@
 	--pg: #0b0b0b;
 	--rule-s: #333333;
 	--amber-ink: #f5c56b;
+	/* Restated so they resolve against this block's values in a scoped .dark too. */
+	--warning-wash: color-mix(in srgb, var(--amber-vivid) 15%, transparent);
+	--warning-edge: color-mix(in srgb, var(--amber-vivid) 35%, transparent);
+	--warning-ink: var(--amber-ink);
+	--warning-mark: var(--amber-vivid);
+	/* The Toggle thumb while on. White on the accent fill; a brand whose accent
+	   is itself near-white in dark mode (monochrome) restates it. */
+	--toggle-thumb-on: #fff;
 	/* Chip fills stay light in dark mode too: the ink painted on them does not
 	   flip, so the fill must not either. */
 	--purple-l: #a78bfa;

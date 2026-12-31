@@ -131,7 +131,7 @@ test.describe("monochrome brand cascade", () => {
 		// neutrals and this would go green while measuring nothing.
 		const expected = {
 			"--cream": ["#fafafb", "#0d0d0f"],
-			"--ochre-d-strong": ["#4e4e54", "#b0b0b6"],
+			"--ochre-d-strong": ["#1e1e23", "#e4e4e9"],
 			"--amber": ["#111114", "#f2f2f4"],
 			"--panel": ["#fdfdfe", "#17171a"],
 		} as const;

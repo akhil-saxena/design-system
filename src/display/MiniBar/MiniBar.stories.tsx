@@ -59,6 +59,7 @@ export const WeeklyActivity: Story = {
 	},
 };
 
+/** On a dark surface. */
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
 	render: () => (

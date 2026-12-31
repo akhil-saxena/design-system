@@ -87,16 +87,16 @@ describe("StatCard", () => {
 		const { container } = render(<StatCard label="L" value="1" change="+12%" changeDir="up" />);
 		const badge = container.querySelector<HTMLElement>("[data-part='badge']");
 		expect(badge).not.toBeNull();
-		expect(badge!.style.background).toBe("rgba(34, 197, 94, 0.1)");
-		expect(badge!.style.color).toBe("var(--green)");
+		expect(badge!.style.background).toBe("color-mix(in srgb, var(--green) 10%, transparent)");
+		expect(badge!.style.color).toBe("var(--green-ink)");
 	});
 
 	it("negative changeDir renders red badge", () => {
 		const { container } = render(<StatCard label="L" value="1" change="-5%" changeDir="down" />);
 		const badge = container.querySelector<HTMLElement>("[data-part='badge']");
 		expect(badge).not.toBeNull();
-		expect(badge!.style.background).toBe("rgba(239, 68, 68, 0.08)");
-		expect(badge!.style.color).toBe("var(--red)");
+		expect(badge!.style.background).toBe("color-mix(in srgb, var(--red) 10%, transparent)");
+		expect(badge!.style.color).toBe("var(--red-ink)");
 	});
 
 	it("does not render badge when change prop is absent", () => {
@@ -128,5 +128,11 @@ describe("StatCard", () => {
 		const { container } = render(<StatCard label="L" value="1" />);
 		const root = container.firstElementChild as HTMLElement;
 		expect(root.style.borderRadius).toBe("12px");
+	});
+
+	it("does not colour a change that has no direction", () => {
+		const { container } = render(<StatCard label="Response" value="4d" change="0%" />);
+		const badge = container.querySelector<HTMLElement>("[data-part='badge']");
+		expect(badge?.style.color).toBe("var(--ink-2)");
 	});
 });

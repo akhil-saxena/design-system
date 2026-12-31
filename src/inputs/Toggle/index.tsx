@@ -16,9 +16,12 @@ export interface ToggleProps extends Omit<InputHTMLAttributes<HTMLInputElement>,
 	errorMessage?: ReactNode;
 }
 
+// Top-aligned, with the text on the track's own 20px line: a one-line label sits
+// centred on the switch, and a label that wraps keeps the switch on its first line.
 const labelStyle: CSSProperties = {
 	display: "inline-flex",
-	alignItems: "center",
+	alignItems: "flex-start",
+	lineHeight: "20px",
 	gap: 8,
 	cursor: "pointer",
 	fontFamily: "var(--font)",
@@ -53,7 +56,13 @@ export const Toggle = forwardRef<HTMLInputElement, ToggleProps>(function Toggle(
 	// explicit attribute overrides it: uncontrolled, it stayed at the initial value
 	// after the user toggled, so a switch that was on was announced as off.
 	const ariaChecked = checked;
-	const wiring = useField({ error, errorMessage, hint, id: rest.id });
+	const wiring = useField({
+		error,
+		errorMessage,
+		hint,
+		id: rest.id,
+		describedBy: rest["aria-describedby"],
+	});
 
 	const control = (
 		<label
@@ -72,11 +81,13 @@ export const Toggle = forwardRef<HTMLInputElement, ToggleProps>(function Toggle(
 				disabled={disabled}
 				checked={checked}
 				defaultChecked={defaultChecked}
+				// `rest` first, so a caller's aria-describedby is merged with the hint and
+				// error ids (through useField above) instead of replacing them.
+				{...rest}
 				id={wiring.controlId}
 				aria-invalid={wiring.invalid || undefined}
 				aria-describedby={wiring.describedBy}
 				data-error={wiring.invalid ? "true" : undefined}
-				{...rest}
 			/>
 			<span className="ds-atom-toggle-track" aria-hidden="true">
 				<span className="ds-atom-toggle-thumb" />

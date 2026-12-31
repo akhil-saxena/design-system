@@ -19,7 +19,7 @@ const meta: Meta<typeof FilterNav> = {
 		docs: {
 			description: {
 				component:
-					'A category filter that is a real link list: `<nav aria-label>` containing `<a href>` elements, with `aria-current="page"` on the current one. The anchor sibling of `SegmentedControl` (G-9) — it reuses that component\'s CSS classes so the two are visually identical, but it is a nav/link-list ARIA pattern rather than a radiogroup, holds no state, and ships **zero JS**. Use it for prerendered category routes that must be crawlable and Back-button-capable; use `SegmentedControl` for an in-page toggle.',
+					"A row of links that filters by category, each category being its own page. It looks like `SegmentedControl` but is a `<nav>` of real links, so pages can be crawled, opened in a new tab and reached with Back, and it needs no JavaScript. Use `SegmentedControl` to switch something within a page.",
 			},
 		},
 	},
@@ -30,24 +30,33 @@ const meta: Meta<typeof FilterNav> = {
 			options: CATEGORIES.map((c) => c.href),
 			description: 'Which item gets aria-current="page". Derive it from the URL.',
 		},
-		size: { control: "inline-radio", options: ["sm", "md", "lg"] },
-		items: { control: false },
-		className: { control: false },
+		size: {
+			control: "inline-radio",
+			options: ["sm", "md", "lg"],
+			description: "Matches the sizes of `SegmentedControl`.",
+		},
+		items: {
+			control: false,
+			description:
+				"The links: `href`, `label` and an optional `id`. Only in-app addresses (starting with `/`, `#` or `.`) become links.",
+		},
+		ariaLabel: {
+			control: "text",
+			description: "Names the navigation for screen readers. Required, and unique on the page.",
+		},
+		className: { control: false, description: "Class name added to the root `<nav>`." },
 	},
 };
 
 export default meta;
 type Story = StoryObj<typeof FilterNav>;
 
+/** Four categories, with the current one marked. */
 export const Default: Story = {};
 
 /**
- * The three labels are deliberately different, and that is a usage note rather
- * than story housekeeping: `test:a11y` failed this story with `landmark-unique`
- * when all three navs shared `aria-label="Photo categories"`. Two navigation
- * landmarks with the same accessible name are indistinguishable in a screen
- * reader's landmark list, so a page with more than one FilterNav needs a distinct
- * `ariaLabel` for each.
+ * The three sizes. Give each `FilterNav` on a page its own `ariaLabel`, or a screen
+ * reader cannot tell them apart.
  */
 export const Sizes: Story = {
 	render: (args) => (
@@ -60,18 +69,8 @@ export const Sizes: Story = {
 };
 
 /**
- * The parity check, as a story.
- *
- * The two must be indistinguishable in the same brand and mode — that is what
- * "shares SegmentedControl's CSS classes for visual parity" means, and it is why
- * `FilterNav` reuses those classes instead of copying their declarations.
- * `tests/visual/filternav-parity.spec.ts` asserts it on computed background,
- * border, padding, font and height rather than by eye, because "looks the same"
- * is only a requirement if something can fail it.
- *
- * What differs is everything a screen reader and a crawler see: a `<nav>` of
- * anchors with `aria-current="page"` above, a `role="radiogroup"` of
- * `role="radio"` buttons with `aria-checked` below.
+ * The two controls side by side. They share their styles, so they match in every theme;
+ * one is a list of links and the other a set of radio buttons.
  */
 export const BesideSegmentedControl: Story = {
 	parameters: { layout: "padded" },
@@ -107,12 +106,8 @@ export const BesideSegmentedControl: Story = {
 };
 
 /**
- * T-18-01. A consumer-supplied `href` is an elevation-of-privilege vector:
- * React does not block `javascript:` in `href`, so an unfiltered value would
- * execute on click. Only in-app shapes (`/`, `#`, `.`) become anchors; a
- * protocol-relative `//host`, an absolute URL and a leading-whitespace smuggle
- * all render as plain text. The category is still named — it just is not
- * clickable, which beats a live hostile URL.
+ * An address that leaves the app, or could run a script, is shown as plain text
+ * instead of a link.
  */
 export const RejectedHrefs: Story = {
 	args: {

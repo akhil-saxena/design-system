@@ -1,6 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { useRef, useState } from "react";
-import { ContextMenu, type ContextMenuItem, Popover, type PopoverPlacement } from ".";
+import {
+	ContextMenu,
+	type ContextMenuItem,
+	Popover,
+	type PopoverPlacement,
+	type PopoverProps,
+} from ".";
 import { Button } from "../../inputs/Button";
 const SRC = {
 	BottomStart: `const anchorRef = useRef(null);
@@ -105,7 +111,7 @@ const meta: Meta<typeof Popover> = {
 			control: false,
 			description: "Ref to the anchor element; popover positions itself relative to this element.",
 		},
-		open: { control: "boolean", description: "Controls visibility; returns null when false." },
+		open: { control: false, description: "Controls visibility; returns null when false." },
 		onOpenChange: { control: false, description: "Called when the popover requests to close." },
 		placement: {
 			control: "select",
@@ -122,14 +128,17 @@ const meta: Meta<typeof Popover> = {
 			description: "Visual variant; contextmenu applies tighter padding.",
 		},
 		children: { control: false, description: "Content rendered inside the popover panel." },
-		className: { control: false },
-		style: { control: false },
+		className: { control: false, description: "Extra class on the panel." },
+		style: { control: false, description: "Inline styles for the panel." },
 	},
 };
 export default meta;
 type Story = StoryObj<typeof Popover>;
 
-function PopoverDemo({ placement }: { placement: PopoverPlacement }) {
+function PopoverDemo({
+	placement,
+	...args
+}: Partial<PopoverProps> & { placement: PopoverPlacement }) {
 	const anchorRef = useRef<HTMLButtonElement>(null);
 	const [open, setOpen] = useState(false);
 	return (
@@ -137,7 +146,13 @@ function PopoverDemo({ placement }: { placement: PopoverPlacement }) {
 			<Button ref={anchorRef} onClick={() => setOpen((v) => !v)}>
 				Open ({placement})
 			</Button>
-			<Popover anchorRef={anchorRef} open={open} onOpenChange={setOpen} placement={placement}>
+			<Popover
+				{...args}
+				anchorRef={anchorRef}
+				open={open}
+				onOpenChange={setOpen}
+				placement={placement}
+			>
 				<div style={{ padding: 16, fontSize: 13, maxWidth: 240 }}>
 					Popover content. Anchored to the button via getBoundingClientRect, portaled to body.
 				</div>
@@ -146,20 +161,26 @@ function PopoverDemo({ placement }: { placement: PopoverPlacement }) {
 	);
 }
 
+/** Below the button, left edges lined up. It moves above when there is no room. */
 export const BottomStart: Story = {
 	parameters: { docs: { source: { code: SRC.BottomStart } } },
-	render: () => <PopoverDemo placement="bottom-start" />,
+	render: ({ placement = "bottom-start", ...args }) => (
+		<PopoverDemo {...args} placement={placement} />
+	),
 };
+/** Below, right edges lined up. */
 export const BottomEnd: Story = {
-	parameters: { docs: { source: { code: SRC.BottomEnd } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.BottomEnd } } },
 	render: () => <PopoverDemo placement="bottom-end" />,
 };
+/** Above, left edges lined up. */
 export const TopStart: Story = {
-	parameters: { docs: { source: { code: SRC.TopStart } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.TopStart } } },
 	render: () => <PopoverDemo placement="top-start" />,
 };
+/** Above, right edges lined up. */
 export const TopEnd: Story = {
-	parameters: { docs: { source: { code: SRC.TopEnd } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.TopEnd } } },
 	render: () => <PopoverDemo placement="top-end" />,
 };
 
@@ -183,8 +204,9 @@ function ContextMenuDemo() {
 	);
 }
 
+/** A menu of actions. Arrow keys move through it. */
 export const ContextMenuDefault: Story = {
-	parameters: { docs: { source: { code: SRC.ContextMenuDefault } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.ContextMenuDefault } } },
 	render: () => <ContextMenuDemo />,
 };
 
@@ -206,14 +228,19 @@ function ContextMenuDisabledDemo() {
 	);
 }
 
+/** One action is turned off and skipped by the arrow keys. */
 export const ContextMenuWithDisabled: Story = {
-	parameters: { docs: { source: { code: SRC.ContextMenuWithDisabled } } },
+	parameters: {
+		controls: { disable: true },
+		docs: { source: { code: SRC.ContextMenuWithDisabled } },
+	},
 	render: () => <ContextMenuDisabledDemo />,
 };
 
+/** On a dark page. */
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
-	parameters: { docs: { source: { code: SRC.DarkMode } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.DarkMode } } },
 	decorators: [
 		(Story) => (
 			<div
