@@ -2,6 +2,10 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
 	testDir: "./tests/visual",
+	// These two compare against screenshots recorded on macOS. Fonts render differently
+	// elsewhere, so on Linux (CI) they would only report the platform.
+	testIgnore:
+		process.platform === "darwin" ? [] : ["storybook.spec.ts", "brand-independence.spec.ts"],
 	fullyParallel: true,
 	forbidOnly: !!process.env.CI,
 	retries: process.env.CI ? 2 : 0,
