@@ -258,7 +258,8 @@ export const TableHeaderCell = forwardRef<HTMLTableCellElement, TableHeaderCellP
 			}
 
 			const handleKeyDown: KeyboardEventHandler<HTMLTableCellElement> = (e) => {
-				if (e.key === "Enter" || e.key === " ") {
+				// Only from the header itself: a control inside it keeps its own keys.
+				if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
 					e.preventDefault();
 					onToggleSort?.();
 				}
