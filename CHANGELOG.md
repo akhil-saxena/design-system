@@ -8,6 +8,13 @@ Format: `## X.Y.Z — Release summary` with subsections per change type.
 
 ## Unreleased
 
+### Fixed
+
+- **`AppBar`'s `centered` links covered its logo** when the window was too narrow for both.
+  The logo now moves left to make room. On phones a bar with `nav` puts its logo on the
+  left and the links scroll; without `nav` the logo stays centred. `nav` is now wrapped in
+  `.ds-atom-appbar-nav`, as in the default variant.
+
 ### Changed — tooling
 
 - **Storybook 8.6 → 11.1.** Its test runner has no version for Storybook 11, so the

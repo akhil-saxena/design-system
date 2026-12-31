@@ -6455,9 +6455,21 @@ button.ds-atom-card {
 	align-items: center;
 	gap: 8px;
 }
+/* Equal side columns keep the logo in the middle. When the right side needs more than its
+   share the left column gives way first, so the logo moves over instead of being covered. */
+.ds-atom-appbar[data-variant="centered"] {
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
+	column-gap: 12px;
+}
+.ds-atom-appbar[data-variant="centered"] .ds-atom-appbar-lead {
+	grid-column: 2;
+}
 .ds-atom-appbar[data-variant="centered"] .ds-atom-appbar-actions {
-	position: absolute;
-	right: 20px;
+	grid-column: 3;
+	justify-self: end;
+}
+.ds-atom-appbar[data-variant="centered"] :is(.ds-atom-appbar-actions, .ds-atom-appbar-nav) {
 	gap: 6px;
 }
 
@@ -6509,6 +6521,19 @@ button.ds-atom-card {
 	.ds-atom-appbar .ds-atom-appbar-search {
 		min-width: 0;
 		flex: 0 1 220px;
+	}
+	/* A centred logo and a row of links do not both fit, so the logo goes to the left. */
+	.ds-atom-appbar[data-variant="centered"]:has(.ds-atom-appbar-nav) {
+		grid-template-columns: auto minmax(0, 1fr);
+	}
+	.ds-atom-appbar[data-variant="centered"]:has(.ds-atom-appbar-nav) .ds-atom-appbar-lead {
+		grid-column: 1;
+	}
+	.ds-atom-appbar[data-variant="centered"]:has(.ds-atom-appbar-nav) .ds-atom-appbar-actions {
+		grid-column: 2;
+		justify-self: stretch;
+		justify-content: flex-end;
+		min-width: 0;
 	}
 }
 

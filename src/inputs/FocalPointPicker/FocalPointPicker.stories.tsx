@@ -23,7 +23,7 @@ const IMAGE = `data:image/svg+xml,${encodeURIComponent(
 	<rect x="905" y="270" width="40" height="40" fill="#fed7aa"/>
 	<rect x="965" y="270" width="40" height="40" fill="#fed7aa"/>
 	<rect x="905" y="345" width="40" height="40" fill="#fed7aa"/>
-	<g fill="#ffffff" font-family="monospace" font-size="64" opacity="0.55">
+	<g fill="#ffffff" font-family="Menlo, Consolas, monospace" font-size="64" opacity="0.55">
 		<text x="40" y="90">TL</text><text x="1060" y="90">TR</text>
 		<text x="40" y="760">BL</text><text x="1060" y="760">BR</text>
 	</g>
