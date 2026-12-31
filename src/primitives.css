@@ -7188,7 +7188,7 @@ fieldset.ds-atom-field {
    Enter → onSelect+onClose+clearQuery. Namespace: ds-atom-cmd-*. */
 
 .ds-atom-cmd-panel {
-	background: rgba(255, 255, 255, 0.97); /* always-light — NOT cream token; matches ConfirmDialog CONSTRAINT-010 */
+	background: color-mix(in srgb, var(--panel) 97%, transparent);
 	-webkit-backdrop-filter: blur(14px);
 	backdrop-filter: blur(14px);
 	border: 1px solid var(--rule);
@@ -7196,7 +7196,7 @@ fieldset.ds-atom-field {
 	box-shadow: var(--shadow-3);
 	width: 560px;
 	max-width: calc(100% - var(--space-4));
-	max-height: 420px;
+	max-height: min(420px, 75vh);
 	display: flex;
 	flex-direction: column;
 	overflow: hidden;
@@ -7226,7 +7226,8 @@ fieldset.ds-atom-field {
 }
 /* The header row draws no focus ring of its own — focus is obvious from the
    caret and the filtered list below. */
-.ds-atom-cmd-search:focus-within {
+.ds-atom-cmd-search:focus-within,
+.dark .ds-atom-cmd-search:focus-within {
 	box-shadow: none;
 	border-color: transparent;
 	border-bottom-color: var(--rule);
@@ -7287,13 +7288,10 @@ fieldset.ds-atom-field {
 	color: var(--ink);
 	transition: background 0.1s;
 }
-.ds-atom-cmd-item:hover,
+/* No :hover of its own: moving the pointer already moves the selection, and a pointer
+   at rest left a second row highlighted next to the one chosen with the arrow keys. */
 .ds-atom-cmd-item[aria-selected="true"] {
-	background: var(--cream-2);
-}
-.dark .ds-atom-cmd-item:hover,
-.dark .ds-atom-cmd-item[aria-selected="true"] {
-	background: var(--cream-3);
+	background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
 /* item sub-elements */
