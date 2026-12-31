@@ -117,7 +117,8 @@ export const CopyToClipboard = forwardRef<HTMLButtonElement, CopyToClipboardProp
 				type="button"
 				className={["ds-atom-copy", className].filter(Boolean).join(" ")}
 				data-state={copied ? "copied" : "idle"}
-				aria-label={`Copy ${label ?? value}`}
+				// The name changes with the state, so a screen reader hears that it worked.
+				aria-label={copied ? `Copied ${label ?? value}` : `Copy ${label ?? value}`}
 				style={style}
 				onClick={handleClick}
 				{...rest}
