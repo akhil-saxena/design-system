@@ -258,6 +258,11 @@ export function Lightbox({ open, onClose, items, activeIndex, onIndexChange, ref
 	// outright. The backdrop is `position: fixed; inset: 0`, so every pointer
 	// event inside the window already bubbles to it and capture buys nothing.
 	function onPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
+		// A second finger is a pinch to zoom, not a swipe to the next photo.
+		if (e.isPrimary === false) {
+			onPointerCancel();
+			return;
+		}
 		gestureRef.current = {
 			x: e.clientX,
 			y: e.clientY,
@@ -323,6 +328,8 @@ export function Lightbox({ open, onClose, items, activeIndex, onIndexChange, ref
 		// Escape is handled by useDismiss above so nested layers unwind correctly;
 		// this listener owns only the navigation keys.
 		function onKeyDown(e: KeyboardEvent) {
+			// Alt or Cmd with an arrow is the browser's own back and forward.
+			if (e.altKey || e.metaKey || e.ctrlKey) return;
 			if (e.key === "ArrowLeft") {
 				e.preventDefault();
 				if (length <= 1) return;
