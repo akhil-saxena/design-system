@@ -6497,14 +6497,15 @@ fieldset.ds-atom-field {
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
-	gap: 16px;
+	flex-wrap: wrap;
+	gap: 8px 16px;
 }
 .ds-atom-footer[data-variant="expanded"] {
 	padding: 40px 32px 24px;
 }
 .ds-atom-footer-cols {
 	display: grid;
-	grid-template-columns: repeat(4, 1fr);
+	grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
 	gap: 32px;
 	margin-bottom: 32px;
 }
