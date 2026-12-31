@@ -8,10 +8,10 @@ describe("MiniDonut", () => {
 		expect(container.querySelectorAll("circle").length).toBe(2);
 	});
 
-	it("track circle has stroke var(--cream-2)", () => {
+	it("track circle has stroke var(--rule)", () => {
 		const { container } = render(<MiniDonut value={50} />);
 		const circles = container.querySelectorAll("circle");
-		expect(circles[0]!.getAttribute("stroke")).toBe("var(--cream-2)");
+		expect(circles[0]!.getAttribute("stroke")).toBe("var(--rule)");
 	});
 
 	it("arc circle has stroke equal to color prop", () => {
