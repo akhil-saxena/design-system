@@ -1528,6 +1528,11 @@ fieldset.ds-atom-field {
 		rgba(31, 27, 23, 0.04);
 	padding: 0;
 	min-width: 0;
+	/* Taller or wider than the window: scroll inside instead of running off it. */
+	max-width: calc(100vw - 16px);
+	max-height: calc(100vh - 16px);
+	box-sizing: border-box;
+	overflow: auto;
 	animation: ds-atom-popover-in 0.1s ease-out;
 }
 .dark .ds-atom-popover {
