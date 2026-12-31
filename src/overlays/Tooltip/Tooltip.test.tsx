@@ -166,6 +166,7 @@ describe("Tooltip", () => {
 		fireEvent.mouseEnter(trigger);
 		advanceAndFlush(150);
 		fireEvent.mouseLeave(trigger);
+		advanceAndFlush(100);
 		expect(consumerSpy).toHaveBeenCalledTimes(1);
 		expect(screen.queryByRole("tooltip")).toBeNull();
 	});
@@ -202,6 +203,7 @@ describe("Tooltip", () => {
 		expect(screen.queryByRole("tooltip")).not.toBeNull();
 		// Leaving the surface closes it.
 		fireEvent.mouseLeave(surface);
+		advanceAndFlush(100);
 		expect(screen.queryByRole("tooltip")).toBeNull();
 	});
 
@@ -217,5 +219,36 @@ describe("Tooltip", () => {
 		expect(screen.queryByRole("tooltip")).toBeNull();
 		advanceAndFlush(1);
 		expect(screen.queryByRole("tooltip")).not.toBeNull();
+	});
+
+	it("stays open while the pointer crosses from the trigger to the tooltip", () => {
+		render(
+			<Tooltip content="Hello">
+				<button type="button">Trigger</button>
+			</Tooltip>,
+		);
+		const trigger = screen.getByRole("button", { name: "Trigger" });
+		fireEvent.mouseEnter(trigger);
+		advanceAndFlush(150);
+		fireEvent.mouseLeave(trigger);
+		advanceAndFlush(50);
+		fireEvent.mouseEnter(screen.getByRole("tooltip"));
+		advanceAndFlush(500);
+		expect(screen.queryByRole("tooltip")).not.toBeNull();
+	});
+
+	it("keeps the trigger's own ref and description", () => {
+		const ref = { current: null as HTMLButtonElement | null };
+		render(
+			<Tooltip content="Hello">
+				<button type="button" ref={ref} aria-describedby="hint">
+					Trigger
+				</button>
+			</Tooltip>,
+		);
+		expect(ref.current).toBeInstanceOf(HTMLButtonElement);
+		fireEvent.mouseEnter(ref.current as HTMLButtonElement);
+		advanceAndFlush(150);
+		expect(ref.current?.getAttribute("aria-describedby")).toMatch(/^hint \S+/);
 	});
 });

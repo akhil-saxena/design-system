@@ -122,11 +122,12 @@ function AlwaysOpenTooltip({
 	);
 }
 
+/** Hover the button or tab to it. */
 export const Default: Story = {
 	parameters: { docs: { source: { code: SRC.Default } } },
-	render: () => (
+	render: (args) => (
 		<div style={{ padding: 60, display: "inline-block" }}>
-			<Tooltip content="Star this item">
+			<Tooltip {...args} content="Star this item">
 				<button type="button" style={buttonStyle} aria-label="Star">
 					★
 				</button>
@@ -135,8 +136,9 @@ export const Default: Story = {
 	),
 };
 
+/** One on each side. */
 export const AllPlacements: Story = {
-	parameters: { docs: { source: { code: SRC.AllPlacements } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.AllPlacements } } },
 	render: () => (
 		<div
 			style={{
@@ -154,8 +156,9 @@ export const AllPlacements: Story = {
 	),
 };
 
+/** Names a button that only has an icon. */
 export const WithIcon: Story = {
-	parameters: { docs: { source: { code: SRC.WithIcon } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.WithIcon } } },
 	render: () => (
 		<div style={{ display: "flex", gap: 20, padding: 60 }}>
 			<Tooltip content="Star this item">
@@ -177,8 +180,9 @@ export const WithIcon: Story = {
 	),
 };
 
+/** Longer text wraps. */
 export const LongContent: Story = {
-	parameters: { docs: { source: { code: SRC.LongContent } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.LongContent } } },
 	render: () => (
 		<div style={{ padding: 80, display: "inline-block" }}>
 			<AlwaysOpenTooltip
@@ -189,6 +193,7 @@ export const LongContent: Story = {
 	),
 };
 
+/** Try the placement and the delay. */
 export const Playground: Story = {
 	parameters: { docs: { source: { code: SRC.Playground } } },
 	render: (args) => (
@@ -214,9 +219,10 @@ export const Playground: Story = {
 	},
 };
 
+/** On a dark page. */
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
-	parameters: { docs: { source: { code: SRC.DarkMode } } },
+	parameters: { controls: { disable: true }, docs: { source: { code: SRC.DarkMode } } },
 	// Storybook v8 preview decorator reads context.globals.theme - must be
 	// top-level globals (NOT parameters.globals). Matches Wave 1 atom pattern
 	// (Card.stories.tsx, StickyNote.stories.tsx) that fixed this in commit 5c1f8ec.
