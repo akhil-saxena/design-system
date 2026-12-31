@@ -142,8 +142,8 @@ const meta: Meta<typeof Tabs> = {
 			control: "text",
 			description: "Accessible label for the role='tablist' element (required).",
 		},
-		className: { control: false },
-		style: { control: false },
+		className: { control: false, description: "Class name added to the root element." },
+		style: { control: false, description: "Inline styles for the root element." },
 	},
 };
 
@@ -197,16 +197,19 @@ function ControlledTabs(
 
 // ── Stories ───────────────────────────────────────────────────────────────────
 
+/** The default look, for sections of a page. */
 export const Underline: Story = {
 	parameters: { docs: { source: { code: SRC.Underline } } },
 	render: () => <ControlledTabs tabs={sampleTabs} ariaLabel="Example tabs" variant="underline" />,
 };
 
+/** A stronger look, for switching a view inside a card or toolbar. */
 export const Pill: Story = {
 	parameters: { docs: { source: { code: SRC.Pill } } },
 	render: () => <ControlledTabs tabs={sampleTabs} ariaLabel="Pill tabs" variant="pill" />,
 };
 
+/** A `count` beside the label. */
 export const WithCounts: Story = {
 	parameters: { docs: { source: { code: SRC.WithCounts } } },
 	render: () => {
@@ -240,6 +243,7 @@ export const WithCounts: Story = {
 	},
 };
 
+/** A disabled tab cannot be picked, and arrow keys skip it. */
 export const WithDisabled: Story = {
 	parameters: { docs: { source: { code: SRC.WithDisabled } } },
 	render: () => {
@@ -252,6 +256,7 @@ export const WithDisabled: Story = {
 	},
 };
 
+/** For panels that are slow to show: arrow keys move focus, and Enter or Space selects. */
 export const ManualActivation: Story = {
 	name: "Manual Activation (Enter/Space to select)",
 	parameters: { docs: { source: { code: SRC.ManualActivation } } },
@@ -270,6 +275,7 @@ export const ManualActivation: Story = {
 	),
 };
 
+/** Tabs that do not fit move into a More menu, which is marked when it holds the selected tab. */
 export const NarrowOverflow: Story = {
 	name: "Narrow - Overflow Menu",
 	parameters: { docs: { source: { code: SRC.NarrowOverflow } } },
@@ -293,6 +299,7 @@ export const NarrowOverflow: Story = {
 	},
 };
 
+/** Both looks on a dark surface. */
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
 	parameters: { docs: { source: { code: SRC.DarkMode } } },
@@ -319,6 +326,7 @@ export const DarkMode: Story = {
 	),
 };
 
+/** Try the props with the controls. */
 export const Playground: Story = {
 	parameters: { docs: { source: { code: SRC.Playground } } },
 	args: {

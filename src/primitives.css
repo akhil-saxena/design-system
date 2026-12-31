@@ -4904,7 +4904,8 @@ fieldset.ds-atom-field {
 .ds-atom-tabs[data-variant="underline"] .ds-atom-tabs-trigger[data-active]::after {
 	content: "";
 	position: absolute;
-	bottom: -1px;
+	/* Inside the bar: it clips its overflow, which cut a -1px offset in half. */
+	bottom: 0;
 	left: 0;
 	right: 0;
 	height: 2px;
@@ -4962,6 +4963,18 @@ fieldset.ds-atom-field {
 .ds-atom-tabs-more:hover {
 	background: var(--surf-2);
 	color: var(--ink);
+}
+/* The selected tab is in the menu, so the button wears its mark. */
+.ds-atom-tabs-more[data-active] {
+	color: var(--ink);
+	box-shadow: inset 0 -2px 0 var(--amber);
+	border-radius: 0;
+}
+.ds-atom-tabs[data-variant="pill"] .ds-atom-tabs-more[data-active] {
+	background: var(--amber);
+	color: var(--ink-inverse);
+	box-shadow: none;
+	border-radius: 999px;
 }
 .ds-atom-tabs-more:focus-visible {
 	outline: 2px solid var(--focus);
