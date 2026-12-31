@@ -51,26 +51,31 @@ const Actions = () => (
 	</>
 );
 
+/** Logo and links on the left, actions on the right. */
 export const Default: Story = {
 	args: { variant: "default" },
 	render: (args) => <AppBar {...args} nav={<NavLinks />} actions={<Actions />} />,
 };
 
+/** Logo and one action on a see-through bar. */
 export const Minimal: Story = {
 	args: { variant: "minimal" },
 	render: (args) => <AppBar {...args} />,
 };
 
+/** A search field beside the logo. */
 export const WithSearch: Story = {
 	args: { variant: "withSearch" },
 	render: (args) => <AppBar {...args} actions={<Actions />} />,
 };
 
+/** The logo in the middle. */
 export const Centered: Story = {
 	args: { variant: "centered" },
 	render: (args) => <AppBar {...args} nav={<NavLinks />} actions={<Actions />} />,
 };
 
+/** How the bar looks once the page has scrolled under it. */
 export const Scrolled: Story = {
 	args: { variant: "default", scrolled: true },
 	render: (args) => <AppBar {...args} nav={<NavLinks />} actions={<Actions />} />,
@@ -121,6 +126,7 @@ export const AnchorNavigation: Story = {
 	),
 };
 
+/** On a dark page. */
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
 	decorators: [

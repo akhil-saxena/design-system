@@ -174,6 +174,7 @@ function MockMain() {
 
 // ─── Stories ─────────────────────────────────────────────────────────────────
 
+/** Top bar, sidebar and content. The arrow in the sidebar folds it. */
 export const Default: Story = {
 	render: () => (
 		<AppShell
@@ -185,6 +186,7 @@ export const Default: Story = {
 	),
 };
 
+/** With a footer under the content. */
 export const WithFooter: Story = {
 	render: () => (
 		<AppShell
@@ -210,6 +212,7 @@ export const WithFooter: Story = {
 	),
 };
 
+/** Starts with the sidebar folded to a narrow rail. */
 export const CollapsedDefault: Story = {
 	render: () => (
 		<AppShell
@@ -222,6 +225,7 @@ export const CollapsedDefault: Story = {
 	),
 };
 
+/** On a dark page. */
 export const Dark: Story = {
 	globals: { theme: "dark" },
 	render: () => (
