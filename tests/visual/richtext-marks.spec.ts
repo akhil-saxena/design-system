@@ -147,11 +147,28 @@ async function selectAll(page: import("@playwright/test").Page) {
  * ProseMirror's mirror of the selection lags the DOM by design (measured: 13 of
  * 25 loads still reported the pre-keystroke position while the DOM selection was
  * already correct), so polling the mirror would wait on the wrong clock. The DOM
- * selection is also the thing Chromium's native ⌘B actually acts on, which is
- * the input path this case exercises.
+ * selection is also the thing Chromium's native ⌘B acts on under macOS.
+ *
+ * Off macOS there is no native ⌘B: Ctrl+B goes through ProseMirror's keymap,
+ * which reads the mirror. So once the DOM selection is right, the mirror is
+ * given time to catch up before the caller presses anything. Measured on a CI
+ * runner without that wait: "**Re**duced", "**Reduc**ed", "**Reduce**d".
  */
 async function selectLeadingWord(page: import("@playwright/test").Page, word: string) {
 	const domSelection = () => page.evaluate(() => window.getSelection()?.toString() ?? "");
+	const editorSelection = () =>
+		page.evaluate(() => {
+			const node = document.querySelector(".ProseMirror") as unknown as {
+				editor?: {
+					state: {
+						selection: { from: number; to: number };
+						doc: { textBetween: (from: number, to: number) => string };
+					};
+				};
+			} | null;
+			const state = node?.editor?.state;
+			return state ? state.doc.textBetween(state.selection.from, state.selection.to) : "";
+		});
 	// The click-and-Home is retried as a unit for `selectAll`'s reason: if the
 	// editor was not focused when the click resolved, Home went to the document
 	// and every extension after it starts from the wrong place.
@@ -162,7 +179,12 @@ async function selectLeadingWord(page: import("@playwright/test").Page, word: st
 		// is simply pressed again; there is no budget to exhaust.
 		for (let i = 0; i < word.length * 3; i += 1) {
 			const current = await domSelection();
-			if (current === word) return;
+			if (current === word) {
+				await expect
+					.poll(editorSelection, { message: "the editor never caught up with the DOM selection" })
+					.toBe(word);
+				return;
+			}
 			// Longer than the target, or diverging from it, means the anchor is
 			// wrong — more presses cannot fix that, so start over.
 			if (current.length >= word.length || !word.startsWith(current)) break;
