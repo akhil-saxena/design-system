@@ -2496,6 +2496,8 @@ fieldset.ds-atom-field {
 	z-index: var(--z-toast);
 	display: flex;
 	justify-content: center;
+	box-sizing: border-box;
+	padding-inline: var(--space-4);
 	pointer-events: none;
 }
 .ds-atom-snackbar {
@@ -2556,23 +2558,15 @@ fieldset.ds-atom-field {
 	font-weight: 700;
 	letter-spacing: 0.1em;
 	text-transform: uppercase;
-	/* See the tone stripe above: the snackbar fills from var(--ink), so an
-	   accent that aliases the ink disappears into it. Measured on the shipped
-	   monochrome dark palette this label was 1.00:1 — invisible, and unreported,
-	   because axe returns `incomplete`/equalRatio rather than a violation at
-	   1.00. The vivid step reads 5.80 in monochrome light and 2.90 in monochrome
-	   dark; the dark figure is short of the text bar and is recorded as an open
-	   finding rather than passed off as fixed. The default brand is
-	   byte-identical, and its own dark-mode reading of 1.83 on this label is a
-	   separate, pre-existing defect that this change deliberately does not
-	   touch — repairing it moves a non-monochrome baseline. */
-	color: var(--amber-vivid);
+	/* Mixed with --cream, the fill's opposite: plain amber was 1.9:1 on the light
+	   fill this surface has in dark mode. */
+	color: color-mix(in srgb, var(--amber-vivid) 45%, var(--cream));
 	cursor: pointer;
 	transition: background-color 0.12s, color 0.12s;
 }
 .ds-atom-snackbar-action:hover {
-	background: rgba(255, 255, 255, 0.08);
-	color: var(--amber-vivid);
+	background: color-mix(in srgb, var(--cream) 12%, transparent);
+	color: var(--cream);
 }
 .ds-atom-snackbar-action:focus-visible {
 	outline: 2px solid var(--focus);
@@ -2587,14 +2581,15 @@ fieldset.ds-atom-field {
 	height: 22px;
 	background: transparent;
 	border: 0;
-	color: rgba(250, 250, 247, 0.7);
+	/* Mixed from --cream, because the fill inverts with the mode. */
+	color: color-mix(in srgb, var(--cream) 72%, transparent);
 	cursor: pointer;
 	border-radius: 4px;
 	padding: 0;
 	transition: background-color 0.12s, color 0.12s;
 }
 .ds-atom-snackbar-close:hover {
-	background: rgba(255, 255, 255, 0.08);
+	background: color-mix(in srgb, var(--cream) 12%, transparent);
 	color: var(--cream);
 }
 .ds-atom-snackbar-close:focus-visible {
