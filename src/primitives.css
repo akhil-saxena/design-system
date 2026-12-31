@@ -6687,12 +6687,14 @@ button.ds-atom-card {
 	display: flex;
 	align-items: center;
 	gap: 10px;
-	flex-shrink: 0;
+	min-width: 28px;
 }
 .ds-atom-wizard-step-text {
 	display: flex;
 	flex-direction: column;
 	gap: 1px;
+	min-width: 0;
+	overflow-wrap: anywhere;
 }
 .ds-atom-wizard-dot {
 	width: 28px;
@@ -6708,12 +6710,12 @@ button.ds-atom-card {
 	flex-shrink: 0;
 }
 .ds-atom-wizard-step[data-status="done"] .ds-atom-wizard-dot {
-	background: var(--green-vivid);
+	background: var(--green);
 	color: var(--cream);
 }
 .ds-atom-wizard-step[data-status="active"] .ds-atom-wizard-dot {
 	background: var(--amber);
-	color: var(--cream);
+	color: var(--ink-inverse);
 }
 .ds-atom-wizard-step[data-status="pending"] .ds-atom-wizard-dot {
 	background: var(--cream-2);
@@ -6737,6 +6739,7 @@ button.ds-atom-card {
 }
 .ds-atom-wizard-content {
 	min-height: 40px;
+	outline: none;
 }
 .ds-atom-wizard-error {
 	font-size: 12px;
