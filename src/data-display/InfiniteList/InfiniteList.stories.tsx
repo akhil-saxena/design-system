@@ -19,7 +19,7 @@ const meta: Meta<InfiniteListProps<Item>> = {
 		docs: {
 			description: {
 				component:
-					"Scrollable list container that fires `onLoadMore` when its bottom sentinel intersects the viewport (IntersectionObserver, rootMargin=200px). Virtualization is the consumer's responsibility.",
+					"A list that asks for more as the user nears its end. You hold the items and the `loading` and `hasMore` flags; the list calls `onLoadMore`. It works when the page scrolls and inside a scrolling panel. It does not virtualise: for thousands of rows, pair it with a virtualiser.",
 			},
 		},
 	},
@@ -42,11 +42,12 @@ const meta: Meta<InfiniteListProps<Item>> = {
 		},
 		rootMargin: {
 			control: "text",
-			description: "IntersectionObserver rootMargin for pre-fetching.",
+			description:
+				"How far before the end to ask for more, from the scrolling ancestor or the viewport.",
 		},
 		ariaLabel: { control: "text", description: "Accessible label for the list region." },
-		className: { control: false },
-		style: { control: false },
+		className: { control: false, description: "Class name added to the root `<ul>`." },
+		style: { control: false, description: "Inline styles for the root `<ul>`." },
 	},
 };
 
@@ -412,3 +413,19 @@ export const Playground: Story = {
 		rootMargin: "200px",
 	},
 };
+
+const NOTES: [Story, string][] = [
+	[Default, "Scroll the panel to load the next page, up to 40 items."],
+	[LoadingInProgress, "A `loadingSlot` shaped like the rows it stands in for."],
+	[EndOfList, "With `hasMore` off, the list says it has ended."],
+	[LongList, "Pages of 20, up to 200 items."],
+	[CustomSlots, "A custom `endSlot`."],
+	[DarkMode, "On a dark surface."],
+	[Playground, "Try the props with the controls."],
+];
+for (const [story, text] of NOTES) {
+	story.parameters = {
+		...story.parameters,
+		docs: { ...story.parameters?.docs, description: { story: text } },
+	};
+}
