@@ -48,7 +48,7 @@ const meta: Meta<typeof Skeleton> = {
 		docs: {
 			description: {
 				component:
-					"Shape-aware loading placeholder with text, rect, and circle variants; animates a shimmer sweep until real content is ready.",
+					"A grey placeholder shown where content is about to appear: a line of text, a circle or a pill. It pulses gently while the content loads.",
 			},
 		},
 	},
@@ -68,14 +68,15 @@ const meta: Meta<typeof Skeleton> = {
 			description:
 				"Height override; defaults are shape-aware (text → 1.2em, circle → width, pill → 1.5em).",
 		},
-		className: { control: false },
-		style: { control: false },
+		className: { control: false, description: "Extra class on the root element." },
+		style: { control: false, description: "Inline styles for the root element." },
 	},
 };
 
 export default meta;
 type Story = StoryObj<typeof Skeleton>;
 
+/** One line of text. */
 export const Default: Story = {
 	args: {},
 	parameters: { docs: { source: { code: SRC.Default } } },
@@ -86,6 +87,7 @@ export const Default: Story = {
 	),
 };
 
+/** The three shapes: text, circle and pill. */
 export const Shapes: Story = {
 	parameters: { docs: { source: { code: SRC.Shapes } } },
 	render: () => (
@@ -133,6 +135,7 @@ export const Shapes: Story = {
 	),
 };
 
+/** A paragraph. A shorter last line makes it read as text. */
 export const MultipleLines: Story = {
 	parameters: { docs: { source: { code: SRC.MultipleLines } } },
 	render: () => (
@@ -144,6 +147,7 @@ export const MultipleLines: Story = {
 	),
 };
 
+/** A person: a circle with two lines beside it. */
 export const AvatarAndName: Story = {
 	parameters: { docs: { source: { code: SRC.AvatarAndName } } },
 	render: () => (
@@ -157,6 +161,7 @@ export const AvatarAndName: Story = {
 	),
 };
 
+/** Several skeletons arranged like the card they stand in for. */
 export const CardPlaceholder: Story = {
 	parameters: { docs: { source: { code: SRC.CardPlaceholder } } },
 	render: () => (
@@ -192,6 +197,7 @@ export const CardPlaceholder: Story = {
 	),
 };
 
+/** Every shape on a dark page. */
 export const DarkMode: Story = {
 	globals: { theme: "dark" },
 	parameters: { docs: { source: { code: SRC.DarkMode } } },
