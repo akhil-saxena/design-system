@@ -287,3 +287,9 @@ pre[class*="language-"] code {
 .sbdocs-preview-actions button {
 	color: var(--ink-2) !important;
 }
+
+/* Unstyled code in a story. The browser's own `monospace` can be Courier on one page load and
+   Menlo on the next, which fails the screenshot tests. */
+:where(#storybook-root) :is(code, kbd, pre, samp) {
+	font-family: var(--font-mono);
+}

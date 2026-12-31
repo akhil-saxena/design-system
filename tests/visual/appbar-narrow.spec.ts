@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { type Page, expect, test } from "@playwright/test";
 
 /**
  * D-21 — AppBar must not overflow the narrowest device class, and its layout
@@ -33,7 +33,7 @@ import { expect, test } from "@playwright/test";
 
 const NARROW = { width: 344, height: 882 };
 
-async function buildConsumerBar(page: import("@playwright/test").Page) {
+async function buildConsumerBar(page: Page) {
 	await page.goto(
 		"/iframe.html?id=layout-appbar--anchor-navigation&viewMode=story&globals=theme:light;brand:monochrome",
 	);
@@ -139,5 +139,46 @@ test.describe("the gaps are reachable from a stylesheet", () => {
 			getComputedStyle(document.querySelector(".ds-atom-appbar-actions") as Element).gap,
 		]);
 		expect(gaps).toEqual(["28px", "18px", "8px"]);
+	});
+});
+
+test.describe("the centered bar", () => {
+	const measure = async (page: Page, width: number, links: boolean) => {
+		await page.setViewportSize({ width, height: 800 });
+		await page.goto("/iframe.html?id=layout-appbar--centered&viewMode=story");
+		await page.waitForSelector("body.sb-show-main .ds-atom-appbar", { state: "attached" });
+		await page.evaluate(() => document.fonts.ready.then(() => undefined));
+		return page.evaluate((keepLinks) => {
+			const bar = document.querySelector(".ds-atom-appbar") as HTMLElement;
+			// The story sits in a padded box; a real bar spans the window.
+			document.body.style.padding = "0";
+			Object.assign(bar.style, { position: "fixed", insetInline: "0", top: "0" });
+			if (!keepLinks) bar.querySelector(".ds-atom-appbar-nav")?.remove();
+			const box = (el: Element) => el.getBoundingClientRect();
+			const logo = box(bar.querySelector(".ds-atom-appbar-lead") as Element);
+			const right = box(bar.querySelector(".ds-atom-appbar-actions") as Element);
+			return {
+				gap: Math.round(right.left - logo.right),
+				past: Math.round(right.right - (window.innerWidth - 20)),
+				offCentre: Math.abs(Math.round((logo.left + logo.right) / 2 - window.innerWidth / 2)),
+				logoLeft: Math.round(logo.left),
+			};
+		}, links);
+	};
+
+	for (const width of [344, 390, 640, 641, 700, 800, 1280]) {
+		test(`the links never cover the logo at ${width}px`, async ({ page }) => {
+			const m = await measure(page, width, true);
+			expect(m.gap, "the links overlap the logo").toBeGreaterThanOrEqual(0);
+			expect(m.past, "the actions leave the bar").toBeLessThanOrEqual(0);
+			expect(m.logoLeft, "the logo leaves the bar").toBeGreaterThanOrEqual(20);
+			if (width === 1280) expect(m.offCentre).toBeLessThanOrEqual(1);
+		});
+	}
+
+	test("the logo stays centred on a phone when there are no links", async ({ page }) => {
+		const m = await measure(page, 390, false);
+		expect(m.offCentre).toBeLessThanOrEqual(1);
+		expect(m.gap).toBeGreaterThanOrEqual(0);
 	});
 });

@@ -219,16 +219,12 @@ export const AppBar = forwardRef<HTMLElement, AppBarProps>(
 					className={`ds-atom-appbar${className ? ` ${className}` : ""}`}
 					data-variant="centered"
 					data-scrolled={String(scrolled)}
-					style={{
-						justifyContent: "center",
-						position: "relative",
-						...style,
-					}}
+					style={style}
 				>
-					{logoNode}
+					<div className="ds-atom-appbar-lead">{logoNode}</div>
 					{(nav || actions) && (
 						<div className="ds-atom-appbar-actions">
-							{nav}
+							{nav && <div className="ds-atom-appbar-nav">{nav}</div>}
 							{actions}
 						</div>
 					)}

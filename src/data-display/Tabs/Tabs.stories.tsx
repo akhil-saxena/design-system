@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { type TabItem, Tabs } from ".";
+import { Kbd } from "../../inputs/Kbd";
 const SRC = {
 	Underline: `const [value, setValue] = useState("overview");
 return (
@@ -263,7 +264,7 @@ export const ManualActivation: Story = {
 	render: () => (
 		<div>
 			<p style={{ marginBottom: 12, fontSize: 13, color: "var(--ink-2)" }}>
-				Arrow keys move focus only. Press <kbd>Enter</kbd> or <kbd>Space</kbd> to activate the
+				Arrow keys move focus only. Press <Kbd>Enter</Kbd> or <Kbd>Space</Kbd> to activate the
 				focused tab.
 			</p>
 			<ControlledTabs
