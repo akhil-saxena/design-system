@@ -6,7 +6,17 @@ Format: `## X.Y.Z — Release summary` with subsections per change type.
 
 ---
 
-## Unreleased — A review pass: behaviour the tests were not looking at
+## 2.0.0 — Stable
+
+The first stable 2.x release: `npm install @akhil-saxena/design-system` now installs it.
+It contains the three betas below and a review of every component.
+
+**Upgrading from 1.x:** read "BREAKING — read before upgrading" under `2.0.0-beta.1`. The
+one everybody meets is that fonts are now a separate stylesheet you import yourself.
+
+**Upgrading from a beta:** the entries marked **Behaviour change** are the ones to check.
+
+### A review pass: behaviour the tests were not looking at
 
 Typecheck, lint and 1,994 tests were green before any of this. Every item below was
 found by reading the components, and each now has a test that fails without the fix.
