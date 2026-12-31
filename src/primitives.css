@@ -1650,6 +1650,7 @@ fieldset.ds-atom-field {
 	flex-shrink: 0;
 }
 .ds-atom-modal-hd-title {
+	overflow-wrap: anywhere;
 	font-family: var(--display);
 	font-weight: 700;
 	font-size: 17px;
@@ -1793,6 +1794,7 @@ fieldset.ds-atom-field {
 	flex-shrink: 0;
 }
 .ds-atom-sheet-hd-title {
+	overflow-wrap: anywhere;
 	font-family: var(--display);
 	font-weight: 700;
 	font-size: 17px;
