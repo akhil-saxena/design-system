@@ -82,8 +82,8 @@ const meta: Meta<typeof EmptyState> = {
 			description:
 				"CTA slot - pass one or two `<Button>` elements. Renders as a flex row below the description.",
 		},
-		className: { control: false },
-		style: { control: false },
+		className: { control: false, description: "Extra class on the root element." },
+		style: { control: false, description: "Inline styles for the root element." },
 	},
 };
 
