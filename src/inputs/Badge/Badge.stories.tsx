@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Badge, type BadgeTone } from ".";
 
 const STATUS_TONES: BadgeTone[] = ["neutral", "info", "success", "warning", "error", "count"];

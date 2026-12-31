@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { Calendar, type CalendarEvent } from ".";
 const SRC = {
@@ -84,15 +84,15 @@ const meta: Meta<typeof Calendar> = {
 	title: "Data Display/Calendar",
 	component: Calendar,
 	tags: ["autodocs"],
+	globals: { backgrounds: { value: "white" } },
 	parameters: {
 		layout: "padded",
 		backgrounds: {
-			default: "white",
-			values: [
-				{ name: "white", value: "#ffffff" },
-				{ name: "light", value: "#f5f3f0" },
-				{ name: "dark", value: "#1c1917" },
-			],
+			options: {
+				white: { name: "white", value: "#ffffff" },
+				light: { name: "light", value: "#f5f3f0" },
+				dark: { name: "dark", value: "#1c1917" },
+			},
 		},
 		docs: {
 			description: {

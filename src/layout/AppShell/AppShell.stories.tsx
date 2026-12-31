@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AppShell } from ".";
 import { Avatar } from "../../display/Avatar";
 import { ProgressBar } from "../../feedback/ProgressBar";

@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Avatar, type AvatarPresencePosition, AvatarStack } from ".";
 import { storyAvatar } from "../../_internals/storyImage";
 const SRC = {

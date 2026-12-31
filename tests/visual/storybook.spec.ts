@@ -3,7 +3,7 @@ import { type Page, expect, test } from "@playwright/test";
 // Iterates Storybook stories and captures screenshots into
 // tests/visual/storybook.spec.ts-snapshots/. Storybook must be running on
 // localhost:6006 — playwright.config.ts webServer starts
-// `npm run storybook -- --quiet --no-open` automatically. Story IDs are
+// `npm run storybook -- --quiet --ci` automatically. Story IDs are
 // discovered via /index.json on the running server.
 
 /**
@@ -368,7 +368,7 @@ test.describe("Storybook visual baselines", () => {
 				// That option waits for animations to *finish*, and three of the system's
 				// animations are infinite (button spinner, progress dot, skeleton pulse),
 				// so it times out on any story containing them. This mirrors what
-				// .storybook/test-runner.ts injects in preVisit.
+				// tests/a11y/stories.spec.ts injects.
 				await page.addStyleTag({
 					content: `*, *::before, *::after {
 					animation: none !important;

@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Trash } from "lucide-react";
 import { InlineConfirm } from ".";
 import { Button } from "../../inputs/Button";

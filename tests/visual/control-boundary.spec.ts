@@ -232,7 +232,7 @@ test("every control's boundary clears 3:1 in monochrome light", async ({ page, c
 		// not optional: without it a control that changed state moments ago reports
 		// a colour it is on its way out of. Every other probe in this repository
 		// does the same thing for the same reason — computed.ts, storybook.spec.ts
-		// and .storybook/test-runner.ts all inject this before reading anything —
+		// and tests/a11y/stories.spec.ts all inject this before reading anything —
 		// and this spec was the one that did not.
 		await page.addStyleTag({
 			content:

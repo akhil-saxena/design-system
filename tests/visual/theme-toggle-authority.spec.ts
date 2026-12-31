@@ -24,7 +24,7 @@ import { expect, test } from "@playwright/test";
  * nothing depended on it. ~70 stories request dark with `globals: { theme:
  * "dark" }` and `src/story-mode.test.ts` fails the build if any story selects
  * dark by pinning a backgrounds hex; every Playwright spec drives the axis with
- * `?globals=theme:...`; `.storybook/test-runner.ts` sets only
+ * `?globals=theme:...`; `tests/a11y/stories.spec.ts` sets only
  * `globals=brand:...`. And `parameters.backgrounds.default` never fed it —
  * asserted below, because it is the one input that looks like it should.
  *
@@ -34,7 +34,8 @@ import { expect, test } from "@playwright/test";
  * measuring nothing, which is the failure mode this phase keeps paying for.
  */
 
-const DARK_BG = "#1c1917";
+/** Its name in `parameters.backgrounds.options`, which is what the global holds. */
+const DARK_BG_NAME = "dark";
 /** What the backgrounds addon paints on <body> when that global is set. */
 const DARK_BG_RGB = "rgb(28, 25, 23)";
 /** Any real story; the axis under test is global, not component-specific. */
@@ -87,28 +88,23 @@ const setGlobals = async (page: Page, globals: Record<string, unknown>) => {
 };
 
 test.describe("the Theme toolbar is authoritative", () => {
-	test("a fresh boot has NO backgrounds global — parameters.backgrounds.default does not feed the mode", async ({
-		page,
-	}) => {
-		// This is the input that most looks like it should have been the culprit,
-		// and five story files declare their own `backgrounds.values`. Measured
-		// instead of assumed: `globals.backgrounds` is null until a toolbar
-		// selection exists, so `parameters.backgrounds.default: "light"` never
-		// reached the removed OR and no story-level values block did either.
-		await page.goto(`/iframe.html?id=${STORY}&viewMode=story&globals=theme:light`);
+	test("the default background does not feed the mode", async ({ page }) => {
+		// Every story boots with the light canvas selected, so asking for the dark theme is
+		// the case where the two disagree.
+		await page.goto(`/iframe.html?id=${STORY}&viewMode=story&globals=theme:dark`);
 		await page.waitForSelector("#storybook-root", { state: "attached", timeout: 30_000 });
-		await page.waitForTimeout(800);
+		await page.waitForSelector("body.sb-show-main", { state: "attached" });
 		const r = await read(page);
-		expect(r.bgGlobal, "parameters.backgrounds.default leaked into globals.backgrounds").toBeNull();
-		expect(r.themeGlobal).toBe("light");
-		expect(r.dark).toBe(false);
+		expect(r.bgGlobal?.value, "the default background is not selected").toBe("light");
+		expect(r.themeGlobal).toBe("dark");
+		expect(r.dark).toBe(true);
 	});
 
 	test("THE REPORTED STATE: a sticky dark background plus Theme=light is LIGHT", async ({
 		page,
 	}) => {
 		await page.goto(
-			`/iframe.html?id=${STORY}&viewMode=story&globals=theme:light;backgrounds.value:!hex(1c1917)`,
+			`/iframe.html?id=${STORY}&viewMode=story&globals=theme:light;backgrounds.value:dark`,
 		);
 		await page.waitForSelector("#storybook-root", { state: "attached", timeout: 30_000 });
 		// Waits for the paint: a fixed delay read the colour before the addon had painted on a busy machine.
@@ -120,7 +116,7 @@ test.describe("the Theme toolbar is authoritative", () => {
 		// PRECONDITION FIRST. Without these three the assertion below is worthless:
 		// a Storybook that stopped honouring this globals encoding would leave the
 		// page in plain light mode and the spec would pass having tested nothing.
-		expect(r.bgGlobal?.value, "the dark background global never landed").toBe(DARK_BG);
+		expect(r.bgGlobal?.value, "the dark background global never landed").toBe(DARK_BG_NAME);
 		expect(r.bodyBg, "the backgrounds addon never painted, so nothing was sticky").toBe(
 			DARK_BG_RGB,
 		);
@@ -138,9 +134,10 @@ test.describe("the Theme toolbar is authoritative", () => {
 		await page.waitForTimeout(800);
 
 		// Pick the dark background from the Backgrounds toolbar.
-		await setGlobals(page, { backgrounds: { value: DARK_BG } });
+		await setGlobals(page, { backgrounds: { value: DARK_BG_NAME } });
+		await expect(page.locator("body")).toHaveCSS("background-color", DARK_BG_RGB);
 		let r = await read(page);
-		expect(r.bgGlobal?.value, "the Backgrounds toolbar selection did not stick").toBe(DARK_BG);
+		expect(r.bgGlobal?.value, "the Backgrounds toolbar selection did not stick").toBe(DARK_BG_NAME);
 		expect(r.bodyBg, "the backgrounds addon never painted").toBe(DARK_BG_RGB);
 		expect(r.dark, "a background selection alone must not force the theme").toBe(false);
 
@@ -150,10 +147,13 @@ test.describe("the Theme toolbar is authoritative", () => {
 		for (const step of ["dark", "light", "dark", "light"] as const) {
 			await setGlobals(page, { theme: step });
 			r = await read(page);
-			expect(r.bgGlobal?.value, "the sticky background stopped being sticky mid-run").toBe(DARK_BG);
-			expect(r.dark, `Theme=${step} did not reach <html> (background pinned to ${DARK_BG})`).toBe(
-				step === "dark",
+			expect(r.bgGlobal?.value, "the sticky background stopped being sticky mid-run").toBe(
+				DARK_BG_NAME,
 			);
+			expect(
+				r.dark,
+				`Theme=${step} did not reach <html> (background pinned to ${DARK_BG_NAME})`,
+			).toBe(step === "dark");
 		}
 	});
 
@@ -164,21 +164,21 @@ test.describe("the Theme toolbar is authoritative", () => {
 		// decorator cleared it, so fixing preview.tsx alone leaves the Theme toggle
 		// broken on the first page anyone opens.
 		await page.goto(
-			`/iframe.html?id=${DOCS}&viewMode=docs&globals=theme:light;backgrounds.value:!hex(1c1917)`,
+			`/iframe.html?id=${DOCS}&viewMode=docs&globals=theme:light;backgrounds.value:dark`,
 		);
 		await page.waitForSelector("#storybook-docs", { state: "attached", timeout: 30_000 });
 		await page.waitForTimeout(2000);
 
 		let r = await read(page);
 		expect(r.bgGlobal?.value, "the dark background global never landed on the docs page").toBe(
-			DARK_BG,
+			DARK_BG_NAME,
 		);
 		expect(r.dark, "Theme=light lost to a sticky dark background on the Overview page").toBe(false);
 
 		for (const step of ["dark", "light", "dark", "light"] as const) {
 			await setGlobals(page, { theme: step });
 			r = await read(page);
-			expect(r.bgGlobal?.value).toBe(DARK_BG);
+			expect(r.bgGlobal?.value).toBe(DARK_BG_NAME);
 			expect(r.dark, `Overview page: Theme=${step} did not reach <html>`).toBe(step === "dark");
 		}
 	});
@@ -249,7 +249,7 @@ test.describe("the Theme toolbar is authoritative", () => {
    EVERY ROW DRIVES ALL FOUR TRANSITIONS. The bug was one-way: Dark always worked.
    A row that only goes light → dark passes on the broken build. */
 
-/** The `title` Storybook renders on each toolbar button, from globalTypes above. */
+/** What each toolbar button is called: `description` in preview.tsx's globalTypes. */
 const TOOLBAR = { theme: "Color scheme", brand: "Brand token layer" } as const;
 /** A docs page containing a story that pins `globals: { theme: "dark" }`. */
 const DOCS_WITH_DARK_STORY = "inputs-button--docs";
@@ -291,15 +291,17 @@ const openManager = async (page: Page, path: string, rootSelector: string) => {
 	await page.goto(`/?path=${path}`);
 	const frame = await previewFrame(page);
 	await frame.waitForSelector(rootSelector, { state: "attached", timeout: 60_000 });
+	// Attached is not rendered: Storybook shows the page only once its content is ready.
+	await frame.waitForSelector("body.sb-show-main", { state: "attached", timeout: 60_000 });
 	await page.waitForTimeout(4_000);
 };
 
 /**
- * Click a real toolbar menu item. Storybook renders the open menu as plain
- * <button>s in a portal appended to <body>, outside #root — hence the selector.
+ * Click a real toolbar menu item. The button's accessible name is the globalType's
+ * description followed by the selected item, and the open menu is a listbox.
  */
 const clickToolbar = async (page: Page, toolbar: string, item: string) => {
-	const button = page.locator(`button[title="${toolbar}"]`).first();
+	const button = page.getByRole("button", { name: toolbar });
 	await expect(button, `the ${toolbar} toolbar is missing`).toBeVisible();
 	await expect(
 		button,
@@ -307,9 +309,8 @@ const clickToolbar = async (page: Page, toolbar: string, item: string) => {
 	).toBeEnabled();
 	await button.click();
 	await page
-		.locator("body > div:not(#root) button")
-		.filter({ hasText: new RegExp(`^${item}$`) })
-		.first()
+		.getByRole("listbox", { name: toolbar })
+		.getByRole("option", { name: item, exact: true })
 		.click();
 	// A docs page reloads its preview document on a globals change; a story page
 	// re-renders in place. Both settle well inside this.
@@ -325,6 +326,7 @@ test.describe("the Theme toolbar reaches <html> on docs pages too", () => {
 		page,
 	}) => {
 		await openManager(page, `/docs/${DOCS_WITH_DARK_STORY}`, "#storybook-docs");
+		await (await previewFrame(page)).waitForSelector(DARK_BLOCK_ANCHOR, { state: "attached" });
 
 		// PRECONDITIONS. Without both of these the row asserts nothing: a docs page
 		// with no contradicting block never reproduced this, and a disabled toolbar
@@ -383,6 +385,7 @@ test.describe("the Theme toolbar reaches <html> on docs pages too", () => {
 		// `brand`, so all eight blocks always agreed on it. Asserted rather than
 		// assumed, because that presumption is the obvious one to make.
 		await openManager(page, `/docs/${DOCS_WITH_DARK_STORY}`, "#storybook-docs");
+		await (await previewFrame(page)).waitForSelector(DARK_BLOCK_ANCHOR, { state: "attached" });
 		expect(await countIn(page, DARK_BLOCK_ANCHOR)).toBe(1);
 		expect
 			.soft((await readChrome(page)).brand, "the page did not start on the default brand")
@@ -565,6 +568,7 @@ test.describe("the Theme toolbar reaches <html> on docs pages too", () => {
 				`/iframe.html?id=${cell.id}&viewMode=${cell.vm}&globals=theme:${cell.theme};brand:${cell.brand}`,
 			);
 			await page.waitForSelector(cell.sel, { state: "attached", timeout: 30_000 });
+			await page.waitForSelector("body.sb-show-main", { state: "attached", timeout: 30_000 });
 			await page.waitForTimeout(2_000);
 			const r = await page.evaluate(() => ({
 				dark: document.documentElement.classList.contains("dark"),

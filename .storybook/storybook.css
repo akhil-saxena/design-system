@@ -278,3 +278,12 @@ pre[class*="language-"] code {
 		white-space: normal;
 	}
 }
+
+/* Two docs controls keep Storybook's light colours in dark mode. The True/False switch has a
+   fixed pale track, so its text must stay dark; "Copy code" has fixed grey text. */
+.docblock-argstable-body label:has(> input[type="checkbox"]) span[aria-hidden] {
+	color: #3f3f46 !important;
+}
+.sbdocs-preview-actions button {
+	color: var(--ink-2) !important;
+}

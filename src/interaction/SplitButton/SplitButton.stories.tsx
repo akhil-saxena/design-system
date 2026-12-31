@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Archive, FileText, Save, Trash2, X } from "lucide-react";
 import { SplitButton, type SplitButtonProps } from ".";
 const SRC = {

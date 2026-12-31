@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Filter, Inbox, SearchX, Upload } from "lucide-react";
 import { EmptyState } from ".";
 import { Button } from "../../inputs/Button";
