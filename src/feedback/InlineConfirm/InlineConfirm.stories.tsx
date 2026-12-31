@@ -16,14 +16,30 @@ const meta: Meta<typeof InlineConfirm> = {
 		},
 	},
 	argTypes: {
-		trigger: { control: false },
-		onConfirm: { control: false },
-		onCancel: { control: false },
-		confirmLabel: { control: "text" },
-		cancelLabel: { control: "text" },
-		confirmVariant: { control: "select", options: ["danger", "primary"] },
-		autoCancelMs: { control: "number" },
-		promptText: { control: "text" },
+		trigger: {
+			control: false,
+			description:
+				"Renders the button that starts the question. Spread the props it receives onto your button.",
+		},
+		onConfirm: { control: false, description: "Runs when the user confirms." },
+		onCancel: {
+			control: false,
+			description:
+				"Runs when the user cancels, presses Escape, clicks elsewhere or waits too long.",
+		},
+		confirmLabel: { control: "text", description: "Text on the confirm button." },
+		cancelLabel: { control: "text", description: "Text on the cancel button." },
+		confirmVariant: {
+			control: "select",
+			description: "Look of the confirm button: danger for deleting, primary for anything else.",
+			options: ["danger", "primary"],
+		},
+		autoCancelMs: {
+			control: "number",
+			description:
+				"How long, in milliseconds, before the question gives up. It waits while hovered or focused.",
+		},
+		promptText: { control: "text", description: "The question." },
 	},
 };
 
