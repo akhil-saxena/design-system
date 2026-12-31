@@ -114,7 +114,7 @@ interface Hit {
 	behind: string;
 }
 
-test("every control's boundary clears 3:1 in monochrome light", async ({ page }) => {
+test("every control's boundary clears 3:1 in monochrome light", async ({ page, context }) => {
 	await page.goto("http://localhost:6006/index.json");
 	const entries = JSON.parse(await page.evaluate(() => document.body.innerText)).entries as Record<
 		string,
@@ -137,7 +137,10 @@ test("every control's boundary clears 3:1 in monochrome light", async ({ page })
 	let wire = "";
 	let rule = "";
 
-	for (const id of ids) {
+	// Four tabs share the story list. The result is the worst hit per class, so the
+	// order the stories are visited in does not matter.
+	const tabs = [page, ...(await Promise.all([1, 2, 3].map(() => context.newPage())))];
+	const scan = async (page: (typeof tabs)[number], id: string) => {
 		await page.goto(
 			`http://localhost:6006/iframe.html?id=${encodeURIComponent(id)}&viewMode=story&globals=theme:light;brand:monochrome`,
 		);
@@ -222,7 +225,7 @@ test("every control's boundary clears 3:1 in monochrome light", async ({ page })
 		// trade a real guard for a green tick.
 		if (cell.dark) {
 			modePinnedDark.push(id);
-			continue;
+			return;
 		}
 
 		// Measure at rest, never mid-transition. Mechanism 1 above is why this is
@@ -345,7 +348,12 @@ test("every control's boundary clears 3:1 in monochrome light", async ({ page })
 			// earliest and call the component clean.
 			if (!prev || worse({ ...h, story: id }, prev)) seen.set(h.cls, { ...h, story: id });
 		}
-	}
+	};
+	await Promise.all(
+		tabs.map(async (tab, t) => {
+			for (let i = t; i < ids.length; i += tabs.length) await scan(tab, ids[i] as string);
+		}),
+	);
 
 	const controls = [...seen.values()];
 	expect(
@@ -391,12 +399,11 @@ test("every control's boundary clears 3:1 in monochrome light", async ({ page })
 		"ds-atom-fileinput",
 		"ds-atom-footer-link",
 		"ds-atom-iconbtn",
+		"ds-atom-inline-add-trigger",
 		"ds-atom-input",
 		"ds-atom-input-inner",
 		"ds-atom-link",
 		"ds-atom-multiselect",
-		"ds-atom-multiselect-chip",
-		"ds-atom-multiselect-chip-x",
 		"ds-atom-oauthbtn",
 		"ds-atom-pagination-btn",
 		"ds-atom-radio-input",
@@ -410,6 +417,7 @@ test("every control's boundary clears 3:1 in monochrome light", async ({ page })
 		"ds-atom-tabs-more",
 		"ds-atom-tabs-trigger",
 		"ds-atom-textarea",
+		"ds-atom-timeline-trigger",
 		"ds-atom-toggle-input",
 		"ds-focus-ring",
 	];

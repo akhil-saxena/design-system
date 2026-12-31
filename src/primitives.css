@@ -7263,7 +7263,7 @@ fieldset.ds-atom-field {
 	height: 40px;
 	box-sizing: border-box;
 	padding: 0 10px;
-	border: 1px dashed var(--rule-s);
+	border: 1px dashed var(--wire);
 	border-radius: var(--radius-sm);
 	background: none;
 	font-family: var(--font);
